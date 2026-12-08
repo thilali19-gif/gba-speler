@@ -91,7 +91,10 @@
 <div class="wrap">
   <div class="bar">
     <div class="pill"><span class="dot" id="dot"></span><span id="st">Verbinden met tv…</span></div>
-    <button class="sm" id="btnPause">Pauze</button>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="sm" id="btnSync" style="display:none;background:rgba(34,197,94,0.22);border-color:rgba(74,222,128,0.5);color:#86efac">☁️ Koppel tv</button>
+      <button class="sm" id="btnPause">Pauze</button>
+    </div>
   </div>
 
   <div class="shoulders">
@@ -213,6 +216,29 @@
   document.getElementById('btnPause').addEventListener('click', function () {
     haptic();
     mq.publish(topic, 'PAUSE');
+  });
+
+  // 1-klik "Koppel tv": leest je eigen sleutel uit de gedeelde gba-speler opslag en stuurt hem 1x veilig naar je tv
+  var btnSync = document.getElementById('btnSync'), cachedTok = null;
+  try {
+    var req = indexedDB.open('gba-speler', 1);
+    req.onsuccess = function () {
+      try {
+        var tx = req.result.transaction('kv', 'readonly').objectStore('kv').get('token');
+        tx.onsuccess = function () {
+          if (tx.result && typeof tx.result === 'string') {
+            cachedTok = tx.result;
+            btnSync.style.display = 'inline-block';
+          }
+        };
+      } catch (e) {}
+    };
+  } catch (e) {}
+  btnSync.addEventListener('click', function () {
+    if (!cachedTok) return;
+    haptic();
+    mq.publish(topic, 'SYNC:' + cachedTok);
+    btnSync.textContent = '✓ Tv gekoppeld!';
   });
 
   // 8BitDo / Bluetooth controller gekoppeld aan de iPhone -> stuur direct door naar Samsung TV!
