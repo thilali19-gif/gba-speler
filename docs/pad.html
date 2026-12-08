@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>TV Controller</title>
+<style>
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #0a0c14; color: #fff;
+    font-family: -apple-system, 'SF Pro Display', sans-serif;
+  }
+  .wrap {
+    display: flex; flex-direction: column; justify-content: space-between;
+    width: 100%; height: 100%;
+    padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  }
+  .bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .pill {
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+    font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #f59e0b; }
+  .dot.ok { background: #22c55e; }
+  .dot.err { background: #ef4444; }
+
+  .shoulders {
+    display: flex; justify-content: space-between; gap: 12px; margin-top: 8px;
+  }
+  .sh {
+    flex: 1; max-width: 150px; height: 46px; border-radius: 14px;
+    background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.16);
+    color: #fff; font-size: 16px; font-weight: 700;
+  }
+  .sh.on, .btn.on, .dp.on { background: #ffd45c !important; color: #090c14 !important; border-color: #fff !important; }
+  .sh.turbo.on { background: #22c55e !important; color: #052e16 !important; }
+
+  .main {
+    flex: 1; display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; padding: 12px 0;
+  }
+  .dpad {
+    position: relative; width: 174px; height: 174px; flex: none;
+  }
+  .dp {
+    position: absolute; width: 58px; height: 58px; border-radius: 16px;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);
+    color: #fff; font-size: 22px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .dp.u { left: 58px; top: 0; }
+  .dp.d { left: 58px; bottom: 0; }
+  .dp.l { left: 0; top: 58px; }
+  .dp.r { right: 0; top: 58px; }
+
+  .ab {
+    position: relative; width: 174px; height: 160px; flex: none;
+  }
+  .btn {
+    position: absolute; width: 76px; height: 76px; border-radius: 50%;
+    background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.22);
+    color: #fff; font-size: 26px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .btn.a { right: 4px; top: 8px; background: rgba(239, 68, 68, 0.28); border-color: rgba(239, 68, 68, 0.7); }
+  .btn.b { left: 8px; bottom: 8px; background: rgba(250, 204, 21, 0.22); border-color: rgba(250, 204, 21, 0.65); }
+
+  .bottom {
+    display: flex; justify-content: center; gap: 14px;
+  }
+  .sm {
+    padding: 12px 22px; border-radius: 999px;
+    background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.16);
+    color: rgba(255,255,255,0.9); font-size: 15px; font-weight: 600;
+  }
+  .sm.on { background: #fff; color: #090c14; }
+  .padnote {
+    text-align: center; font-size: 13px; color: rgba(255,255,255,0.5); margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <div class="pill"><span class="dot" id="dot"></span><span id="st">Verbinden met tv…</span></div>
+    <button class="sm" id="btnPause">Pauze</button>
+  </div>
+
+  <div class="shoulders">
+    <button class="sh" data-k="L">L</button>
+    <button class="sh turbo" id="btnTurbo">Snel 2×</button>
+    <button class="sh" data-k="R">R</button>
+  </div>
+
+  <div class="main">
+    <div class="dpad">
+      <button class="dp u" data-k="UP">▲</button>
+      <button class="dp d" data-k="DOWN">▼</button>
+      <button class="dp l" data-k="LEFT">◀</button>
+      <button class="dp r" data-k="RIGHT">▶</button>
+    </div>
+    <div class="ab">
+      <button class="btn b" data-k="B">B</button>
+      <button class="btn a" data-k="A">A</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="bottom">
+      <button class="sm" data-k="SELECT">Select</button>
+      <button class="sm" data-k="START">Start</button>
+    </div>
+    <div class="padnote" id="padNote">Tip: koppel je 8BitDo via Bluetooth aan je iPhone om met je echte controller op tv te spelen!</div>
+  </div>
+</div>
+
+<script src="mqtt-lite.js"></script>
+<script>
+(function () {
+  'use strict';
+  var BITS = { B: 0, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, A: 8, L: 10, R: 11 };
+  var bit = function (n) { return 1 << BITS[n]; };
+  var hash = new URLSearchParams(location.hash.slice(1));
+  var room = hash.get('r') || new URLSearchParams(location.search).get('r');
+  var dot = document.getElementById('dot'), st = document.getElementById('st'), padNote = document.getElementById('padNote');
+
+  if (!room) { st.textContent = 'Scan eerst de QR-code op je tv'; dot.className = 'dot err'; return; }
+  var topic = 'tarik-tv-pad/' + room;
+
+  var mq = MqttLite.connect({
+    url: 'wss://broker.hivemq.com:8884/mqtt',
+    onStatus: function (s) {
+      if (s === 'verbonden') { dot.className = 'dot ok'; st.textContent = 'Verbonden met tv'; }
+      else if (s === 'verbroken') { dot.className = 'dot err'; st.textContent = 'Opnieuw verbinden…'; }
+      else { dot.className = 'dot'; st.textContent = 'Verbinden met tv…'; }
+    },
+    onReady: function () { mq.publish(topic, 'HELLO'); }
+  });
+
+  var touchMask = 0, padMask = 0, turbo = false, lastSent = '';
+  function sendState() {
+    var mask = touchMask | padMask;
+    var msg = 'J:' + mask + ':' + (turbo ? 1 : 0);
+    if (msg !== lastSent) { lastSent = msg; mq.publish(topic, msg); }
+  }
+
+  // Multi-touch aanraakknoppen
+  var activePointers = {};
+  function recalcTouch() {
+    var m = 0;
+    var els = document.querySelectorAll('[data-k]');
+    for (var i = 0; i < els.length; i++) els[i].classList.remove('on');
+    Object.keys(activePointers).forEach(function (pid) {
+      var el = activePointers[pid];
+      if (el && el.dataset.k) { m |= bit(el.dataset.k); el.classList.add('on'); }
+    });
+    touchMask = m;
+    sendState();
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var el = e.target.closest && e.target.closest('[data-k]');
+    if (!el) return;
+    e.preventDefault();
+    activePointers[e.pointerId] = el;
+    recalcTouch();
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!(e.pointerId in activePointers)) return;
+    var under = document.elementFromPoint(e.clientX, e.clientY);
+    var el = under && under.closest && under.closest('[data-k]');
+    if (el !== activePointers[e.pointerId]) { activePointers[e.pointerId] = el || null; recalcTouch(); }
+  });
+  function endPtr(e) {
+    if (e.pointerId in activePointers) { delete activePointers[e.pointerId]; recalcTouch(); }
+  }
+  document.addEventListener('pointerup', endPtr);
+  document.addEventListener('pointercancel', endPtr);
+
+  var btnTurbo = document.getElementById('btnTurbo');
+  btnTurbo.addEventListener('click', function () {
+    turbo = !turbo;
+    btnTurbo.classList.toggle('on', turbo);
+    sendState();
+  });
+  document.getElementById('btnPause').addEventListener('click', function () {
+    mq.publish(topic, 'PAUSE');
+  });
+
+  // 8BitDo / Bluetooth controller gekoppeld aan de iPhone -> stuur direct door naar Samsung TV!
+  var padConnected = false;
+  function padLoop() {
+    var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    var p = null;
+    for (var i = 0; i < pads.length; i++) if (pads[i]) { p = pads[i]; break; }
+    if (p) {
+      if (!padConnected) {
+        padConnected = true;
+        padNote.textContent = '🎮 Controller actief: ' + p.id + ' (stuurt door naar tv!)';
+      }
+      var b = p.buttons, ax = p.axes || [];
+      var down = function (idx) { return b[idx] && b[idx].pressed; };
+      var m = 0;
+      if (down(1)) m |= bit('A');
+      if (down(0)) m |= bit('B');
+      if (down(8)) m |= bit('SELECT');
+      if (down(9)) m |= bit('START');
+      if (down(4)) m |= bit('L');
+      if (down(5)) m |= bit('R');
+      if (down(12) || (ax[1] || 0) < -0.4) m |= bit('UP');
+      if (down(13) || (ax[1] || 0) > 0.4) m |= bit('DOWN');
+      if (down(14) || (ax[0] || 0) < -0.4) m |= bit('LEFT');
+      if (down(15) || (ax[0] || 0) > 0.4) m |= bit('RIGHT');
+      padMask = m;
+      var padTurbo = !!down(7);
+      if (padTurbo !== turbo && down(7)) { turbo = true; btnTurbo.classList.add('on'); }
+      sendState();
+    } else if (padMask !== 0) {
+      padMask = 0; sendState();
+    }
+    requestAnimationFrame(padLoop);
+  }
+  requestAnimationFrame(padLoop);
+})();
+</script>
+</body>
+</html>
