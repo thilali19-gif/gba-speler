@@ -1,7 +1,6 @@
 {
   "name": "GBA Speler",
   "short_name": "GBA Speler",
-  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

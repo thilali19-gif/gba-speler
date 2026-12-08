@@ -3,7 +3,8 @@ import http from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 const files = new Map(); const history = [];
-const [, , port = 8788, seedPath, seedName] = process.argv;
+const [, , port = 8788, seedPath, seedName, romPath] = process.argv;
+const rom = romPath ? readFileSync(romPath) : null;
 if (seedPath) put(seedName, readFileSync(seedPath).toString('base64'));
 function put(name, b64) { const sha = createHash('sha1').update(b64 + history.length).digest('hex'); files.set(name, { sha, b64 }); history.push({ name, sha, at: Date.now() }); return sha; }
 http.createServer((req, res) => {
@@ -15,6 +16,8 @@ http.createServer((req, res) => {
   if (!m) { res.writeHead(404, h); return res.end('{}'); }
   if (!m[1]) { res.writeHead(200, h); return res.end('{"private":true}'); }
   const name = decodeURIComponent(m[1]);
+  if (rom && name === 'spel') { res.writeHead(200, h); return res.end(JSON.stringify([{ name: 'BPRE.gba', path: 'spel/BPRE.gba', size: rom.length, type: 'file' }])); }
+  if (rom && name === 'spel/BPRE.gba') { res.writeHead(200, { ...h, 'Content-Type': 'application/octet-stream' }); return res.end(rom); }
   if (req.method === 'GET') {
     const f = files.get(name);
     if (!f) { res.writeHead(404, h); return res.end('{}'); }

@@ -76,3 +76,9 @@ input[type=password] { font: inherit; padding: 12px; border-radius: 12px; border
   background: rgba(20,22,26,.92); border: 1px solid var(--line); color: var(--text); padding: 10px 16px; border-radius: 12px;
   font-size: 14px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 20; white-space: nowrap; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.center { align-items: center; text-align: center; }
+#qr { width: min(260px, 70vw); height: auto; image-rendering: pixelated; border-radius: 8px; }
+.spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.linkish { color: var(--accent2); cursor: pointer; text-decoration: underline; }
+.touch #open-pair { display: none; }

@@ -16,35 +16,41 @@
 </head>
 <body>
 
-<!-- Eerste keer: spel kiezen -->
+<!-- Eerste keer: alleen de sleutel plakken -->
 <section id="setup" class="screen" hidden>
   <div class="card">
     <h1>GBA Speler</h1>
-    <p class="muted">Eenmalig instellen op dit apparaat.</p>
-    <ol class="steps">
-      <li id="step-rom">
-        <strong>Kies je spel</strong>
-        <span class="muted">Een .gba-bestand. Het blijft alleen op dit apparaat.</span>
-        <label class="btn">Spel kiezen<input id="rom-input" type="file" accept=".gba,application/octet-stream" hidden></label>
-        <span id="rom-status" class="ok"></span>
-      </li>
-      <li id="step-sync">
-        <strong>Saves koppelen</strong>
-        <span class="muted">Zo ga je op je Mac en iPhone verder waar je was.</span>
-        <input id="token-input" type="password" placeholder="Plak hier je GitHub-sleutel" autocomplete="off" spellcheck="false">
-        <details class="help"><summary>Hoe maak ik die sleutel?</summary>
-          <ol>
-            <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → nieuwe sleutel</a>.</li>
-            <li>Naam: <em>GBA Speler</em>. Verloopt: <em>No expiration</em> (of zo lang mogelijk).</li>
-            <li>Repository access: <em>Only select repositories</em> → <em>gba-speler-saves</em>.</li>
-            <li>Permissions → Repository → <em>Contents: Read and write</em>.</li>
-            <li>Klik <em>Generate token</em>, kopieer en plak hem hierboven.</li>
-          </ol>
-        </details>
-        <span id="sync-status" class="muted"></span>
-      </li>
-    </ol>
-    <button id="setup-done" class="btn primary" disabled>Klaar</button>
+    <p class="muted">Plak je sleutel en druk op Start. De rest gaat vanzelf.</p>
+    <input id="token-input" type="password" placeholder="Plak hier je sleutel" autocomplete="off" spellcheck="false">
+    <button id="setup-go" class="btn primary big">Start</button>
+    <span id="setup-status" class="muted"></span>
+    <details class="help"><summary>Ik heb nog geen sleutel</summary>
+      <ol>
+        <li><a href="https://github.com/settings/personal-access-tokens/new?name=GBA+Speler&description=Spel+en+saves+voor+GBA+Speler&expires_in=none&contents=write" target="_blank" rel="noopener">Open GitHub (alles staat al klaar)</a></li>
+        <li>Bij <em>Repository access</em>: kies <em>Only select repositories</em> → <em>gba-speler-saves</em>.</li>
+        <li>Klik onderaan op <em>Generate token</em> en daarna op het kopieer-icoon.</li>
+        <li>Plak hem hierboven en druk op Start.</li>
+      </ol>
+      <p>Op je iPhone? Scan dan de QR-code van je Mac. Zonder sync spelen kan ook: <label class="linkish">kies een spel-bestand<input id="rom-input" type="file" accept=".gba,application/octet-stream" hidden></label>.</p>
+    </details>
+  </div>
+</section>
+
+<!-- Bezig -->
+<section id="busy" class="screen" hidden>
+  <div class="card center">
+    <div class="spinner" aria-hidden="true"></div>
+    <div id="busy-text">Bezig…</div>
+  </div>
+</section>
+
+<!-- iPhone koppelen -->
+<section id="pair" class="screen" hidden>
+  <div class="card center">
+    <h2>Koppel je iPhone</h2>
+    <canvas id="qr" width="10" height="10"></canvas>
+    <p class="muted">Open de camera van je iPhone en richt hem op deze code. Tik op de gele link.</p>
+    <button id="pair-done" class="btn primary">Klaar</button>
   </div>
 </section>
 
@@ -56,6 +62,7 @@
     <button id="play" class="btn primary big">Verder spelen</button>
     <div class="row">
       <span id="cloud" class="cloud"></span>
+      <button id="open-pair" class="link">Koppel iPhone</button>
       <button id="open-settings" class="link">Instellingen</button>
     </div>
   </div>
@@ -105,6 +112,7 @@
 </section>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<script src="qr.js"></script>
 <script src="gba-core.js"></script>
 <script src="app.js"></script>
 </body>

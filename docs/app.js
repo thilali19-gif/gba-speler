@@ -76,6 +76,27 @@ const cloud = {
     }
     return unpackBundle(bytes);
   },
+  async downloadRom(onProgress) {
+    const base = `${this.api}/repos/${this.owner}/${this.repo}/contents/spel`;
+    const r = await fetch(base, { headers: this.headers(), cache: 'no-store' });
+    if (r.status === 404) throw new Error('er staat geen spel in je kluis');
+    if (!r.ok) throw new Error('kluis antwoordt ' + r.status);
+    const f = (await r.json()).find(x => /\.gba$/i.test(x.name));
+    if (!f) throw new Error('er staat geen spel in je kluis');
+    const res = await fetch(`${base}/${encodeURIComponent(f.name)}`, { headers: { ...this.headers(), Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
+    if (!res.ok) throw new Error('downloaden mislukt (' + res.status + ')');
+    const total = f.size, out = new Uint8Array(total), rd = res.body.getReader();
+    let got = 0;
+    for (;;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      out.set(value.subarray(0, Math.max(0, Math.min(value.length, total - got))), got);
+      got += value.length;
+      onProgress?.(Math.min(100, Math.round(got / total * 100)));
+    }
+    if (got !== total) throw new Error('spel niet compleet binnengekomen');
+    return out;
+  },
   async push(bundle) {
     const body = { message: `Stand ${bundle.device} ${new Date(bundle.savedAt).toISOString()}`, content: b64(await packBundle(bundle)) };
     if (this.sha) body.sha = this.sha;
@@ -369,34 +390,61 @@ async function showHome() {
   else { setCloud('', 'Bezig met controleren…'); await syncDown(); renderHome(); }
 }
 
-async function setRom(file, statusEl) {
-  const rom = new Uint8Array(await file.arrayBuffer());
+async function setRomBytes(rom) {
   if (rom.length < 0x200 || rom[0xB2] !== 0x96) throw new Error('Dit lijkt geen GBA-spel');
   await db.set('rom', rom);
   M = null; romInfo = readRomInfo(rom);
   local = (await db.get('bundle:' + romInfo.id)) ?? null;
-  if (statusEl) statusEl.textContent = '✓ ' + romInfo.name;
-  return rom;
+}
+async function setRom(file) { await setRomBytes(new Uint8Array(await file.arrayBuffer())); }
+
+async function setToken(tok) {
+  tok = (tok || '').trim();
+  cloud.token = tok || null;
+  if (!tok) { await db.set('token', null); history.replaceState(null, '', location.pathname + location.search); return true; }
+  try {
+    await cloud.check();
+    await db.set('token', tok);
+    // Sleutel in het adres houden: dan neemt "Zet op beginscherm" / "Voeg toe aan Dock" hem mee.
+    history.replaceState(null, '', location.pathname + location.search + '#k=' + encodeURIComponent(tok));
+    return true;
+  } catch { cloud.token = null; return false; }
 }
 
-async function setToken(tok, statusEl) {
-  tok = tok.trim();
-  cloud.token = tok || null;
-  if (!tok) { await db.set('token', null); return true; }
-  try { await cloud.check(); await db.set('token', tok); if (statusEl) { statusEl.className = 'ok'; statusEl.textContent = '✓ Gekoppeld'; } return true; }
-  catch (e) { cloud.token = null; if (statusEl) { statusEl.className = 'muted'; statusEl.textContent = '✗ ' + e.message; } return false; }
+const isTouch = matchMedia('(pointer: coarse)').matches;
+function busy(text) { show('busy'); $('busy-text').textContent = text; }
+
+async function fetchRomFromCloud() {
+  busy('Spel ophalen…');
+  const rom = await cloud.downloadRom(pct => { $('busy-text').textContent = `Spel ophalen… ${pct}%`; });
+  await setRomBytes(rom);
+}
+
+function showPair() {
+  if (!cloud.on) { toast('Plak eerst je sleutel'); return; }
+  QR.draw($('qr'), location.origin + location.pathname + '#k=' + encodeURIComponent(cloud.token), 8);
+  show('pair');
+}
+
+// Alles in één keer: sleutel controleren, spel ophalen, klaar.
+async function setup(tok) {
+  const st = $('setup-status');
+  busy('Sleutel controleren…');
+  if (!(await setToken(tok))) { show('setup'); st.textContent = 'Deze sleutel werkt niet. Kopieer hem opnieuw.'; return; }
+  try { if (!(await db.get('rom'))) await fetchRomFromCloud(); }
+  catch (e) { show('setup'); st.textContent = 'Spel ophalen lukt niet: ' + e.message; return; }
+  if (!isTouch && !(await db.get('pair-shown'))) { await db.set('pair-shown', true); showPair(); }
+  else await showHome();
 }
 
 function wire() {
+  $('setup-go').addEventListener('click', () => setup($('token-input').value));
+  $('token-input').addEventListener('keydown', e => { if (e.key === 'Enter') setup($('token-input').value); });
   $('rom-input').addEventListener('change', async e => {
-    try { await setRom(e.target.files[0], $('rom-status')); $('setup-done').disabled = false; }
-    catch (err) { $('rom-status').textContent = '✗ ' + err.message; }
+    try { await setRom(e.target.files[0]); await showHome(); } catch (err) { $('setup-status').textContent = err.message; }
   });
-  $('token-input').addEventListener('change', e => setToken(e.target.value, $('sync-status')));
-  $('setup-done').addEventListener('click', async () => {
-    if ($('token-input').value.trim() && !cloud.on) await setToken($('token-input').value, $('sync-status'));
-    await showHome();
-  });
+  $('pair-done').addEventListener('click', showHome);
+  $('open-pair').addEventListener('click', showPair);
   $('play').addEventListener('click', startGame);
   $('open-settings').addEventListener('click', () => { $('token-input2').value = cloud.token ?? ''; show('settings'); });
   $('settings-back').addEventListener('click', showHome);
@@ -411,17 +459,19 @@ function wire() {
 }
 
 async function init() {
-  if (matchMedia('(pointer: coarse)').matches) document.documentElement.classList.add('touch');
+  if (isTouch) document.documentElement.classList.add('touch');
   wire();
   speedIdx = (await db.get('speed')) ?? 1;
   $('m-speed').textContent = `Snelheid: ${SPEEDS[speedIdx]}×`;
   if (isLocal && params.get('testrom')) { // alleen voor tests op deze computer
-    const r = await fetch(params.get('testrom')); await setRom(new Blob([await r.arrayBuffer()]));
+    const r = await fetch(params.get('testrom')); await setRomBytes(new Uint8Array(await r.arrayBuffer()));
     if (params.get('testtoken')) await setToken(params.get('testtoken'));
   }
-  const rom = await db.get('rom');
   cloud.token = (await db.get('token')) || null;
-  if (!rom) { show('setup'); return; }
+  const hashTok = new URLSearchParams(location.hash.slice(1)).get('k');
+  if (hashTok && hashTok !== cloud.token) return setup(hashTok);   // via QR-code of koppeling
+  const rom = await db.get('rom');
+  if (!rom) return cloud.on ? setup(cloud.token) : show('setup');
   romInfo = readRomInfo(rom);
   local = (await db.get('bundle:' + romInfo.id)) ?? null;
   await showHome();
