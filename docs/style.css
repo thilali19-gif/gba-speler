@@ -86,3 +86,14 @@ input[type=password] { font: inherit; padding: 12px; border-radius: 12px; border
 .games{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .games::before{content:"Ander spel:";width:100%;font-size:14px;opacity:.7}
 .game-pick{flex:1 1 auto}
+
+/* DS: twee schermen onder elkaar, plus X en Y */
+.ab .x, .ab .y { display: none; }
+.ds #lcd { aspect-ratio: 2 / 3; width: auto; height: calc(100dvh - 24px); max-width: 100%; touch-action: none; }
+.touch.ds #lcd { width: auto; height: min(56dvh, 150vw); }
+.touch.ds #screen-wrap { padding-top: calc(env(safe-area-inset-top) + 8px); }
+.ds .ab { height: 156px; }
+.ds .ab .x, .ds .ab .y { display: flex; }
+.ds .ab .tb { width: 54px; height: 54px; font-size: 18px; }
+.ds .ab .x { left: 51px; top: 0; } .ds .ab .y { left: 0; top: 51px; }
+.ds .ab .a { right: 0; top: 51px; } .ds .ab .b { left: 51px; bottom: 0; top: auto; }

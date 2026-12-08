@@ -2,8 +2,11 @@ test-data/
 build/
 core/mgba/
 *.gba
+*.nds
 *.sav
+*.dsv
 *.state
 .DS_Store
 HANDOFF.md
 video/
+core/desmume/

@@ -1,4 +1,4 @@
-// GBA Speler - web-app (Mac + iPhone). Motor: mGBA via WebAssembly.
+// GBA Speler - web-app (Mac + iPhone). Motoren: mGBA (GBA) en DeSmuME (DS) via WebAssembly.
 'use strict';
 
 const FRAME_MS = 1000 * 280896 / 16777216; // 59,7275 fps
@@ -6,7 +6,7 @@ const LOCAL_SAVE_MS = 10000;               // lokaal opslaan
 const CLOUD_SAVE_MS = 60000;               // online opslaan tijdens spelen
 const SPEEDS = [2, 4, 8];
 const KEY = { A: 0, B: 1, SELECT: 2, START: 3, RIGHT: 4, LEFT: 5, UP: 6, DOWN: 7, R: 8, L: 9 };
-const bit = k => 1 << { A: 8, B: 0, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, L: 10, R: 11 }[k];
+const bit = k => 1 << { A: 8, B: 0, X: 9, Y: 1, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, L: 10, R: 11 }[k];
 const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 const params = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -23,7 +23,21 @@ const db = {
   },
   async get(k) { const d = await this.open(); return new Promise((ok, err) => { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); }); },
   async set(k, v) { const d = await this.open(); return new Promise((ok, err) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(); t.onerror = () => err(t.error); }); },
+  // Grote bestanden (DS-spellen tot 512 MB) in stukken van 16 MB: één groot stuk loopt vast.
+  async setBig(k, u8) {
+    const n = Math.ceil(u8.length / BIG) || 1;
+    for (let i = 0; i < n; i++) await this.set(`${k}#${i}`, u8.slice(i * BIG, (i + 1) * BIG));
+    await this.set(k, { big: true, n, len: u8.length });
+  },
+  async getBig(k) {
+    const h = await this.get(k);
+    if (!h || h instanceof Uint8Array) return h ?? null; // oud formaat: in één stuk
+    const out = new Uint8Array(h.len);
+    for (let i = 0; i < h.n; i++) out.set(await this.get(`${k}#${i}`), i * BIG);
+    return out;
+  },
 };
+const BIG = 16 * 1024 * 1024;
 
 /* ---------- pakketje: save + stand, gecomprimeerd ---------- */
 async function gz(data, mode) {
@@ -80,7 +94,19 @@ const cloud = {
     const r = await fetch(`${this.api}/repos/${this.owner}/${this.repo}/contents/spel`, { headers: this.headers(), cache: 'no-store' });
     if (r.status === 404) return [];
     if (!r.ok) throw new Error('kluis antwoordt ' + r.status);
-    return (await r.json()).filter(x => /\.gba$/i.test(x.name)).sort((a, b) => a.name.localeCompare(b.name));
+    // GBA: CODE.gba. DS: CODE.nds.gz, of in stukken CODE.nds.gz.1, .2 ... (GitHub-bestanden max 100 MB)
+    const groups = new Map();
+    for (const f of await r.json()) {
+      if (!/\.(gba|nds(\.gz)?(\.\d+)?)$/i.test(f.name)) continue;
+      const base = f.name.replace(/\.\d+$/, '');
+      const part = Number((f.name.match(/\.(\d+)$/) || [0, 0])[1]);
+      if (!groups.has(base)) groups.set(base, []);
+      groups.get(base).push({ name: f.name, size: f.size, part });
+    }
+    return [...groups].map(([base, parts]) => {
+      parts.sort((a, b) => a.part - b.part);
+      return { ...fileInfo(base), parts, size: parts.reduce((t, x) => t + x.size, 0) };
+    }).sort((a, b) => (a.kind === b.kind ? a.title.localeCompare(b.title) : a.kind === 'gba' ? -1 : 1));
   },
   async savedGames() {
     const r = await fetch(`${this.api}/repos/${this.owner}/${this.repo}/contents/`, { headers: this.headers(), cache: 'no-store' });
@@ -88,21 +114,22 @@ const cloud = {
     return new Set((await r.json()).filter(x => /\.stand$/i.test(x.name)).map(x => x.name.replace(/\.stand$/i, '').toUpperCase()));
   },
   async downloadRom(f, onProgress) {
-    f ??= (await this.listRoms())[0];
-    if (!f) throw new Error('er staat geen spel in je kluis');
     const base = `${this.api}/repos/${this.owner}/${this.repo}/contents/spel`;
-    const res = await fetch(`${base}/${encodeURIComponent(f.name)}`, { headers: { ...this.headers(), Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
-    if (!res.ok) throw new Error('downloaden mislukt (' + res.status + ')');
-    const total = f.size, out = new Uint8Array(total), rd = res.body.getReader();
+    const total = f.size, out = new Uint8Array(total);
     let got = 0;
-    for (;;) {
-      const { done, value } = await rd.read();
-      if (done) break;
-      out.set(value.subarray(0, Math.max(0, Math.min(value.length, total - got))), got);
-      got += value.length;
-      onProgress?.(Math.min(100, Math.round(got / total * 100)));
+    for (const part of f.parts) {
+      const res = await fetch(`${base}/${encodeURIComponent(part.name)}`, { headers: { ...this.headers(), Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
+      if (!res.ok) throw new Error('downloaden mislukt (' + res.status + ')');
+      const rd = res.body.getReader(), end = got + part.size;
+      for (;;) {
+        const { done, value } = await rd.read();
+        if (done) break;
+        out.set(value.subarray(0, Math.max(0, Math.min(value.length, end - got))), got);
+        got += value.length;
+        onProgress?.(Math.min(100, Math.round(got / total * 100)));
+      }
+      if (got !== end) throw new Error('spel niet compleet binnengekomen');
     }
-    if (got !== total) throw new Error('spel niet compleet binnengekomen');
     return out;
   },
   async push(bundle) {
@@ -130,44 +157,102 @@ function deviceName() {
   return 'Computer';
 }
 
-const GAME_NAMES = { BPRE: 'Pokémon FireRed', BPGE: 'Pokémon LeafGreen', BPEE: 'Pokémon Emerald', AXVE: 'Pokémon Ruby', AXPE: 'Pokémon Sapphire' };
-const fileGameName = f => { const stem = f.name.replace(/\.gba$/i, ''); return GAME_NAMES[stem.slice(0, 4).toUpperCase()] || stem.replace(/[_-]+/g, ' '); };
-function readRomInfo(rom) {
-  const txt = (a, b) => String.fromCharCode(...rom.subarray(a, b)).replace(/\0/g, '').trim();
-  const title = txt(0xA0, 0xAC), code = txt(0xAC, 0xB0);
-  const names = GAME_NAMES;
-  return { id: (code || title || 'spel').replace(/[^A-Za-z0-9_-]/g, '_'), name: names[code] || title || 'Spel' };
+const GAME_NAMES = {
+  BPRE: 'Pokémon FireRed', BPGE: 'Pokémon LeafGreen', BPEE: 'Pokémon Emerald', AXVE: 'Pokémon Ruby', AXPE: 'Pokémon Sapphire',
+  IPKE: 'Pokémon HeartGold', IPGE: 'Pokémon SoulSilver', CPUE: 'Pokémon Platinum', ADAE: 'Pokémon Diamond', APAE: 'Pokémon Pearl',
+  IRBO: 'Pokémon Black', IRAO: 'Pokémon White', IREO: 'Pokémon Black 2', IRDO: 'Pokémon White 2', IRAJ: 'Pokémon White (Japans)', IRBJ: 'Pokémon Black (Japans)',
+};
+// Info uit een bestandsnaam in de kluis, bv. BPRE.gba of IPKE.nds.gz
+function fileInfo(name) {
+  const kind = /\.nds/i.test(name) ? 'ds' : 'gba', id = name.slice(0, 4).toUpperCase();
+  const stem = name.replace(/\.(gba|nds)(\.gz)?$/i, '');
+  return { name, id, kind, gz: /\.gz$/i.test(name), title: GAME_NAMES[id] || stem.replace(/[_-]+/g, ' ') };
+}
+const txtAt = (rom, a, b) => String.fromCharCode(...rom.subarray(a, b)).replace(/\0/g, '').trim();
+function readRomInfo(rom) { // GBA-kop
+  const title = txtAt(rom, 0xA0, 0xAC), code = txtAt(rom, 0xAC, 0xB0);
+  return { id: (code || title || 'spel').replace(/[^A-Za-z0-9_-]/g, '_'), name: GAME_NAMES[code] || title || 'Spel', kind: 'gba' };
+}
+function readDsInfo(rom) { // DS-kop
+  const title = txtAt(rom, 0, 12), code = txtAt(rom, 12, 16);
+  return { id: (code || title || 'ds').replace(/[^A-Za-z0-9_-]/g, '_'), name: GAME_NAMES[code] || title || 'DS-spel', kind: 'ds', gz: false };
 }
 
-async function bootCore(rom) {
-  M ??= await GbaCore();
+/* ---------- motoren: zelfde bediening voor GBA en DS ---------- */
+let E = null; // actieve motor
+function loadScript(src) { return new Promise((ok, err) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => err(new Error(src + ' laden mislukt')); document.head.appendChild(el); }); }
+
+async function bootGba(rom) {
+  M = await GbaCore();
   const p = M._gs_alloc(rom.length);
   M.HEAPU8.set(rom, p);
   if (!M._gs_load(p, rom.length)) throw new Error('spel laden mislukt');
-  romInfo = readRomInfo(rom);
+  const m = M;
+  return {
+    kind: 'gba', W: 240, H: 160, rate: 32768, frameMs: FRAME_MS,
+    run() { m._gs_run(); }, setJoy(j) { m._gs_set_joy(j); }, touch() {},
+    fb() { return new Uint8Array(m.HEAPU8.buffer, m._gs_fb(), 240 * 160 * 4); },
+    audio() { const n = m._gs_audio_frames(); return n ? new Int16Array(m.HEAP16.buffer, m._gs_audio(), n * 2) : null; },
+    async applySav(sav) { m.HEAPU8.set(sav.subarray(0, m._gs_sav_cap()), m._gs_sav()); },
+    getSav() { const sz = m._gs_sav_size(); return sz ? m.HEAPU8.slice(m._gs_sav(), m._gs_sav() + sz) : null; },
+    saveState() { const n = m._gs_state_save(); return m.HEAPU8.slice(m._gs_state_ptr(), m._gs_state_ptr() + n); },
+    loadState(st) { const p = m._gs_alloc(st.length); m.HEAPU8.set(st, p); const ok = m._gs_state_load(p, st.length) === 1; m._gs_free(p); return ok; },
+  };
 }
 
-function applyBundle(b) {
-  if (!b) return false;
-  M.HEAPU8.set(b.sav.subarray(0, M._gs_sav_cap()), M._gs_sav());
+async function bootDs(data, sav) {
+  if (!window.DsCore) await loadScript('ds-core.js');
+  M = await DsCore({ print() {}, printErr() {} });
+  M.FS.mkdir('/g');
+  const fs = M.FS.open('/g/spel.nds', 'w'); M.FS.write(fs, data, 0, data.length, 0, true); M.FS.close(fs); // geen kopie
+  if (sav?.length) M.FS.writeFile('/g/spel.dsv', sav);
+  if (!M._ds_load()) throw new Error('DS-spel laden mislukt');
+  const m = M;
+  let tX = 0, tY = 0, tOn = false, tHold = 0;
+  const eng = {
+    kind: 'ds', W: 256, H: 384, rate: 44100, frameMs: 1000 / 59.8261, data,
+    // Een korte tik valt soms tussen twee beelden: houd hem minstens 4 beelden vast.
+    run() { m._ds_run(); if (tHold > 0 && --tHold === 0 && !tOn) m._ds_set_touch(tX, tY, 0); }, setJoy(j) { m._ds_set_joy(j); },
+    touch(x, y, on) {
+      tX = x | 0; tY = y | 0; tOn = on;
+      if (on) { if (!tHold) tHold = 4; m._ds_set_touch(tX, tY, 1); } else if (!tHold) m._ds_set_touch(tX, tY, 0);
+    },
+    fb() { return new Uint8Array(m.HEAPU8.buffer, m._ds_fb(), 256 * 384 * 4); },
+    audio() { const n = m._ds_audio_frames(); return n ? new Int16Array(m.HEAP16.buffer, m._ds_audio(), n * 2) : null; },
+    // Een andere save in een lopend DS-spel: motor opnieuw starten met die save (veiliger dan overschrijven).
+    async applySav(s) { E = await bootDs(data, s); return E; },
+    getSav() { try { return m.FS.readFile('/g/spel.dsv'); } catch { return null; } },
+    saveState() { const n = m._ds_state_save(); return m.HEAPU8.slice(m._ds_state_ptr(), m._ds_state_ptr() + n); },
+    loadState(st) { const p = m._ds_alloc(st.length); m.HEAPU8.set(st, p); const ok = m._ds_state_load(p, st.length) === 1; m._ds_free(p); return ok; },
+  };
+  return eng;
+}
+
+// Start de motor voor het huidige spel. sav: save die er meteen in moet (DS leest die bij het laden).
+async function bootCore(rom, sav) {
+  if (romInfo?.kind === 'ds') {
+    busy('DS-spel starten…');
+    const data = romInfo.gz ? await gz(rom, 'out') : rom;
+    E = await bootDs(data, sav);
+  } else E = await bootGba(rom);
+}
+
+// Zet een save (+ stand) in de motor. fresh: de motor is net met deze save gestart.
+async function applyBundle(b, fresh) {
+  if (!b || !E) return false;
+  if (!(fresh && E.kind === 'ds')) await E.applySav(b.sav);
   if (!b.state.length) return true;
-  const p = M._gs_alloc(b.state.length);
-  M.HEAPU8.set(b.state, p);
-  const ok = M._gs_state_load(p, b.state.length) === 1;
-  M._gs_free(p);
-  return ok;
+  return E.loadState(b.state);
 }
 
 function captureBundle() {
-  const n = M._gs_state_save();
-  const state = M.HEAPU8.slice(M._gs_state_ptr(), M._gs_state_ptr() + n);
-  const sz = M._gs_sav_size();
-  const sav = sz ? M.HEAPU8.slice(M._gs_sav(), M._gs_sav() + sz) : (local?.sav ?? new Uint8Array(0));
+  const state = E.saveState();
+  const sav = E.getSav() ?? local?.sav ?? new Uint8Array(0);
   return { savedAt: Date.now(), device: deviceName(), game: romInfo.id, sav, state };
 }
 
 async function saveLocal() {
-  if (!M || !dirty) return local;
+  if (!E || !dirty) return local;
   local = captureBundle();
   dirty = false;
   await db.set('bundle:' + romInfo.id, local);
@@ -196,7 +281,7 @@ async function saveCloud(force) {
 }
 
 async function adoptRemote(remote) {
-  if (M) applyBundle(remote);
+  if (E) await applyBundle(remote);
   local = { ...remote, pushedAt: remote.savedAt };
   dirty = false;
   await db.set('bundle:' + romInfo.id, local);
@@ -227,17 +312,18 @@ function pushAudio(frames) {
   if (!audioCtx || audioCtx.state !== 'running' || frames <= 0) return;
   const now = audioCtx.currentTime;
   if (audioT < now + 0.02 || audioT > now + 0.25) audioT = now + 0.06;
-  const buf = audioCtx.createBuffer(2, frames, 32768);
-  const s = new Int16Array(M.HEAP16.buffer, M._gs_audio(), frames * 2);
+  const s = E.audio(); if (!s) return;
+  frames = s.length / 2;
+  const buf = audioCtx.createBuffer(2, frames, E.rate);
   const L = buf.getChannelData(0), R = buf.getChannelData(1);
   for (let i = 0; i < frames; i++) { L[i] = s[i * 2] / 32768; R[i] = s[i * 2 + 1] / 32768; }
   const src = audioCtx.createBufferSource();
   src.buffer = buf; src.connect(audioCtx.destination); src.start(audioT);
-  audioT += frames / 32768;
+  audioT += frames / E.rate;
 }
 
 /* ---------- invoer ---------- */
-const keymap = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', KeyX: 'A', KeyZ: 'B', Enter: 'START', Backspace: 'SELECT', ShiftRight: 'SELECT', KeyA: 'L', KeyS: 'R' };
+const keymap = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', KeyX: 'A', KeyZ: 'B', KeyD: 'X', KeyC: 'Y', Enter: 'START', Backspace: 'SELECT', ShiftRight: 'SELECT', KeyA: 'L', KeyS: 'R' };
 addEventListener('keydown', e => {
   if (!running) return;
   if (keymap[e.code]) { joyKeys |= bit(keymap[e.code]); e.preventDefault(); }
@@ -252,13 +338,15 @@ addEventListener('keyup', e => {
 // Standaard-indeling (8BitDo, Xbox, PlayStation): knoppen op positie.
 // GBA A = rechter knop, GBA B = onderste knop (zoals de letters op een 8BitDo).
 const padMap = [[1, 'A'], [0, 'B'], [3, 'A'], [2, 'B'], [4, 'L'], [5, 'R'], [8, 'SELECT'], [9, 'START'], [12, 'UP'], [13, 'DOWN'], [14, 'LEFT'], [15, 'RIGHT']];
+// DS heeft ook X (boven) en Y (links)
+const padMapDs = [[1, 'A'], [0, 'B'], [3, 'X'], [2, 'Y'], [4, 'L'], [5, 'R'], [8, 'SELECT'], [9, 'START'], [12, 'UP'], [13, 'DOWN'], [14, 'LEFT'], [15, 'RIGHT']];
 let padFastWas = false;
 function readPads() {
   joyPad = 0;
   let fastBtn = false;
   for (const p of navigator.getGamepads?.() ?? []) {
     if (!p) continue;
-    for (const [i, k] of padMap) if (p.buttons[i]?.pressed) joyPad |= bit(k);
+    for (const [i, k] of (E?.kind === 'ds' ? padMapDs : padMap)) if (p.buttons[i]?.pressed) joyPad |= bit(k);
     const [x = 0, y = 0] = p.axes;
     if (x < -0.5) joyPad |= bit('LEFT'); if (x > 0.5) joyPad |= bit('RIGHT');
     if (y < -0.5) joyPad |= bit('UP'); if (y > 0.5) joyPad |= bit('DOWN');
@@ -295,20 +383,20 @@ function loop(now) {
   if (!running) return;
   requestAnimationFrame(loop);
   const padFast = readPads();
-  M._gs_set_joy(joyKeys | joyTouch | joyPad);
-  if ($('menu').hidden === false) { t0 = now - ticks * FRAME_MS; return; }
-  const due = Math.floor((now - t0) / FRAME_MS);
+  E.setJoy(joyKeys | joyTouch | joyPad);
+  if ($('menu').hidden === false) { t0 = now - ticks * E.frameMs; return; }
+  const due = Math.floor((now - t0) / E.frameMs);
   if (due - ticks > 4) ticks = due - 1; // na een hapering niet inhalen
   const isFast = fast || padFast;
   let ran = 0;
   while (ticks < due) {
     ticks++;
     const n = isFast ? SPEEDS[speedIdx] : 1;
-    for (let i = 0; i < n; i++) { M._gs_run(); ran++; if (!isFast) pushAudio(M._gs_audio_frames()); }
+    for (let i = 0; i < n; i++) { E.run(); ran++; if (!isFast) pushAudio(1); }
   }
   if (ran) {
     framesRun += ran; stats.frames += ran; dirty = true;
-    imageData.data.set(new Uint8Array(M.HEAPU8.buffer, M._gs_fb(), 240 * 160 * 4));
+    imageData.data.set(E.fb());
     ctx2d.putImageData(imageData, 0, 0);
   }
   if (now - lastLocal > LOCAL_SAVE_MS) saveLocal();
@@ -317,20 +405,34 @@ function loop(now) {
 
 async function startGame() {
   startAudio();
-  const rom = await db.get('rom');
-  if (!M || !romInfo) await bootCore(rom);
   local = (await db.get('bundle:' + romInfo.id)) ?? null;
-  if (local) applyBundle(local);
+  let fresh = false;
+  if (!E) { await bootCore(await currentRom(), local?.sav); fresh = true; }
+  if (local) await applyBundle(local, fresh);
+  document.documentElement.classList.toggle('ds', E.kind === 'ds');
   show('game');
-  ctx2d = $('lcd').getContext('2d');
-  imageData = ctx2d.createImageData(240, 160);
-  M._gs_run(); // eerste beeld meteen tonen, ook als het spel gepauzeerd start
-  imageData.data.set(new Uint8Array(M.HEAPU8.buffer, M._gs_fb(), 240 * 160 * 4));
+  const lcd = $('lcd');
+  lcd.width = E.W; lcd.height = E.H;
+  ctx2d = lcd.getContext('2d');
+  imageData = ctx2d.createImageData(E.W, E.H);
+  E.run(); // eerste beeld meteen tonen, ook als het spel gepauzeerd start
+  imageData.data.set(E.fb());
   ctx2d.putImageData(imageData, 0, 0);
   running = true; dirty = false;
   t0 = performance.now(); ticks = 0; stats.frames = 0; stats.start = t0; lastLocal = lastCloud = t0;
   requestAnimationFrame(loop);
   if (local) toast(`Verder vanaf ${clock(local.savedAt)}`);
+}
+
+// DS-aanraakscherm: tikken op het onderste scherm (muis of vinger)
+{
+  const lcd = $('lcd');
+  const at = e => { const r = lcd.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 256, (e.clientY - r.top) / r.height * 384 - 192]; };
+  let down = false;
+  const send = (e, on) => { if (E?.kind !== 'ds') return; const [x, y] = at(e); E.touch(Math.max(0, Math.min(255, x)), Math.max(0, Math.min(191, y)), on && y >= 0); };
+  lcd.addEventListener('pointerdown', e => { if (E?.kind !== 'ds') return; e.preventDefault(); down = true; lcd.setPointerCapture?.(e.pointerId); send(e, true); });
+  lcd.addEventListener('pointermove', e => { if (down) send(e, true); });
+  for (const ev of ['pointerup', 'pointercancel']) lcd.addEventListener(ev, e => { down = false; send(e, false); });
 }
 
 async function stopGame() {
@@ -396,11 +498,11 @@ function renderHome() {
 let vaultRoms = [];
 function renderGames() {
   const box = $('games'); box.innerHTML = '';
-  const others = vaultRoms.filter(f => fileGameName(f) !== romInfo?.name);
+  const others = vaultRoms.filter(f => f.id !== romInfo?.id);
   box.hidden = !others.length;
   for (const f of others) {
     const b = document.createElement('button');
-    b.className = 'btn game-pick'; b.textContent = fileGameName(f);
+    b.className = 'btn game-pick'; b.textContent = f.title + (f.kind === 'ds' ? ' (DS)' : '');
     b.addEventListener('click', () => switchGame(f));
     box.appendChild(b);
   }
@@ -408,12 +510,13 @@ function renderGames() {
 async function switchGame(f) {
   try {
     busy('Spel wisselen…');
-    let rom = await db.get('romfile:' + f.name);
+    const key = 'romfile:' + f.name;
+    let rom = await db.getBig(key);
     if (!rom) {
-      rom = await cloud.downloadRom(f, pct => { $('busy-text').textContent = `${fileGameName(f)} ophalen… ${pct}%`; });
-      await db.set('romfile:' + f.name, rom);
+      rom = await cloud.downloadRom(f, pct => { $('busy-text').textContent = `${f.title} ophalen… ${pct}%`; });
+      await db.setBig(key, rom);
     }
-    await setRomBytes(rom);
+    await setRomBytes(rom, { id: f.id, name: f.title, kind: f.kind, gz: f.gz, key });
   } catch (e) { toast('Wisselen lukt niet: ' + e.message); }
   await showHome();
 }
@@ -427,13 +530,26 @@ async function showHome() {
   else { setCloud('', 'Bezig met controleren…'); await syncDown(); renderHome(); }
 }
 
-async function setRomBytes(rom) {
-  if (rom.length < 0x200 || rom[0xB2] !== 0x96) throw new Error('Dit lijkt geen GBA-spel');
-  await db.set('rom', rom);
-  M = null; romInfo = readRomInfo(rom);
+// meta: { id, name, kind: 'gba'|'ds', gz } (uit de kluis). Zonder meta: uit het bestand zelf lezen.
+async function setRomBytes(rom, meta) {
+  if (!meta) {
+    if (rom.length >= 0x200 && rom[0xB2] === 0x96) meta = readRomInfo(rom);
+    else throw new Error('Dit lijkt geen GBA-spel');
+  }
+  if (!meta.key) { meta.key = 'romfile:eigen-' + meta.id; await db.setBig(meta.key, rom); }
+  await db.set('rommeta', meta);
+  await db.set('rom', null); // oud formaat opruimen
+  M = null; E = null; romInfo = { ...meta };
   local = (await db.get('bundle:' + romInfo.id)) ?? null;
 }
-async function setRom(file) { await setRomBytes(new Uint8Array(await file.arrayBuffer())); }
+// Het huidige spel: nieuw formaat via rommeta.key, oud formaat in 'rom'.
+async function currentRom() { const m = await db.get('rommeta'); return m?.key ? db.getBig(m.key) : db.get('rom'); }
+async function hasRom() { const m = await db.get('rommeta'); return m?.key ? !!(await db.get(m.key)) : !!(await db.get('rom')); }
+async function setRom(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (/\.nds$/i.test(file.name)) await setRomBytes(bytes, readDsInfo(bytes));
+  else await setRomBytes(bytes);
+}
 
 async function setToken(tok) {
   tok = (tok || '').trim();
@@ -456,10 +572,11 @@ async function fetchRomFromCloud() {
   const roms = await cloud.listRoms();
   if (!roms.length) throw new Error('er staat geen spel in je kluis');
   const saved = await cloud.savedGames();   // liefst het spel waar al een save van is
-  const f = roms.find(x => saved.has(x.name.slice(0, 4).toUpperCase())) ?? roms[0];
+  const f = roms.find(x => saved.has(x.id)) ?? roms[0];
   const rom = await cloud.downloadRom(f, pct => { $('busy-text').textContent = `Spel ophalen… ${pct}%`; });
-  await db.set('romfile:' + f.name, rom);
-  await setRomBytes(rom);
+  const key = 'romfile:' + f.name;
+  await db.setBig(key, rom);
+  await setRomBytes(rom, { id: f.id, name: f.title, kind: f.kind, gz: f.gz, key });
 }
 
 function showPair() {
@@ -473,7 +590,7 @@ async function setup(tok) {
   const st = $('setup-status');
   busy('Sleutel controleren…');
   if (!(await setToken(tok))) { show('setup'); st.textContent = 'Deze sleutel werkt niet. Kopieer hem opnieuw.'; return; }
-  try { if (!(await db.get('rom'))) await fetchRomFromCloud(); }
+  try { if (!(await hasRom())) await fetchRomFromCloud(); }
   catch (e) { show('setup'); st.textContent = 'Spel ophalen lukt niet: ' + e.message; return; }
   if (!isTouch && !(await db.get('pair-shown'))) { await db.set('pair-shown', true); showPair(); }
   else await showHome();
@@ -512,9 +629,8 @@ async function init() {
   cloud.token = (await db.get('token')) || null;
   const hashTok = new URLSearchParams(location.hash.slice(1)).get('k');
   if (hashTok && hashTok !== cloud.token) return setup(hashTok);   // via QR-code of koppeling
-  const rom = await db.get('rom');
-  if (!rom) return cloud.on ? setup(cloud.token) : show('setup');
-  romInfo = readRomInfo(rom);
+  if (!(await hasRom())) return cloud.on ? setup(cloud.token) : show('setup');
+  romInfo = (await db.get('rommeta')) ?? readRomInfo(await db.get('rom'));
   local = (await db.get('bundle:' + romInfo.id)) ?? null;
   await showHome();
 }
@@ -523,4 +639,4 @@ if ('serviceWorker' in navigator && !isLocal) navigator.serviceWorker.register('
 init();
 
 // Testhaak (alleen op deze computer)
-if (isLocal) window.GS = { get M() { return M; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; } };
+if (isLocal) window.GS = { get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; } };
