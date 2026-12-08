@@ -14,3 +14,20 @@ Elke regel is meetbaar. `tests/` meet ze; uitkomsten staan onderaan.
 | 8 | Clean en simpel | Na de eerste keer: openen → spelen in 1 tik ("Verder spelen"), opstart ≤ 3 s. Maximaal 4 knoppen in beeld naast de spelknoppen. |
 | 9 | Werkt zonder Claude | Staat op GitHub Pages (https geeft 200), werkt offline na eerste keer laden (service worker), gebruikt geen Claude-dienst. |
 | 10 | Rom blijft privé | De rom wordt alleen lokaal bewaard (IndexedDB); geen enkel netwerkverzoek bevat de rom; de openbare repo bevat geen .gba/.sav. |
+
+## Uitkomsten (8 dec 2026)
+
+| # | Resultaat |
+|---|-----------|
+| 1 | ✅ Desktop 1280×800: groot beeld, 2 knoppen. iPhone 390×844: 16 knoppen allemaal in beeld, niet scrollen. |
+| 2 | ✅ 59,69 fps in de browser over 10 s (afwijking 0,06%). Motor kan 21× sneller. |
+| 3 | ✅ Save en stand in de privé-repo zijn byte-gelijk aan OpenEmu (save 3 mrt, stand 8 okt); spel opent in de wereld; dezelfde save toont CONTINUE met 6 badges. |
+| 4 | ✅ B kreeg A's stand in 0,1 s; A kreeg B's stand in 0,05 s na terugkomen; vingerafdrukken exact gelijk (nagebootste GitHub). |
+| 5 | ✅ Elke upload = nieuwe versie (11 versies bewaard in test); botsing → nieuwste wint; openstaand venster pauzeert en overschrijft niets. |
+| 6 | ✅ Nagebootste 8BitDo Pro 2: 10/10 knoppen + stick; melding "Controller verbonden: 8BitDo Pro 2". |
+| 7 | ✅ Aanraakknoppen 10/10, twee vingers tegelijk werkt, snel-knop zichtbaar. |
+| 8 | ✅ 1 tik "Verder spelen", start in 0,3 s, 2 knoppen in beeld tijdens spelen. |
+| 9 | ✅ https://thilali19-gif.github.io/gba-speler/ geeft 200; alle 10 app-bestanden in offline-cache; geen Claude-dienst. |
+| 10 | ✅ Rom (16,8 MB) nooit geüpload: grootste upload 78 KB; openbare repo bevat 0 rom/save-bestanden. |
+
+Niet automatisch te testen: echte 8BitDo via Bluetooth, echte iPhone, echte GitHub-sleutel (die maak en plak je zelf).
