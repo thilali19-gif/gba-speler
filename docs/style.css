@@ -82,3 +82,7 @@ input[type=password] { font: inherit; padding: 12px; border-radius: 12px; border
 @keyframes spin { to { transform: rotate(360deg); } }
 .linkish { color: var(--accent2); cursor: pointer; text-decoration: underline; }
 .touch #open-pair { display: none; }
+
+.games{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.games::before{content:"Ander spel:";width:100%;font-size:14px;opacity:.7}
+.game-pick{flex:1 1 auto}

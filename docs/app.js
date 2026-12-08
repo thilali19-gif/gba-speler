@@ -76,13 +76,21 @@ const cloud = {
     }
     return unpackBundle(bytes);
   },
-  async downloadRom(onProgress) {
-    const base = `${this.api}/repos/${this.owner}/${this.repo}/contents/spel`;
-    const r = await fetch(base, { headers: this.headers(), cache: 'no-store' });
-    if (r.status === 404) throw new Error('er staat geen spel in je kluis');
+  async listRoms() {
+    const r = await fetch(`${this.api}/repos/${this.owner}/${this.repo}/contents/spel`, { headers: this.headers(), cache: 'no-store' });
+    if (r.status === 404) return [];
     if (!r.ok) throw new Error('kluis antwoordt ' + r.status);
-    const f = (await r.json()).find(x => /\.gba$/i.test(x.name));
+    return (await r.json()).filter(x => /\.gba$/i.test(x.name)).sort((a, b) => a.name.localeCompare(b.name));
+  },
+  async savedGames() {
+    const r = await fetch(`${this.api}/repos/${this.owner}/${this.repo}/contents/`, { headers: this.headers(), cache: 'no-store' });
+    if (!r.ok) return new Set();
+    return new Set((await r.json()).filter(x => /\.stand$/i.test(x.name)).map(x => x.name.replace(/\.stand$/i, '').toUpperCase()));
+  },
+  async downloadRom(f, onProgress) {
+    f ??= (await this.listRoms())[0];
     if (!f) throw new Error('er staat geen spel in je kluis');
+    const base = `${this.api}/repos/${this.owner}/${this.repo}/contents/spel`;
     const res = await fetch(`${base}/${encodeURIComponent(f.name)}`, { headers: { ...this.headers(), Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
     if (!res.ok) throw new Error('downloaden mislukt (' + res.status + ')');
     const total = f.size, out = new Uint8Array(total), rd = res.body.getReader();
@@ -122,10 +130,12 @@ function deviceName() {
   return 'Computer';
 }
 
+const GAME_NAMES = { BPRE: 'Pokémon FireRed', BPGE: 'Pokémon LeafGreen', BPEE: 'Pokémon Emerald', AXVE: 'Pokémon Ruby', AXPE: 'Pokémon Sapphire' };
+const fileGameName = f => { const stem = f.name.replace(/\.gba$/i, ''); return GAME_NAMES[stem.slice(0, 4).toUpperCase()] || stem.replace(/[_-]+/g, ' '); };
 function readRomInfo(rom) {
   const txt = (a, b) => String.fromCharCode(...rom.subarray(a, b)).replace(/\0/g, '').trim();
   const title = txt(0xA0, 0xAC), code = txt(0xAC, 0xB0);
-  const names = { BPRE: 'Pokémon FireRed', BPGE: 'Pokémon LeafGreen', BPEE: 'Pokémon Emerald', AXVE: 'Pokémon Ruby', AXPE: 'Pokémon Sapphire' };
+  const names = GAME_NAMES;
   return { id: (code || title || 'spel').replace(/[^A-Za-z0-9_-]/g, '_'), name: names[code] || title || 'Spel' };
 }
 
@@ -383,9 +393,36 @@ function renderHome() {
   $('play').textContent = local ? 'Verder spelen' : 'Spelen';
 }
 
+let vaultRoms = [];
+function renderGames() {
+  const box = $('games'); box.innerHTML = '';
+  const others = vaultRoms.filter(f => fileGameName(f) !== romInfo?.name);
+  box.hidden = !others.length;
+  for (const f of others) {
+    const b = document.createElement('button');
+    b.className = 'btn game-pick'; b.textContent = fileGameName(f);
+    b.addEventListener('click', () => switchGame(f));
+    box.appendChild(b);
+  }
+}
+async function switchGame(f) {
+  try {
+    busy('Spel wisselen…');
+    let rom = await db.get('romfile:' + f.name);
+    if (!rom) {
+      rom = await cloud.downloadRom(f, pct => { $('busy-text').textContent = `${fileGameName(f)} ophalen… ${pct}%`; });
+      await db.set('romfile:' + f.name, rom);
+    }
+    await setRomBytes(rom);
+  } catch (e) { toast('Wisselen lukt niet: ' + e.message); }
+  await showHome();
+}
+
 async function showHome() {
   show('home');
   renderHome();
+  renderGames();
+  if (cloud.on) cloud.listRoms().then(l => { vaultRoms = l; renderGames(); }).catch(() => {});
   if (!cloud.on) setCloud('', 'Alleen op dit apparaat');
   else { setCloud('', 'Bezig met controleren…'); await syncDown(); renderHome(); }
 }
@@ -416,7 +453,12 @@ function busy(text) { show('busy'); $('busy-text').textContent = text; }
 
 async function fetchRomFromCloud() {
   busy('Spel ophalen…');
-  const rom = await cloud.downloadRom(pct => { $('busy-text').textContent = `Spel ophalen… ${pct}%`; });
+  const roms = await cloud.listRoms();
+  if (!roms.length) throw new Error('er staat geen spel in je kluis');
+  const saved = await cloud.savedGames();   // liefst het spel waar al een save van is
+  const f = roms.find(x => saved.has(x.name.slice(0, 4).toUpperCase())) ?? roms[0];
+  const rom = await cloud.downloadRom(f, pct => { $('busy-text').textContent = `Spel ophalen… ${pct}%`; });
+  await db.set('romfile:' + f.name, rom);
   await setRomBytes(rom);
 }
 

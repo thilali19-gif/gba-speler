@@ -6,3 +6,4 @@ core/mgba/
 *.state
 .DS_Store
 HANDOFF.md
+video/

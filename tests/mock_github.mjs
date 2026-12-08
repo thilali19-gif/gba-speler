@@ -4,7 +4,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 const files = new Map(); const history = [];
 const [, , port = 8788, seedPath, seedName, romPath] = process.argv;
-const rom = romPath ? readFileSync(romPath) : null;
+// romPath: één pad (BPRE.gba) of 'NAAM.gba=pad,NAAM2.gba=pad'
+const roms = new Map((romPath || '').split(',').filter(Boolean).map(x => x.includes('=') ? x.split('=') : ['BPRE.gba', x]).map(([n, p]) => [n, readFileSync(p)]));
+const rom = roms.size ? true : null;
 if (seedPath) put(seedName, readFileSync(seedPath).toString('base64'));
 function put(name, b64) { const sha = createHash('sha1').update(b64 + history.length).digest('hex'); files.set(name, { sha, b64 }); history.push({ name, sha, at: Date.now() }); return sha; }
 http.createServer((req, res) => {
@@ -12,12 +14,13 @@ http.createServer((req, res) => {
   if (req.method === 'OPTIONS') { res.writeHead(204, h); return res.end(); }
   if (req.url === '/_history') { res.writeHead(200, h); return res.end(JSON.stringify(history)); }
   if (req.headers.authorization !== 'Bearer test-token') { res.writeHead(401, h); return res.end('{}'); }
-  const m = req.url.match(/^\/repos\/[^/]+\/[^/]+(?:\/contents\/(.+))?$/);
+  const m = req.url.match(/^\/repos\/[^/]+\/[^/]+(?:\/contents\/(.*))?$/);
   if (!m) { res.writeHead(404, h); return res.end('{}'); }
+  if (m[1] === '' || req.url.endsWith('/contents/')) { res.writeHead(200, h); return res.end(JSON.stringify([...files.keys()].map(n => ({ name: n, type: 'file' })).concat(roms.size ? [{ name: 'spel', type: 'dir' }] : []))); }
   if (!m[1]) { res.writeHead(200, h); return res.end('{"private":true}'); }
   const name = decodeURIComponent(m[1]);
-  if (rom && name === 'spel') { res.writeHead(200, h); return res.end(JSON.stringify([{ name: 'BPRE.gba', path: 'spel/BPRE.gba', size: rom.length, type: 'file' }])); }
-  if (rom && name === 'spel/BPRE.gba') { res.writeHead(200, { ...h, 'Content-Type': 'application/octet-stream' }); return res.end(rom); }
+  if (rom && name === 'spel') { res.writeHead(200, h); return res.end(JSON.stringify([...roms].map(([n, b]) => ({ name: n, path: 'spel/' + n, size: b.length, type: 'file' })))); }
+  if (rom && roms.has(name.replace(/^spel\//, ''))) { res.writeHead(200, { ...h, 'Content-Type': 'application/octet-stream' }); return res.end(roms.get(name.replace(/^spel\//, ''))); }
   if (req.method === 'GET') {
     const f = files.get(name);
     if (!f) { res.writeHead(404, h); return res.end('{}'); }
