@@ -31,15 +31,17 @@
   .dot.err { background: #ef4444; }
 
   .shoulders {
-    display: flex; justify-content: space-between; gap: 12px; margin-top: 8px;
+    display: flex; justify-content: space-between; gap: 10px; margin-top: 8px;
   }
   .sh {
-    flex: 1; max-width: 150px; height: 46px; border-radius: 14px;
+    flex: 1; max-width: 145px; height: 46px; border-radius: 14px;
     background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.16);
-    color: #fff; font-size: 16px; font-weight: 700;
+    color: #fff; font-size: 15px; font-weight: 700;
   }
   .sh.on, .btn.on, .dp.on { background: #ffd45c !important; color: #090c14 !important; border-color: #fff !important; }
   .sh.turbo.on { background: #22c55e !important; color: #052e16 !important; }
+  .sh.rw.on { background: #38bdf8 !important; color: #082f49 !important; }
+  #hapWrap { position: fixed; left: -999px; top: -999px; opacity: 0; pointer-events: none; }
 
   .main {
     flex: 1; display: flex; align-items: center; justify-content: space-between;
@@ -94,9 +96,11 @@
 
   <div class="shoulders">
     <button class="sh" data-k="L">L</button>
+    <button class="sh rw" id="btnRewind">⏪ Terug</button>
     <button class="sh turbo" id="btnTurbo">Snel 2×</button>
     <button class="sh" data-k="R">R</button>
   </div>
+  <label id="hapWrap"><input type="checkbox" switch id="hap"></label>
 
   <div class="main">
     <div class="dpad">
@@ -150,6 +154,12 @@
     if (msg !== lastSent) { lastSent = msg; mq.publish(topic, msg); }
   }
 
+  var hapLbl = document.getElementById('hapWrap');
+  function haptic() {
+    try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {}
+    try { if (hapLbl) hapLbl.click(); } catch (e) {}
+  }
+
   // Multi-touch aanraakknoppen
   var activePointers = {};
   function recalcTouch() {
@@ -167,6 +177,7 @@
     var el = e.target.closest && e.target.closest('[data-k]');
     if (!el) return;
     e.preventDefault();
+    haptic();
     activePointers[e.pointerId] = el;
     recalcTouch();
   });
@@ -184,11 +195,23 @@
 
   var btnTurbo = document.getElementById('btnTurbo');
   btnTurbo.addEventListener('click', function () {
+    haptic();
     turbo = !turbo;
     btnTurbo.classList.toggle('on', turbo);
     sendState();
   });
+  var btnRw = document.getElementById('btnRewind'), rwTimer = 0;
+  btnRw.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); haptic(); btnRw.classList.add('on');
+    mq.publish(topic, 'REWIND');
+    clearInterval(rwTimer);
+    rwTimer = setInterval(function () { mq.publish(topic, 'REWIND'); }, 220);
+  });
+  function stopRw() { clearInterval(rwTimer); btnRw.classList.remove('on'); }
+  btnRw.addEventListener('pointerup', stopRw);
+  btnRw.addEventListener('pointercancel', stopRw);
   document.getElementById('btnPause').addEventListener('click', function () {
+    haptic();
     mq.publish(topic, 'PAUSE');
   });
 
