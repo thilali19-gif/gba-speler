@@ -1,0 +1,8 @@
+test-data/
+build/
+core/mgba/
+*.gba
+*.sav
+*.state
+.DS_Store
+HANDOFF.md

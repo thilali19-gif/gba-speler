@@ -1,0 +1,434 @@
+// GBA Speler - web-app (Mac + iPhone). Motor: mGBA via WebAssembly.
+'use strict';
+
+const FRAME_MS = 1000 * 280896 / 16777216; // 59,7275 fps
+const LOCAL_SAVE_MS = 10000;               // lokaal opslaan
+const CLOUD_SAVE_MS = 60000;               // online opslaan tijdens spelen
+const SPEEDS = [2, 4, 8];
+const KEY = { A: 0, B: 1, SELECT: 2, START: 3, RIGHT: 4, LEFT: 5, UP: 6, DOWN: 7, R: 8, L: 9 };
+const bit = k => 1 << { A: 8, B: 0, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, L: 10, R: 11 }[k];
+const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+const params = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
+
+/* ---------- opslag op dit apparaat (IndexedDB) ---------- */
+const db = {
+  _db: null,
+  open() {
+    return this._db ??= new Promise((ok, err) => {
+      const r = indexedDB.open('gba-speler', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error);
+    });
+  },
+  async get(k) { const d = await this.open(); return new Promise((ok, err) => { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); }); },
+  async set(k, v) { const d = await this.open(); return new Promise((ok, err) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(); t.onerror = () => err(t.error); }); },
+};
+
+/* ---------- pakketje: save + stand, gecomprimeerd ---------- */
+async function gz(data, mode) {
+  const s = new Blob([data]).stream().pipeThrough(mode === 'in' ? new CompressionStream('gzip') : new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+async function packBundle(b) {
+  const head = new TextEncoder().encode(JSON.stringify({ v: 1, savedAt: b.savedAt, device: b.device, game: b.game, savLen: b.sav.length, stateLen: b.state.length }));
+  const out = new Uint8Array(8 + head.length + b.sav.length + b.state.length);
+  out.set([71, 83, 80, 49]); new DataView(out.buffer).setUint32(4, head.length, true);
+  out.set(head, 8); out.set(b.sav, 8 + head.length); out.set(b.state, 8 + head.length + b.sav.length);
+  return gz(out, 'in');
+}
+async function unpackBundle(bytes) {
+  const raw = await gz(bytes, 'out');
+  if (String.fromCharCode(...raw.subarray(0, 4)) !== 'GSP1') throw new Error('onbekend formaat');
+  const n = new DataView(raw.buffer).getUint32(4, true);
+  const h = JSON.parse(new TextDecoder().decode(raw.subarray(8, 8 + n)));
+  const o = 8 + n;
+  return { savedAt: h.savedAt, device: h.device, game: h.game, sav: raw.slice(o, o + h.savLen), state: raw.slice(o + h.savLen, o + h.savLen + h.stateLen) };
+}
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0));
+
+/* ---------- online opslag: privé GitHub-repo ---------- */
+const cloud = {
+  token: null, owner: 'thilali19-gif', repo: 'gba-speler-saves', sha: null,
+  api: isLocal && params.get('api') ? params.get('api') : 'https://api.github.com',
+  get on() { return !!this.token; },
+  path(game) { return `${game}.stand`; },
+  headers() { return { Authorization: `Bearer ${this.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }; },
+  url(game) { return `${this.api}/repos/${this.owner}/${this.repo}/contents/${encodeURIComponent(this.path(game))}`; },
+  async check() {
+    const r = await fetch(`${this.api}/repos/${this.owner}/${this.repo}`, { headers: this.headers(), cache: 'no-store' });
+    if (r.status === 401) throw new Error('sleutel klopt niet');
+    if (r.status === 404) throw new Error('repo gba-speler-saves niet gevonden of geen toegang');
+    if (!r.ok) throw new Error('GitHub antwoordt ' + r.status);
+  },
+  async pull(game) {
+    const r = await fetch(this.url(game), { headers: this.headers(), cache: 'no-store' });
+    if (r.status === 404) { this.sha = null; return null; }
+    if (!r.ok) throw new Error('ophalen mislukt (' + r.status + ')');
+    const j = await r.json();
+    this.sha = j.sha;
+    let bytes;
+    if (j.content) bytes = unb64(j.content);
+    else { // groter dan 1 MB: los ophalen
+      const raw = await fetch(this.url(game), { headers: { ...this.headers(), Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
+      bytes = new Uint8Array(await raw.arrayBuffer());
+    }
+    return unpackBundle(bytes);
+  },
+  async push(bundle) {
+    const body = { message: `Stand ${bundle.device} ${new Date(bundle.savedAt).toISOString()}`, content: b64(await packBundle(bundle)) };
+    if (this.sha) body.sha = this.sha;
+    const r = await fetch(this.url(bundle.game), { method: 'PUT', headers: { ...this.headers(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (r.status === 409 || r.status === 422) return 'conflict';
+    if (!r.ok) throw new Error('opslaan mislukt (' + r.status + ')');
+    this.sha = (await r.json()).content.sha;
+    return 'ok';
+  },
+};
+
+/* ---------- motor ---------- */
+let M = null, romInfo = null, joyKeys = 0, joyTouch = 0, joyPad = 0;
+let running = false, fast = false, speedIdx = 1, t0 = 0, ticks = 0, framesRun = 0, dirty = false;
+let lastLocal = 0, lastCloud = 0, local = null, pushing = null, audioCtx = null, audioT = 0, imageData = null, ctx2d = null;
+const stats = { frames: 0, start: 0 };
+
+function deviceName() {
+  const ua = navigator.userAgent;
+  if (/iPhone/.test(ua)) return 'iPhone';
+  if (/iPad/.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua))) return 'iPad';
+  if (/Macintosh/.test(ua)) return 'Mac';
+  return 'Computer';
+}
+
+function readRomInfo(rom) {
+  const txt = (a, b) => String.fromCharCode(...rom.subarray(a, b)).replace(/\0/g, '').trim();
+  const title = txt(0xA0, 0xAC), code = txt(0xAC, 0xB0);
+  const names = { BPRE: 'Pokémon FireRed', BPGE: 'Pokémon LeafGreen', BPEE: 'Pokémon Emerald', AXVE: 'Pokémon Ruby', AXPE: 'Pokémon Sapphire' };
+  return { id: (code || title || 'spel').replace(/[^A-Za-z0-9_-]/g, '_'), name: names[code] || title || 'Spel' };
+}
+
+async function bootCore(rom) {
+  M ??= await GbaCore();
+  const p = M._gs_alloc(rom.length);
+  M.HEAPU8.set(rom, p);
+  if (!M._gs_load(p, rom.length)) throw new Error('spel laden mislukt');
+  romInfo = readRomInfo(rom);
+}
+
+function applyBundle(b) {
+  if (!b) return false;
+  M.HEAPU8.set(b.sav.subarray(0, M._gs_sav_cap()), M._gs_sav());
+  if (!b.state.length) return true;
+  const p = M._gs_alloc(b.state.length);
+  M.HEAPU8.set(b.state, p);
+  const ok = M._gs_state_load(p, b.state.length) === 1;
+  M._gs_free(p);
+  return ok;
+}
+
+function captureBundle() {
+  const n = M._gs_state_save();
+  const state = M.HEAPU8.slice(M._gs_state_ptr(), M._gs_state_ptr() + n);
+  const sz = M._gs_sav_size();
+  const sav = sz ? M.HEAPU8.slice(M._gs_sav(), M._gs_sav() + sz) : (local?.sav ?? new Uint8Array(0));
+  return { savedAt: Date.now(), device: deviceName(), game: romInfo.id, sav, state };
+}
+
+async function saveLocal() {
+  if (!M || !dirty) return local;
+  local = captureBundle();
+  dirty = false;
+  await db.set('bundle:' + romInfo.id, local);
+  lastLocal = performance.now();
+  return local;
+}
+
+async function saveCloud(force) {
+  if (!cloud.on || !local) return;
+  if (!force && local.savedAt <= (local.pushedAt || 0)) return;
+  if (pushing) return pushing;
+  pushing = (async () => {
+    try {
+      const b = local;
+      let r = await cloud.push(b);
+      if (r === 'conflict') {
+        const remote = await cloud.pull(romInfo.id);
+        if (remote && remote.savedAt > b.savedAt) { await adoptRemote(remote); return; }
+        r = await cloud.push(b);
+      }
+      if (r === 'ok') { b.pushedAt = b.savedAt; await db.set('bundle:' + romInfo.id, b); setCloud('on', 'Online opgeslagen ' + clock(b.savedAt)); }
+    } catch (e) { setCloud('err', 'Online opslaan lukt niet: ' + e.message); }
+    finally { lastCloud = performance.now(); pushing = null; }
+  })();
+  return pushing;
+}
+
+async function adoptRemote(remote) {
+  if (M) applyBundle(remote);
+  local = { ...remote, pushedAt: remote.savedAt };
+  dirty = false;
+  await db.set('bundle:' + romInfo.id, local);
+  toast(`Verder vanaf ${remote.device} (${clock(remote.savedAt)})`);
+}
+
+// Kies de nieuwste stand: van dit apparaat of online.
+async function syncDown() {
+  if (!cloud.on || !romInfo) return;
+  try {
+    const remote = await cloud.pull(romInfo.id);
+    setCloud('on', 'Gekoppeld');
+    if (remote && remote.game === romInfo.id && (!local || remote.savedAt > local.savedAt)) {
+      local = { ...remote, pushedAt: remote.savedAt };
+      await db.set('bundle:' + romInfo.id, local);
+      return true;
+    }
+  } catch (e) { setCloud('err', e.message); }
+  return false;
+}
+
+/* ---------- geluid ---------- */
+function startAudio() {
+  if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+  audioCtx?.resume?.();
+}
+function pushAudio(frames) {
+  if (!audioCtx || audioCtx.state !== 'running' || frames <= 0) return;
+  const now = audioCtx.currentTime;
+  if (audioT < now + 0.02 || audioT > now + 0.25) audioT = now + 0.06;
+  const buf = audioCtx.createBuffer(2, frames, 32768);
+  const s = new Int16Array(M.HEAP16.buffer, M._gs_audio(), frames * 2);
+  const L = buf.getChannelData(0), R = buf.getChannelData(1);
+  for (let i = 0; i < frames; i++) { L[i] = s[i * 2] / 32768; R[i] = s[i * 2 + 1] / 32768; }
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf; src.connect(audioCtx.destination); src.start(audioT);
+  audioT += frames / 32768;
+}
+
+/* ---------- invoer ---------- */
+const keymap = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', KeyX: 'A', KeyZ: 'B', Enter: 'START', Backspace: 'SELECT', ShiftRight: 'SELECT', KeyA: 'L', KeyS: 'R' };
+addEventListener('keydown', e => {
+  if (!running) return;
+  if (keymap[e.code]) { joyKeys |= bit(keymap[e.code]); e.preventDefault(); }
+  if (e.code === 'Space') { setFast(true); e.preventDefault(); }
+  if (e.code === 'Escape') toggleMenu();
+});
+addEventListener('keyup', e => {
+  if (keymap[e.code]) joyKeys &= ~bit(keymap[e.code]);
+  if (e.code === 'Space') setFast(false);
+});
+
+// Standaard-indeling (8BitDo, Xbox, PlayStation): knoppen op positie.
+// GBA A = rechter knop, GBA B = onderste knop (zoals de letters op een 8BitDo).
+const padMap = [[1, 'A'], [0, 'B'], [3, 'A'], [2, 'B'], [4, 'L'], [5, 'R'], [8, 'SELECT'], [9, 'START'], [12, 'UP'], [13, 'DOWN'], [14, 'LEFT'], [15, 'RIGHT']];
+let padFastWas = false;
+function readPads() {
+  joyPad = 0;
+  let fastBtn = false;
+  for (const p of navigator.getGamepads?.() ?? []) {
+    if (!p) continue;
+    for (const [i, k] of padMap) if (p.buttons[i]?.pressed) joyPad |= bit(k);
+    const [x = 0, y = 0] = p.axes;
+    if (x < -0.5) joyPad |= bit('LEFT'); if (x > 0.5) joyPad |= bit('RIGHT');
+    if (y < -0.5) joyPad |= bit('UP'); if (y > 0.5) joyPad |= bit('DOWN');
+    if (p.buttons[7]?.pressed) fastBtn = true;              // rechter trekker: snel
+    if (p.buttons[16]?.pressed && !padFastWas) toggleMenu(); // home-knop: menu
+    padFastWas = !!p.buttons[16]?.pressed;
+  }
+  return fastBtn;
+}
+addEventListener('gamepadconnected', e => toast(`Controller verbonden: ${e.gamepad.id.replace(/\(.*\)/, '').trim().slice(0, 30)}`));
+addEventListener('gamepaddisconnected', () => toast('Controller losgekoppeld'));
+
+// Aanraakknoppen met meerdere vingers tegelijk, schuiven tussen knoppen mag.
+const pointers = new Map();
+function touchUpdate() {
+  joyTouch = 0;
+  document.querySelectorAll('.tb.pressed').forEach(el => el.classList.remove('pressed'));
+  for (const el of pointers.values()) {
+    if (!el) continue;
+    el.classList.add('pressed');
+    for (const k of el.dataset.k.split(',')) joyTouch |= bit(k);
+  }
+}
+function touchAt(e) { const el = document.elementFromPoint(e.clientX, e.clientY); return el?.closest?.('.tb') ?? null; }
+const touchRoot = $('touch');
+touchRoot.addEventListener('pointerdown', e => { e.preventDefault(); pointers.set(e.pointerId, touchAt(e)); touchUpdate(); navigator.vibrate?.(8); });
+touchRoot.addEventListener('pointermove', e => { if (pointers.has(e.pointerId)) { const el = touchAt(e); if (el !== pointers.get(e.pointerId)) { pointers.set(e.pointerId, el); touchUpdate(); } } });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) touchRoot.addEventListener(ev, e => { pointers.delete(e.pointerId); touchUpdate(); });
+
+/* ---------- spellus ---------- */
+function setFast(on) { fast = on; $('btn-fast').classList.toggle('on', on); }
+
+function loop(now) {
+  if (!running) return;
+  requestAnimationFrame(loop);
+  const padFast = readPads();
+  M._gs_set_joy(joyKeys | joyTouch | joyPad);
+  if ($('menu').hidden === false) { t0 = now - ticks * FRAME_MS; return; }
+  const due = Math.floor((now - t0) / FRAME_MS);
+  if (due - ticks > 4) ticks = due - 1; // na een hapering niet inhalen
+  const isFast = fast || padFast;
+  let ran = 0;
+  while (ticks < due) {
+    ticks++;
+    const n = isFast ? SPEEDS[speedIdx] : 1;
+    for (let i = 0; i < n; i++) { M._gs_run(); ran++; if (!isFast) pushAudio(M._gs_audio_frames()); }
+  }
+  if (ran) {
+    framesRun += ran; stats.frames += ran; dirty = true;
+    imageData.data.set(new Uint8Array(M.HEAPU8.buffer, M._gs_fb(), 240 * 160 * 4));
+    ctx2d.putImageData(imageData, 0, 0);
+  }
+  if (now - lastLocal > LOCAL_SAVE_MS) saveLocal();
+  if (now - lastCloud > CLOUD_SAVE_MS) { lastCloud = now; saveLocal().then(() => saveCloud()); }
+}
+
+async function startGame() {
+  startAudio();
+  const rom = await db.get('rom');
+  if (!M || !romInfo) await bootCore(rom);
+  local = (await db.get('bundle:' + romInfo.id)) ?? null;
+  if (local) applyBundle(local);
+  show('game');
+  ctx2d = $('lcd').getContext('2d');
+  imageData = ctx2d.createImageData(240, 160);
+  M._gs_run(); // eerste beeld meteen tonen, ook als het spel gepauzeerd start
+  imageData.data.set(new Uint8Array(M.HEAPU8.buffer, M._gs_fb(), 240 * 160 * 4));
+  ctx2d.putImageData(imageData, 0, 0);
+  running = true; dirty = false;
+  t0 = performance.now(); ticks = 0; stats.frames = 0; stats.start = t0; lastLocal = lastCloud = t0;
+  requestAnimationFrame(loop);
+  if (local) toast(`Verder vanaf ${clock(local.savedAt)}`);
+}
+
+async function stopGame() {
+  await saveLocal();
+  running = false;
+  saveCloud();
+  await showHome();
+}
+
+function toggleMenu() {
+  if (!running) return;
+  const m = $('menu');
+  m.hidden = !m.hidden;
+  if (!m.hidden) { $('m-status').textContent = cloud.on ? $('cloud').textContent : 'Alleen op dit apparaat opgeslagen'; saveLocal().then(() => saveCloud()); }
+}
+
+// Wegklikken of app wisselen: pauzeren en meteen opslaan.
+// Zo kan een openstaand venster nooit de voortgang van je andere apparaat overschrijven.
+let away = false;
+async function goAway() {
+  if (away || !romInfo) return;
+  away = true;
+  joyKeys = joyTouch = 0;
+  if (running) {
+    if ($('menu').hidden) toggleMenu(); // pauze
+    await saveLocal();
+    await saveCloud();
+  }
+}
+// Terugkomen: eerst kijken of een ander apparaat verder is.
+async function comeBack() {
+  if (!away || !romInfo) return;
+  away = false;
+  if (!cloud.on) return;
+  try {
+    const remote = await cloud.pull(romInfo.id);
+    if (remote && remote.savedAt > (local?.savedAt ?? 0)) await adoptRemote(remote);
+  } catch {}
+  if (!$('home').hidden) renderHome();
+  if (running) $('m-status').textContent = 'Gepauzeerd. Druk op Doorspelen.';
+}
+document.addEventListener('visibilitychange', () => (document.hidden ? goAway() : comeBack()));
+addEventListener('blur', goAway);
+addEventListener('focus', comeBack);
+addEventListener('pagehide', () => { if (running) { saveLocal(); saveCloud(); } });
+
+/* ---------- schermen ---------- */
+function show(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; }
+let toastT;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+function clock(ts) {
+  const d = new Date(ts), today = new Date().toDateString() === d.toDateString();
+  return (today ? 'vandaag ' : d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) + ' ') + d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+}
+function setCloud(state, text) { const c = $('cloud'); c.className = 'cloud ' + state; c.textContent = text; }
+
+function renderHome() {
+  $('game-title').textContent = romInfo?.name ?? 'Spel';
+  $('game-info').textContent = local ? `Laatst opgeslagen ${clock(local.savedAt)} op ${local.device}` : 'Nog niet gespeeld op dit apparaat';
+  $('play').textContent = local ? 'Verder spelen' : 'Spelen';
+}
+
+async function showHome() {
+  show('home');
+  renderHome();
+  if (!cloud.on) setCloud('', 'Alleen op dit apparaat');
+  else { setCloud('', 'Bezig met controleren…'); await syncDown(); renderHome(); }
+}
+
+async function setRom(file, statusEl) {
+  const rom = new Uint8Array(await file.arrayBuffer());
+  if (rom.length < 0x200 || rom[0xB2] !== 0x96) throw new Error('Dit lijkt geen GBA-spel');
+  await db.set('rom', rom);
+  M = null; romInfo = readRomInfo(rom);
+  local = (await db.get('bundle:' + romInfo.id)) ?? null;
+  if (statusEl) statusEl.textContent = '✓ ' + romInfo.name;
+  return rom;
+}
+
+async function setToken(tok, statusEl) {
+  tok = tok.trim();
+  cloud.token = tok || null;
+  if (!tok) { await db.set('token', null); return true; }
+  try { await cloud.check(); await db.set('token', tok); if (statusEl) { statusEl.className = 'ok'; statusEl.textContent = '✓ Gekoppeld'; } return true; }
+  catch (e) { cloud.token = null; if (statusEl) { statusEl.className = 'muted'; statusEl.textContent = '✗ ' + e.message; } return false; }
+}
+
+function wire() {
+  $('rom-input').addEventListener('change', async e => {
+    try { await setRom(e.target.files[0], $('rom-status')); $('setup-done').disabled = false; }
+    catch (err) { $('rom-status').textContent = '✗ ' + err.message; }
+  });
+  $('token-input').addEventListener('change', e => setToken(e.target.value, $('sync-status')));
+  $('setup-done').addEventListener('click', async () => {
+    if ($('token-input').value.trim() && !cloud.on) await setToken($('token-input').value, $('sync-status'));
+    await showHome();
+  });
+  $('play').addEventListener('click', startGame);
+  $('open-settings').addEventListener('click', () => { $('token-input2').value = cloud.token ?? ''; show('settings'); });
+  $('settings-back').addEventListener('click', showHome);
+  $('rom-input2').addEventListener('change', async e => { try { await setRom(e.target.files[0]); toast('Spel gewijzigd: ' + romInfo.name); } catch (err) { toast(err.message); } });
+  $('settings-save').addEventListener('click', async () => { if (await setToken($('token-input2').value)) { toast(cloud.on ? 'Gekoppeld' : 'Ontkoppeld'); showHome(); } else toast('Sleutel werkt niet'); });
+  $('btn-menu').addEventListener('click', toggleMenu);
+  $('btn-fast').addEventListener('click', () => setFast(!fast));
+  $('m-resume').addEventListener('click', toggleMenu);
+  $('m-save').addEventListener('click', async () => { dirty = true; await saveLocal(); await saveCloud(true); toast(cloud.on ? 'Opgeslagen (ook online)' : 'Opgeslagen'); toggleMenu(); });
+  $('m-speed').addEventListener('click', async () => { speedIdx = (speedIdx + 1) % SPEEDS.length; $('m-speed').textContent = `Snelheid: ${SPEEDS[speedIdx]}×`; await db.set('speed', speedIdx); });
+  $('m-home').addEventListener('click', () => { $('menu').hidden = true; stopGame(); });
+}
+
+async function init() {
+  if (matchMedia('(pointer: coarse)').matches) document.documentElement.classList.add('touch');
+  wire();
+  speedIdx = (await db.get('speed')) ?? 1;
+  $('m-speed').textContent = `Snelheid: ${SPEEDS[speedIdx]}×`;
+  if (isLocal && params.get('testrom')) { // alleen voor tests op deze computer
+    const r = await fetch(params.get('testrom')); await setRom(new Blob([await r.arrayBuffer()]));
+    if (params.get('testtoken')) await setToken(params.get('testtoken'));
+  }
+  const rom = await db.get('rom');
+  cloud.token = (await db.get('token')) || null;
+  if (!rom) { show('setup'); return; }
+  romInfo = readRomInfo(rom);
+  local = (await db.get('bundle:' + romInfo.id)) ?? null;
+  await showHome();
+}
+
+if ('serviceWorker' in navigator && !isLocal) navigator.serviceWorker.register('sw.js');
+init();
+
+// Testhaak (alleen op deze computer)
+if (isLocal) window.GS = { get M() { return M; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; } };

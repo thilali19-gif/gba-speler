@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14161a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GBA Speler">
+<title>GBA Speler</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Eerste keer: spel kiezen -->
+<section id="setup" class="screen" hidden>
+  <div class="card">
+    <h1>GBA Speler</h1>
+    <p class="muted">Eenmalig instellen op dit apparaat.</p>
+    <ol class="steps">
+      <li id="step-rom">
+        <strong>Kies je spel</strong>
+        <span class="muted">Een .gba-bestand. Het blijft alleen op dit apparaat.</span>
+        <label class="btn">Spel kiezen<input id="rom-input" type="file" accept=".gba,application/octet-stream" hidden></label>
+        <span id="rom-status" class="ok"></span>
+      </li>
+      <li id="step-sync">
+        <strong>Saves koppelen</strong>
+        <span class="muted">Zo ga je op je Mac en iPhone verder waar je was.</span>
+        <input id="token-input" type="password" placeholder="Plak hier je GitHub-sleutel" autocomplete="off" spellcheck="false">
+        <details class="help"><summary>Hoe maak ik die sleutel?</summary>
+          <ol>
+            <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → nieuwe sleutel</a>.</li>
+            <li>Naam: <em>GBA Speler</em>. Verloopt: <em>No expiration</em> (of zo lang mogelijk).</li>
+            <li>Repository access: <em>Only select repositories</em> → <em>gba-speler-saves</em>.</li>
+            <li>Permissions → Repository → <em>Contents: Read and write</em>.</li>
+            <li>Klik <em>Generate token</em>, kopieer en plak hem hierboven.</li>
+          </ol>
+        </details>
+        <span id="sync-status" class="muted"></span>
+      </li>
+    </ol>
+    <button id="setup-done" class="btn primary" disabled>Klaar</button>
+  </div>
+</section>
+
+<!-- Startscherm -->
+<section id="home" class="screen" hidden>
+  <div class="card">
+    <div class="game-title" id="game-title">—</div>
+    <div class="muted" id="game-info">—</div>
+    <button id="play" class="btn primary big">Verder spelen</button>
+    <div class="row">
+      <span id="cloud" class="cloud"></span>
+      <button id="open-settings" class="link">Instellingen</button>
+    </div>
+  </div>
+</section>
+
+<!-- Instellingen -->
+<section id="settings" class="screen" hidden>
+  <div class="card">
+    <h2>Instellingen</h2>
+    <label class="btn">Ander spel kiezen<input id="rom-input2" type="file" accept=".gba,application/octet-stream" hidden></label>
+    <input id="token-input2" type="password" placeholder="GitHub-sleutel (leeg = niet koppelen)" autocomplete="off" spellcheck="false">
+    <button id="settings-save" class="btn primary">Opslaan</button>
+    <button id="settings-back" class="link">Terug</button>
+    <p class="muted small">Motor: mGBA 0.10.5 (MPL-2.0, mgba.io). Je spel en saves blijven privé.</p>
+  </div>
+</section>
+
+<!-- Spelen -->
+<section id="game" class="screen" hidden>
+  <div id="screen-wrap"><canvas id="lcd" width="240" height="160"></canvas></div>
+  <div id="topbar">
+    <button id="btn-fast" class="pill" aria-label="Snel">⏩</button>
+    <button id="btn-menu" class="pill" aria-label="Menu">⏸</button>
+  </div>
+  <div id="touch" aria-hidden="true">
+    <div class="shoulders"><div class="tb" data-k="L">L</div><div class="tb" data-k="R">R</div></div>
+    <div class="pads">
+      <div class="dpad">
+        <div class="tb up" data-k="UP"></div><div class="tb left" data-k="LEFT"></div>
+        <div class="tb right" data-k="RIGHT"></div><div class="tb down" data-k="DOWN"></div>
+        <div class="tb ul" data-k="UP,LEFT"></div><div class="tb ur" data-k="UP,RIGHT"></div>
+        <div class="tb dl" data-k="DOWN,LEFT"></div><div class="tb dr" data-k="DOWN,RIGHT"></div>
+      </div>
+      <div class="ab"><div class="tb b" data-k="B">B</div><div class="tb a" data-k="A">A</div></div>
+    </div>
+    <div class="ss"><div class="tb sm" data-k="SELECT">SELECT</div><div class="tb sm" data-k="START">START</div></div>
+  </div>
+  <div id="menu" hidden>
+    <div class="card">
+      <button id="m-resume" class="btn primary">Doorspelen</button>
+      <button id="m-save" class="btn">Nu opslaan</button>
+      <button id="m-speed" class="btn">Snelheid: 4×</button>
+      <button id="m-home" class="btn">Stoppen</button>
+      <p class="muted small" id="m-status"></p>
+    </div>
+  </div>
+</section>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="gba-core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
