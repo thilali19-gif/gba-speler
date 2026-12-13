@@ -31,3 +31,21 @@ Elke regel is meetbaar. `tests/` meet ze; uitkomsten staan onderaan.
 | 10 | ✅ Rom (16,8 MB) nooit geüpload: grootste upload 78 KB; openbare repo bevat 0 rom/save-bestanden. |
 
 Niet automatisch te testen: echte 8BitDo via Bluetooth, echte iPhone, echte GitHub-sleutel (die maak en plak je zelf).
+
+## DS-doelen en uitkomsten (13 dec 2026)
+
+Meten: `node tests/alles.mjs` (43/43 goed) en `node tests/sync.mjs` (14/14 goed).
+
+| # | Doel | Meetlat | Resultaat |
+|---|------|---------|-----------|
+| 11 | Alle spellen starten | 6 van 6 | ✅ 6/6 |
+| 12 | DS snel genoeg | minstens 120 beelden/s op de Mac (60 nodig) | ✅ 378–691 |
+| 13 | Opslaan in het spel werkt | na koude start CONTINUE op dezelfde plek, 4 DS-spellen, web én tv | ✅ 8/8 |
+| 14 | Verder op ander apparaat | beeld exact gelijk na overzetten | ✅ 8/8 (motor), 12/12 (app) |
+| 15 | Nooit vast na laden | 40 momenten op rij | ✅ 40/40 (was 33/40) |
+| 16 | Niets overschrijven | stilstaand toestel uploadt niets in 70 s | ✅ 0 |
+| 17 | Klok klopt | spel toont de echte tijd | ✅ (stond vast op 1:10) |
+| 18 | Goed in beeld zonder DS | twee schermen passen op Mac, iPhone en tv; geen knop over het beeld | ✅ 3 standen |
+| 19 | Aanraakscherm zonder DS | vinger, muis, controller, afstandsbediening of iPhone als onderscherm | ✅ nagebootst getest |
+| 20 | DS vol tempo op de tv zelf | 60 beelden/s op de Q80B | ❌ chip te traag (schatting 50% in 3D). Oplossing: AirPlay. |
+| 21 | Verder zonder Claude | geen Claude-dienst nodig; Gemini kan bouwen en testen | ✅ scripts + HANDOFF |

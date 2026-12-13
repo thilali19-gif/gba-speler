@@ -1,9 +1,10 @@
-// GBA Speler - web-app (Mac + iPhone). Motoren: mGBA (GBA) en DeSmuME (DS) via WebAssembly.
+// GBA Speler - web-app (Mac + iPhone). Motoren: mGBA (GBA) en NooDS (DS) via WebAssembly.
 'use strict';
 
 const FRAME_MS = 1000 * 280896 / 16777216; // 59,7275 fps
 const LOCAL_SAVE_MS = 10000;               // lokaal opslaan
 const CLOUD_SAVE_MS = 60000;               // online opslaan tijdens spelen
+const CLOUD_SAVE_DS_MS = 300000;           // DS-standen zijn groter (1,6 MB): elke 5 minuten, en altijd bij pauze of wegklikken
 const SPEEDS = [2, 4, 8];
 const KEY = { A: 0, B: 1, SELECT: 2, START: 3, RIGHT: 4, LEFT: 5, UP: 6, DOWN: 7, R: 8, L: 9 };
 const bit = k => 1 << { A: 8, B: 0, X: 9, Y: 1, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, L: 10, R: 11 }[k];
@@ -76,19 +77,20 @@ const cloud = {
     if (r.status === 404) throw new Error('repo gba-speler-saves niet gevonden of geen toegang');
     if (!r.ok) throw new Error('GitHub antwoordt ' + r.status);
   },
-  async pull(game) {
-    const r = await fetch(this.url(game), { headers: this.headers(), cache: 'no-store' });
+  async pull(game, signal) {
+    const r = await fetch(this.url(game), { headers: this.headers(), cache: 'no-store', signal });
     if (r.status === 404) { this.sha = null; return null; }
     if (!r.ok) throw new Error('ophalen mislukt (' + r.status + ')');
     const j = await r.json();
-    this.sha = j.sha;
     let bytes;
     if (j.content) bytes = unb64(j.content);
     else { // groter dan 1 MB: los ophalen
-      const raw = await fetch(this.url(game), { headers: { ...this.headers(), Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
+      const raw = await fetch(this.url(game), { headers: { ...this.headers(), Accept: 'application/vnd.github.raw' }, cache: 'no-store', signal });
       bytes = new Uint8Array(await raw.arrayBuffer());
     }
-    return unpackBundle(bytes);
+    const b = await unpackBundle(bytes);
+    this.sha = j.sha; // pas als alles binnen is: anders zou een halve download de nieuwere stand kunnen overschrijven
+    return b;
   },
   async listRoms() {
     const r = await fetch(`${this.api}/repos/${this.owner}/${this.repo}/contents/spel`, { headers: this.headers(), cache: 'no-store' });
@@ -147,6 +149,7 @@ const cloud = {
 let M = null, romInfo = null, joyKeys = 0, joyTouch = 0, joyPad = 0;
 let running = false, fast = false, speedIdx = 1, t0 = 0, ticks = 0, framesRun = 0, dirty = false;
 let lastLocal = 0, lastCloud = 0, local = null, pushing = null, audioCtx = null, audioT = 0, imageData = null, ctx2d = null;
+let lastInput = 0; // laatste keer dat je echt een knop of het scherm gebruikte
 const stats = { frames: 0, start: 0 };
 
 function deviceName() {
@@ -201,8 +204,8 @@ async function bootGba(rom) {
 }
 
 async function bootDs(data, sav) {
-  if (!window.DsCore) await loadScript('ds-core.js');
-  M = await DsCore({ print() {}, printErr() {} });
+  if (!window.NoodsCore) await loadScript('noods-core.js');
+  M = await NoodsCore({ print() {}, printErr() {} });
   M.FS.mkdir('/g');
   const fs = M.FS.open('/g/spel.nds', 'w'); M.FS.write(fs, data, 0, data.length, 0, true); M.FS.close(fs); // geen kopie
   if (sav?.length) M.FS.writeFile('/g/spel.dsv', sav);
@@ -210,9 +213,9 @@ async function bootDs(data, sav) {
   const m = M;
   let tX = 0, tY = 0, tOn = false, tHold = 0;
   const eng = {
-    kind: 'ds', W: 256, H: 384, rate: 44100, frameMs: 1000 / 59.8261, data,
+    kind: 'ds', W: 256, H: 384, rate: 32729, frameMs: 1000 / 59.8261, data,
     // Een korte tik valt soms tussen twee beelden: houd hem minstens 4 beelden vast.
-    run() { m._ds_run(); if (tHold > 0 && --tHold === 0 && !tOn) m._ds_set_touch(tX, tY, 0); }, setJoy(j) { m._ds_set_joy(j); },
+    run() { m._ds_run(); if (tOn) lastInput = Date.now(); if (tHold > 0 && --tHold === 0 && !tOn) m._ds_set_touch(tX, tY, 0); }, setJoy(j) { m._ds_set_joy(j); },
     touch(x, y, on) {
       tX = x | 0; tY = y | 0; tOn = on;
       if (on) { if (!tHold) tHold = 4; m._ds_set_touch(tX, tY, 1); } else if (!tHold) m._ds_set_touch(tX, tY, 0);
@@ -221,8 +224,8 @@ async function bootDs(data, sav) {
     audio() { const n = m._ds_audio_frames(); return n ? new Int16Array(m.HEAP16.buffer, m._ds_audio(), n * 2) : null; },
     // Een andere save in een lopend DS-spel: motor opnieuw starten met die save (veiliger dan overschrijven).
     async applySav(s) { E = await bootDs(data, s); return E; },
-    getSav() { try { return m.FS.readFile('/g/spel.dsv'); } catch { return null; } },
-    saveState() { const n = m._ds_state_save(); return m.HEAPU8.slice(m._ds_state_ptr(), m._ds_state_ptr() + n); },
+    getSav() { m._ds_sav_flush(); try { return m.FS.readFile('/g/spel.dsv'); } catch { return null; } },
+    saveState() { const n = m._ds_state_save(); if (!n) throw new Error('stand bewaren mislukt'); return m.HEAPU8.slice(m._ds_state_ptr(), m._ds_state_ptr() + n); },
     loadState(st) { const p = m._ds_alloc(st.length); m.HEAPU8.set(st, p); const ok = m._ds_state_load(p, st.length) === 1; m._ds_free(p); return ok; },
   };
   return eng;
@@ -242,7 +245,10 @@ async function applyBundle(b, fresh) {
   if (!b || !E) return false;
   if (!(fresh && E.kind === 'ds')) await E.applySav(b.sav);
   if (!b.state.length) return true;
-  return E.loadState(b.state);
+  if (E.loadState(b.state)) return true;
+  // Stand van een andere motor: verder vanaf de save in het spel. De oude stand blijft bewaard.
+  if (E.kind === 'ds') { await db.set('bundle-oud:' + b.game, b); toast('Gestart vanaf de save in het spel'); }
+  return false;
 }
 
 function captureBundle() {
@@ -270,7 +276,7 @@ async function saveCloud(force) {
       let r = await cloud.push(b);
       if (r === 'conflict') {
         const remote = await cloud.pull(romInfo.id);
-        if (remote && remote.savedAt > b.savedAt) { await adoptRemote(remote); return; }
+        if (remote && remote.savedAt > Math.min(b.savedAt, lastInput + 20000)) { await adoptRemote(remote); return; }
         r = await cloud.push(b);
       }
       if (r === 'ok') { b.pushedAt = b.savedAt; await db.set('bundle:' + romInfo.id, b); setCloud('on', 'Online opgeslagen ' + clock(b.savedAt)); }
@@ -289,10 +295,10 @@ async function adoptRemote(remote) {
 }
 
 // Kies de nieuwste stand: van dit apparaat of online.
-async function syncDown() {
+async function syncDown(signal) {
   if (!cloud.on || !romInfo) return;
   try {
-    const remote = await cloud.pull(romInfo.id);
+    const remote = await cloud.pull(romInfo.id, signal);
     setCloud('on', 'Gekoppeld');
     if (remote && remote.game === romInfo.id && (!local || remote.savedAt > local.savedAt)) {
       local = { ...remote, pushedAt: remote.savedAt };
@@ -347,15 +353,51 @@ function readPads() {
   for (const p of navigator.getGamepads?.() ?? []) {
     if (!p) continue;
     for (const [i, k] of (E?.kind === 'ds' ? padMapDs : padMap)) if (p.buttons[i]?.pressed) joyPad |= bit(k);
-    const [x = 0, y = 0] = p.axes;
+    const [x = 0, y = 0, rx = 0, ry = 0] = p.axes;
     if (x < -0.5) joyPad |= bit('LEFT'); if (x > 0.5) joyPad |= bit('RIGHT');
     if (y < -0.5) joyPad |= bit('UP'); if (y > 0.5) joyPad |= bit('DOWN');
     if (p.buttons[7]?.pressed) fastBtn = true;              // rechter trekker: snel
     if (p.buttons[16]?.pressed && !padFastWas) toggleMenu(); // home-knop: menu
     padFastWas = !!p.buttons[16]?.pressed;
+    if (E?.kind === 'ds') padPen(p, rx, ry);
   }
   return fastBtn;
 }
+// DS-aanwijzer met een controller: rechter stick beweegt, stick indrukken tikt.
+// Geen rechter stick? Houd L2 (of L+R samen) vast: kruisje beweegt de aanwijzer, A tikt.
+const pen = { x: 128, y: 96, on: false, until: 0, layoutWas: false };
+function padPen(p, rx, ry) {
+  const dz = v => (Math.abs(v) < 0.25 ? 0 : v);
+  let dx = dz(rx), dy = dz(ry), tap = !!p.buttons[11]?.pressed;
+  const hold = !!p.buttons[6]?.pressed || (joyPad & bit('L') && joyPad & bit('R'));
+  if (hold) {
+    dx += (joyPad & bit('RIGHT') ? 1 : 0) - (joyPad & bit('LEFT') ? 1 : 0);
+    dy += (joyPad & bit('DOWN') ? 1 : 0) - (joyPad & bit('UP') ? 1 : 0);
+    tap = tap || !!(joyPad & bit('A'));
+    joyPad = 0;
+  }
+  movePen(dx * 2.4, dy * 2.4, tap, hold);
+  const lay = !!p.buttons[10]?.pressed; // linker stick indrukken: andere schermindeling
+  if (lay && !pen.layoutWas) nextLayout();
+  pen.layoutWas = lay;
+}
+function movePen(dx, dy, tap, show) {
+  const now = performance.now();
+  pen.x = Math.max(1, Math.min(254, pen.x + dx)); pen.y = Math.max(1, Math.min(190, pen.y + dy));
+  if (dx || dy || tap || show) pen.until = now + 2500;
+  if (tap !== pen.on || (tap && (dx || dy))) { pen.on = tap; E.touch(pen.x, pen.y, tap); }
+  const el = $('pen'); el.hidden = now > pen.until;
+  if (!el.hidden) { el.style.left = pen.x / 2.56 + '%'; el.style.top = pen.y / 1.92 + '%'; el.classList.toggle('tap', tap); }
+}
+
+// Controller in de hand: geen aanraakknoppen nodig, dus de schermen worden groter (ook fijn met AirPlay naar de tv).
+function padPresence() {
+  const has = [...(navigator.getGamepads?.() ?? [])].some(Boolean);
+  document.documentElement.classList.toggle('pad', has);
+  layoutDs();
+}
+addEventListener('gamepadconnected', padPresence);
+addEventListener('gamepaddisconnected', padPresence);
 addEventListener('gamepadconnected', e => toast(`Controller verbonden: ${e.gamepad.id.replace(/\(.*\)/, '').trim().slice(0, 30)}`));
 addEventListener('gamepaddisconnected', () => toast('Controller losgekoppeld'));
 
@@ -395,16 +437,20 @@ function loop(now) {
     for (let i = 0; i < n; i++) { E.run(); ran++; if (!isFast) pushAudio(1); }
   }
   if (ran) {
-    framesRun += ran; stats.frames += ran; dirty = true;
-    imageData.data.set(E.fb());
-    ctx2d.putImageData(imageData, 0, 0);
+    framesRun += ran; stats.frames += ran;
+    if (joyKeys | joyTouch | joyPad) lastInput = Date.now();
+    if (Date.now() - lastInput < LOCAL_SAVE_MS * 1.5) dirty = true; // stilstaand apparaat bewaart niets en overschrijft dus nooit een ander
+    drawFrame();
   }
   if (now - lastLocal > LOCAL_SAVE_MS) saveLocal();
-  if (now - lastCloud > CLOUD_SAVE_MS) { lastCloud = now; saveLocal().then(() => saveCloud()); }
+  if (now - lastCloud > (E.kind === 'ds' ? CLOUD_SAVE_DS_MS : CLOUD_SAVE_MS)) { lastCloud = now; saveLocal().then(() => saveCloud()); }
 }
 
 async function startGame() {
   startAudio();
+  // Eerst kijken of er ondertussen op een ander apparaat is gespeeld (maximaal 8 seconden; zonder internet meteen door)
+  if (cloud.on) { busy('Nieuwste stand ophalen…'); await syncDown(AbortSignal.timeout(8000)); }
+  lastInput = 0;
   local = (await db.get('bundle:' + romInfo.id)) ?? null;
   let fresh = false;
   if (!E) { await bootCore(await currentRom(), local?.sav); fresh = true; }
@@ -412,27 +458,83 @@ async function startGame() {
   document.documentElement.classList.toggle('ds', E.kind === 'ds');
   show('game');
   const lcd = $('lcd');
-  lcd.width = E.W; lcd.height = E.H;
+  const ds = E.kind === 'ds';
+  $('lcd2-box').hidden = $('btn-layout').hidden = !ds;
+  lcd.width = E.W; lcd.height = ds ? 192 : E.H;
   ctx2d = lcd.getContext('2d');
-  imageData = ctx2d.createImageData(E.W, E.H);
+  imageData = ctx2d.createImageData(E.W, lcd.height);
+  if (ds) { ctx2b = $('lcd2').getContext('2d'); imageData2 = ctx2b.createImageData(256, 192); }
+  else lcd.style.width = lcd.style.height = '';
+  layoutDs();
   E.run(); // eerste beeld meteen tonen, ook als het spel gepauzeerd start
-  imageData.data.set(E.fb());
-  ctx2d.putImageData(imageData, 0, 0);
+  drawFrame();
   running = true; dirty = false;
   t0 = performance.now(); ticks = 0; stats.frames = 0; stats.start = t0; lastLocal = lastCloud = t0;
   requestAnimationFrame(loop);
   if (local) toast(`Verder vanaf ${clock(local.savedAt)}`);
 }
 
-// DS-aanraakscherm: tikken op het onderste scherm (muis of vinger)
+let imageData2 = null, ctx2b = null;
+function drawFrame() {
+  const fb = E.fb();
+  if (E.kind !== 'ds') { imageData.data.set(fb); ctx2d.putImageData(imageData, 0, 0); return; }
+  const half = 256 * 192 * 4;
+  imageData.data.set(fb.subarray(0, half)); ctx2d.putImageData(imageData, 0, 0);
+  imageData2.data.set(fb.subarray(half, half * 2)); ctx2b.putImageData(imageData2, 0, 0);
+}
+
+/* ---------- DS: twee schermen passend maken op Mac, iPhone en (via AirPlay) tv ---------- */
+const LAYOUTS = [['boven', 'Boven groot'], ['gelijk', 'Even groot'], ['onder', 'Onder groot']];
+let layoutIdx = 0;
+// Rekent de grootte van beide schermen uit. W x H = vrije ruimte. Breed: naast elkaar. Smal: onder elkaar.
+function dsSizes(W, H, mode) {
+  const gap = 8, R = 4 / 3;
+  const share = mode === 'gelijk' ? 0.5 : 0.62;
+  const side = () => { // naast elkaar
+    const big = Math.min(H * R, (W - gap) * share);
+    const small = mode === 'gelijk' ? big : Math.min(W - gap - big, big * 0.75);
+    return [big, small];
+  };
+  const stack = () => { // onder elkaar
+    const big = Math.min(W, (H - gap) * share * R);
+    const small = mode === 'gelijk' ? big : Math.min(W, ((H - gap) - big / R) * R, big * 0.75);
+    return [big, small];
+  };
+  const a = side(), b = stack(), area = v => v[0] * v[0] + v[1] * v[1];
+  const row = area(a) >= area(b);
+  const [big, small] = row ? a : b;
+  return { row, top: mode === 'onder' ? small : big, bottom: mode === 'onder' ? big : small };
+}
+function layoutDs() {
+  if (E?.kind !== 'ds' || $('game').hidden) return;
+  const c = getComputedStyle($('screen-wrap')), w = $('screen-wrap');
+  const W = w.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), H = w.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom);
+  const s = dsSizes(W, H, LAYOUTS[layoutIdx][0]);
+  w.classList.toggle('row', s.row);
+  for (const [el, v] of [[$('lcd'), s.top], [$('lcd2-box'), s.bottom]]) { el.style.width = Math.floor(v) + 'px'; el.style.height = Math.floor(v * 0.75) + 'px'; }
+}
+async function nextLayout() {
+  layoutIdx = (layoutIdx + 1) % LAYOUTS.length;
+  layoutDs();
+  toast('Schermen: ' + LAYOUTS[layoutIdx][1]);
+  await db.set('layout', layoutIdx);
+}
+addEventListener('resize', layoutDs);
+addEventListener('orientationchange', () => setTimeout(layoutDs, 250));
+addEventListener('keydown', e => { if (running && E?.kind === 'ds' && e.code === 'Tab') { e.preventDefault(); nextLayout(); } });
+
+// DS-aanraakscherm: tikken en slepen op het onderste scherm (muis of vinger)
 {
-  const lcd = $('lcd');
-  const at = e => { const r = lcd.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 256, (e.clientY - r.top) / r.height * 384 - 192]; };
+  const lcd = $('lcd2');
   let down = false;
-  const send = (e, on) => { if (E?.kind !== 'ds') return; const [x, y] = at(e); E.touch(Math.max(0, Math.min(255, x)), Math.max(0, Math.min(191, y)), on && y >= 0); };
-  lcd.addEventListener('pointerdown', e => { if (E?.kind !== 'ds') return; e.preventDefault(); down = true; lcd.setPointerCapture?.(e.pointerId); send(e, true); });
+  const send = (e, on) => {
+    if (E?.kind !== 'ds') return;
+    const r = lcd.getBoundingClientRect();
+    E.touch(Math.max(0, Math.min(255, (e.clientX - r.left) / r.width * 256)), Math.max(0, Math.min(191, (e.clientY - r.top) / r.height * 192)), on);
+  };
+  lcd.addEventListener('pointerdown', e => { e.preventDefault(); down = true; lcd.setPointerCapture?.(e.pointerId); send(e, true); });
   lcd.addEventListener('pointermove', e => { if (down) send(e, true); });
-  for (const ev of ['pointerup', 'pointercancel']) lcd.addEventListener(ev, e => { down = false; send(e, false); });
+  for (const ev of ['pointerup', 'pointercancel']) lcd.addEventListener(ev, e => { if (down) { down = false; send(e, false); } });
 }
 
 async function stopGame() {
@@ -622,6 +724,8 @@ async function init() {
   wire();
   speedIdx = (await db.get('speed')) ?? 1;
   $('m-speed').textContent = `Snelheid: ${SPEEDS[speedIdx]}×`;
+  layoutIdx = ((await db.get('layout')) ?? 0) % LAYOUTS.length;
+  $('btn-layout').addEventListener('click', nextLayout);
   if (isLocal && params.get('testrom')) { // alleen voor tests op deze computer
     const r = await fetch(params.get('testrom')); await setRomBytes(new Uint8Array(await r.arrayBuffer()));
     if (params.get('testtoken')) await setToken(params.get('testtoken'));

@@ -10,7 +10,7 @@ const rom = roms.size ? true : null;
 if (seedPath) put(seedName, readFileSync(seedPath).toString('base64'));
 function put(name, b64) { const sha = createHash('sha1').update(b64 + history.length).digest('hex'); files.set(name, { sha, b64 }); history.push({ name, sha, at: Date.now() }); return sha; }
 http.createServer((req, res) => {
-  const h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,PUT,OPTIONS', 'Content-Type': 'application/json' };
+  const h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Accept, Content-Type, X-GitHub-Api-Version, Cache-Control, Pragma', 'Access-Control-Allow-Methods': 'GET,PUT,OPTIONS', 'Content-Type': 'application/json' };
   if (req.method === 'OPTIONS') { res.writeHead(204, h); return res.end(); }
   if (req.url === '/_history') { res.writeHead(200, h); return res.end(JSON.stringify(history)); }
   if (req.headers.authorization !== 'Bearer test-token') { res.writeHead(401, h); return res.end('{}'); }

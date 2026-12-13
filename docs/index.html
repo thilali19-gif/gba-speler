@@ -77,14 +77,15 @@
     <input id="token-input2" type="password" placeholder="GitHub-sleutel (leeg = niet koppelen)" autocomplete="off" spellcheck="false">
     <button id="settings-save" class="btn primary">Opslaan</button>
     <button id="settings-back" class="link">Terug</button>
-    <p class="muted small">Motor: mGBA 0.10.5 (MPL-2.0, mgba.io). Je spel en saves blijven privé.</p>
+    <p class="muted small">Motoren: mGBA 0.10.5 (MPL-2.0, mgba.io) en NooDS (GPL-3.0, github.com/Hydr8gon/NooDS). Je spel en saves blijven privé.</p>
   </div>
 </section>
 
 <!-- Spelen -->
 <section id="game" class="screen" hidden>
-  <div id="screen-wrap"><canvas id="lcd" width="240" height="160"></canvas></div>
+  <div id="screen-wrap"><canvas id="lcd" width="240" height="160"></canvas><div id="lcd2-box" hidden><canvas id="lcd2" width="256" height="192"></canvas><div id="pen" hidden></div></div></div>
   <div id="topbar">
+    <button id="btn-layout" class="pill" aria-label="Schermen wisselen" title="Schermen (Tab)" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="12" height="14" rx="2"/><rect x="17" y="9" width="5" height="7" rx="1.5"/></svg></button>
     <button id="btn-fast" class="pill" aria-label="Snel">⏩</button>
     <button id="btn-menu" class="pill" aria-label="Menu">⏸</button>
   </div>

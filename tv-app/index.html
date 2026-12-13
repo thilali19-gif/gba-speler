@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, user-scalable=no">
+<title>Games</title>
+<style>
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #06080e; color: #ffffff;
+    font-family: -apple-system, 'SamsungOne', 'Helvetica Neue', Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #picker {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 84px;
+  }
+  #picker.hide { display: none; }
+  .left { flex: 1; padding-right: 36px; }
+  .eyebrow {
+    font-size: 21px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: rgba(255, 212, 92, 0.9); font-weight: 600;
+  }
+  h1 {
+    margin: 14px 0 38px; font-size: 70px; font-weight: 300; letter-spacing: -0.025em;
+  }
+  .cards { display: flex; flex-wrap: wrap; }
+  .card {
+    width: 390px; height: 248px; margin: 0 24px 24px 0;
+    border-radius: 28px; border: 4px solid rgba(255,255,255,0.12);
+    box-sizing: border-box; padding: 30px 32px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    background: #141826; color: #fff; text-align: left;
+    cursor: pointer; outline: none; opacity: 0.78;
+  }
+  .card.fr { background: linear-gradient(145deg, #4b1218, #141826); }
+  .card.em { background: linear-gradient(145deg, #0d3d26, #141826); }
+  .card.hg { background: linear-gradient(145deg, #5c3d0c, #141826); }
+  .card.focused { opacity: 1; border-color: #ffffff; transform: scale(1.04); }
+  .tag {
+    display: inline-block; padding: 8px 18px; border-radius: 999px;
+    background: rgba(255,255,255,0.14); font-size: 19px; font-weight: 600;
+    align-self: flex-start;
+  }
+  .cname { font-size: 34px; font-weight: 600; margin-top: 12px; }
+  .csub { font-size: 19px; color: rgba(255,255,255,0.72); margin-top: 6px; }
+  .hint {
+    margin-top: 42px; font-size: 21px; color: rgba(255,255,255,0.58);
+  }
+  .hint b { color: #ffd45c; font-weight: 600; }
+
+  .qr-card {
+    width: 390px; padding: 34px 32px; border-radius: 30px;
+    background: #121622; border: 1px solid rgba(255,255,255,0.14);
+    border-top-color: rgba(255,255,255,0.25);
+    text-align: center;
+  }
+  .qr-title { font-size: 26px; font-weight: 600; margin-bottom: 10px; }
+  .qr-sub { font-size: 19px; color: rgba(255,255,255,0.68); line-height: 1.4; margin-bottom: 22px; }
+  .qr-box {
+    display: inline-block; padding: 16px; border-radius: 20px; background: #ffffff;
+  }
+  #qrCanvas { display: block; width: 220px; height: 220px; image-rendering: pixelated; }
+  .qr-badge {
+    margin-top: 20px; display: inline-block; padding: 10px 22px; border-radius: 999px;
+    background: rgba(255,255,255,0.08); font-size: 19px; font-weight: 600; color: rgba(255,255,255,0.8);
+  }
+  .qr-badge.ok { background: rgba(34, 197, 94, 0.22); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.45); }
+
+  #play {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+    background: #000; display: none;
+    align-items: center; justify-content: center;
+  }
+  #play.on { display: flex; }
+  /* Exact 6x integer scaling: 240x160 -> 1440x960 op 1920x1080 */
+  .lcd-wrap { position: relative; width: 1440px; height: 960px; }
+  .lcd-wrap.hide { display: none; }
+  #lcd {
+    width: 1440px; height: 960px; display: block;
+    image-rendering: pixelated;
+    filter: contrast(1.06) saturate(0.9) brightness(0.97);
+  }
+  #lcd.smooth { image-rendering: auto; }
+  #lcdGrid {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+    pointer-events: none; display: none;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0px, rgba(0,0,0,0.22) 1px, transparent 1px, transparent 6px),
+      repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0px, rgba(0,0,0,0.16) 1px, transparent 1px, transparent 6px);
+  }
+  #lcdGrid.on { display: block; }
+  /* Nintendo DS: 2 schermen naast elkaar (exact 4x = 1024x768 + exact 3x = 768x576) */
+  .ds-wrap { display: none; align-items: center; justify-content: center; }
+  .ds-wrap.on { display: flex; }
+  .ds-col { display: flex; flex-direction: column; align-items: center; }
+  .ds-col.main { margin-right: 32px; }
+  .ds-screen {
+    position: relative; background: #000; border-radius: 16px; overflow: hidden;
+    border: 3px solid rgba(255,255,255,0.16);
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+  .ds-label {
+    margin-top: 14px; font-size: 16px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: rgba(255,255,255,0.42); font-weight: 600;
+  }
+  #dsTop { width: 1024px; height: 768px; display: block; image-rendering: pixelated; }
+  #dsBot { width: 768px; height: 576px; display: block; image-rendering: pixelated; }
+  .ds-wrap.groot #dsTop { width: 1280px; height: 960px; } .ds-wrap.groot #dsBot { width: 512px; height: 384px; }
+  .ds-wrap.onder #dsTop { width: 768px; height: 576px; } .ds-wrap.onder #dsBot { width: 1024px; height: 768px; }
+  #dsTop.smooth, #dsBot.smooth { image-rendering: auto; }
+  #dsPen {
+    position: absolute; width: 24px; height: 24px; border-radius: 50%;
+    border: 3px solid #ffd45c; background: rgba(255,212,92,0.35);
+    transform: translate(-50%, -50%); pointer-events: none; display: none;
+  }
+  #dsPen.on { display: block; }
+  #dsPen.tap { background: #ffd45c; }
+  #fpsBadge {
+    position: absolute; top: 22px; right: 28px;
+    padding: 8px 18px; border-radius: 999px;
+    background: rgba(16, 18, 28, 0.78); border: 1px solid rgba(255,255,255,0.18);
+    font-size: 20px; font-weight: 600; color: #ffd45c; display: none;
+  }
+  #fpsBadge.on { display: block; }
+  #status {
+    position: absolute; top: 28px; left: 50%; transform: translateX(-50%);
+    padding: 14px 32px; border-radius: 999px;
+    background: rgba(16, 18, 28, 0.94); border: 1px solid rgba(255,255,255,0.2);
+    font-size: 24px; display: none;
+  }
+  #status.on { display: block; }
+  #pause {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+    background: rgba(6, 8, 14, 0.88);
+    display: none; align-items: center; justify-content: center;
+  }
+  #pause.on { display: flex; }
+  .pbox {
+    width: 620px; padding: 44px 48px; border-radius: 30px;
+    background: #141826; border: 1px solid rgba(255,255,255,0.16);
+    text-align: center;
+  }
+  .pbox h2 { margin: 0 0 28px; font-size: 44px; font-weight: 500; }
+  .pbtn {
+    display: block; width: 100%; padding: 22px 28px; margin-bottom: 16px;
+    border-radius: 18px; border: 3px solid transparent;
+    background: rgba(255,255,255,0.08); color: #fff;
+    font-size: 28px; font-weight: 500; cursor: pointer; outline: none;
+  }
+  .pbtn.focused { background: #ffffff; color: #090c14; border-color: #ffffff; }
+</style>
+</head>
+<body>
+  <div id="picker">
+    <div class="left">
+      <div class="eyebrow">Games · Direct spelen</div>
+      <h1>Kies een spel</h1>
+      <div class="cards" id="cards">
+        <button class="card fr focused" data-game="BPRE">
+          <span class="tag">GBA · Jouw save</span>
+          <div>
+            <div class="cname">Pokémon FireRed</div>
+            <div class="csub">Verder spelen waar je gebleven was</div>
+          </div>
+        </button>
+        <button class="card em" data-game="BPEE">
+          <span class="tag">GBA</span>
+          <div>
+            <div class="cname">Pokémon Emerald</div>
+            <div class="csub">Start of speel verder</div>
+          </div>
+        </button>
+        <button class="card hg" data-game="IPKE">
+          <span class="tag">Nintendo DS</span>
+          <div>
+            <div class="cname">Pokémon HeartGold</div>
+            <div class="csub">Op de tv trager. Vloeiend: AirPlay vanaf je iPhone of Mac</div>
+          </div>
+        </button>
+      </div>
+      <div class="hint" id="padHint">Bedien met je <b>iPhone</b> (scan QR), <b>8BitDo via iPhone</b> of <b>afstandsbediening</b></div>
+    </div>
+
+    <div class="qr-card">
+      <div class="qr-title">iPhone Controller</div>
+      <div class="qr-sub">Scan met je iPhone-camera.<br>Werkt ook met je 8BitDo via iPhone!</div>
+      <div class="qr-box"><canvas id="qrCanvas"></canvas></div>
+      <div class="qr-badge" id="qrBadge">Wacht op iPhone…</div>
+    </div>
+  </div>
+
+  <div id="play">
+    <div class="lcd-wrap" id="gbaWrap">
+      <canvas id="lcd" width="240" height="160"></canvas>
+      <div id="lcdGrid"></div>
+    </div>
+    <div class="ds-wrap" id="dsWrap">
+      <div class="ds-col main">
+        <div class="ds-screen"><canvas id="dsTop" width="256" height="192"></canvas></div>
+        <div class="ds-label">Bovenscherm</div>
+      </div>
+      <div class="ds-col">
+        <div class="ds-screen"><canvas id="dsBot" width="256" height="192"></canvas><div id="dsPen"></div></div>
+        <div class="ds-label">Aanraakscherm</div>
+      </div>
+    </div>
+    <div id="fpsBadge"></div>
+  </div>
+
+  <div id="pause">
+    <div class="pbox">
+      <h2 id="pauseTitle">Gepauzeerd</h2>
+      <button class="pbtn focused" data-act="resume">Verder spelen</button>
+      <button class="pbtn" data-act="rewind" id="btnRewind">⏪ Terugspoelen (2 sec)</button>
+      <button class="pbtn" data-act="tap" id="btnTap" style="display:none">Aanwijzer voor het onderste scherm</button>
+      <button class="pbtn" data-act="layout" id="btnLayout" style="display:none">Schermen: Normaal</button>
+      <button class="pbtn" data-act="visual" id="btnVisual">Beeld: Scherp + Kleur</button>
+      <button class="pbtn" data-act="save">Nu opslaan</button>
+      <button class="pbtn" data-act="switch">Ander spel kiezen</button>
+    </div>
+  </div>
+
+  <div id="status"></div>
+
+<script src="qr.js"></script>
+<script src="mqtt-lite.js"></script>
+<script src="gba-core.js"></script>
+<script src="ds-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  var GAMES = {
+    BPRE: { id: 'BPRE', kind: 'gba', name: 'Pokémon FireRed', rom: 'roms/BPRE.gba', seedSav: 'roms/BPRE.sav', seedState: 'roms/BPRE.state' },
+    BPEE: { id: 'BPEE', kind: 'gba', name: 'Pokémon Emerald', rom: 'roms/BPEE.gba' },
+    IPKE: { id: 'IPKE', kind: 'ds',  name: 'Pokémon HeartGold', rom: 'roms/IPKE.nds' }
+  };
+  var BITS = { B: 0, Y: 1, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, A: 8, X: 9, L: 10, R: 11 };
+  var bit = function (n) { return 1 << BITS[n]; };
+
+  var picker = document.getElementById('picker');
+  var playEl = document.getElementById('play');
+  var pauseEl = document.getElementById('pause');
+  var statusEl = document.getElementById('status');
+  var qrBadge = document.getElementById('qrBadge');
+  var gbaWrap = document.getElementById('gbaWrap');
+  var dsWrap = document.getElementById('dsWrap');
+  var fpsBadge = document.getElementById('fpsBadge');
+  var canvas = document.getElementById('lcd');
+  var ctx = canvas.getContext('2d');
+  var imgData = ctx.createImageData(240, 160);
+  var dsTop = document.getElementById('dsTop'), dsTopCtx = dsTop.getContext('2d'), dsTopImg = dsTopCtx.createImageData(256, 192);
+  var dsBot = document.getElementById('dsBot'), dsBotCtx = dsBot.getContext('2d'), dsBotImg = dsBotCtx.createImageData(256, 192);
+
+  var mode = 'picker';
+  var pickIdx = 0, pauseIdx = 0;
+  var cards = document.querySelectorAll('.card');
+  var pbtns = document.querySelectorAll('.pbtn');
+
+  var E = null, curGame = null, running = false, fast = false;
+  var joyKeys = 0, joyPad = 0, joyRemote = 0, remoteFast = false;
+  var lastFrame = 0, lastSave = 0, lastRemoteMenu = 0, lastSnap = 0;
+  var fpsCount = 0, fpsStart = 0;
+  var audioCtx = null, audioT = 0, toastTimer = 0;
+  var rwBuf = []; // max 20 snapshots (~10 sec terugspoelen, alleen GBA)
+  var VISUALS = [
+    { id: 'crisp', label: 'Beeld: Scherp + Kleur' },
+    { id: 'smooth', label: 'Beeld: Zacht (HD)' },
+    { id: 'lcd', label: 'Beeld: Retro LCD' }
+  ];
+  var visIdx = parseInt(localStorage.getItem('tarik.tv.vis') || '0', 10) % VISUALS.length;
+  function applyVisual() {
+    var v = VISUALS[visIdx];
+    canvas.className = v.id === 'smooth' ? 'smooth' : '';
+    dsTop.className = v.id === 'smooth' ? 'smooth' : '';
+    dsBot.className = v.id === 'smooth' ? 'smooth' : '';
+    document.getElementById('lcdGrid').className = v.id === 'lcd' ? 'on' : '';
+    var b = document.getElementById('btnVisual');
+    if (b) b.textContent = v.label;
+    try { localStorage.setItem('tarik.tv.vis', String(visIdx)); } catch (e) {}
+  }
+  applyVisual();
+
+  function drawFrame() {
+    if (!E) return;
+    var fb = E.fb();
+    if (E.kind === 'ds') {
+      var half = 256 * 192 * 4;
+      dsTopImg.data.set(fb.subarray(0, half));
+      dsTopCtx.putImageData(dsTopImg, 0, 0);
+      dsBotImg.data.set(fb.subarray(half, half * 2));
+      dsBotCtx.putImageData(dsBotImg, 0, 0);
+    } else {
+      imgData.data.set(fb);
+      ctx.putImageData(imgData, 0, 0);
+    }
+  }
+
+  function doRewind(steps) {
+    if (!E || E.kind === 'ds') { toast('Terugspoelen is alleen voor GBA'); return; }
+    if (!rwBuf.length) { toast('Nog niets om terug te spoelen'); return; }
+    var st = null;
+    for (var i = 0; i < (steps || 1) && rwBuf.length; i++) st = rwBuf.pop();
+    if (!st) return;
+    E.loadState(st);
+    drawFrame();
+    toast('⏪ Teruggespoeld');
+  }
+
+  // ---------- DS: schermindeling en aanwijzer ----------
+  var DS_LAYOUTS = [['', 'Normaal'], ['groot', 'Boven groot'], ['onder', 'Onder groot']];
+  var dsLay = parseInt(localStorage.getItem('tarik.tv.dslay') || '0', 10) % DS_LAYOUTS.length;
+  function applyDsLayout() {
+    dsWrap.classList.remove('groot', 'onder');
+    if (DS_LAYOUTS[dsLay][0]) dsWrap.classList.add(DS_LAYOUTS[dsLay][0]);
+    document.getElementById('btnLayout').textContent = 'Schermen: ' + DS_LAYOUTS[dsLay][1];
+    try { localStorage.setItem('tarik.tv.dslay', String(dsLay)); } catch (e) {}
+  }
+  applyDsLayout();
+  // Aanwijzerstand: pijltjes bewegen de aanwijzer, OK/A tikt, Terug/B stopt. Aan/uit: toets 0 of play/pauze, of L+R samen.
+  var penMode = false, pen = { x: 128, y: 96, tap: false }, lrWas = false;
+  function setPen(on) {
+    penMode = on;
+    if (E && E.touch && pen.tap) E.touch(pen.x, pen.y, false);
+    pen.tap = false;
+    showPen(on, false);
+    toast(on ? 'Aanwijzer aan: pijltjes bewegen, OK tikt, Terug stopt' : 'Aanwijzer uit');
+  }
+  function showPen(on, tap) {
+    var el = document.getElementById('dsPen');
+    el.style.left = (pen.x / 2.56) + '%'; el.style.top = (pen.y / 1.92) + '%';
+    el.classList.toggle('on', on); el.classList.toggle('tap', !!tap);
+  }
+  // Geeft terug welke knoppen naar het spel gaan.
+  function penInput(joy) {
+    var lr = (joy & bit('L')) && (joy & bit('R'));
+    if (lr && !lrWas) setPen(!penMode);
+    lrWas = !!lr;
+    if (!penMode) return lr ? 0 : joy;
+    if (joy & bit('B')) { setPen(false); return 0; }
+    var dx = (joy & bit('RIGHT') ? 3 : 0) - (joy & bit('LEFT') ? 3 : 0), dy = (joy & bit('DOWN') ? 3 : 0) - (joy & bit('UP') ? 3 : 0);
+    pen.x = Math.max(1, Math.min(254, pen.x + dx)); pen.y = Math.max(1, Math.min(190, pen.y + dy));
+    var tap = !!(joy & bit('A'));
+    if (tap !== pen.tap || (tap && (dx || dy))) { pen.tap = tap; E.touch(pen.x, pen.y, tap); }
+    showPen(true, tap);
+    return 0;
+  }
+
+  // ---------- iPhone als onderste scherm: kleine plaatjes, alleen als het beeld verandert ----------
+  var phoneAt = 0, lastPic = 0, lastPicKey = 0, picBusy = false;
+  function sendPhoneMode() { if (mq) mq.publish('tarik-tv-pad/' + room + '/tv', 'DS:' + (E && E.kind === 'ds' && mode !== 'picker' ? 1 : 0)); }
+  function sendPhonePic(now) {
+    if (!mq || !phoneAt || picBusy || now - lastPic < 400) return;
+    lastPic = now;
+    var d = new Uint32Array(dsBotImg.data.buffer), key = 0;
+    for (var i = 0; i < d.length; i += 13) key = (key * 31 + d[i]) | 0;
+    if (key === lastPicKey) return;
+    lastPicKey = key; picBusy = true;
+    dsBot.toBlob(function (b) {
+      var fr = new FileReader();
+      fr.onload = function () { picBusy = false; var u = new Uint8Array(fr.result), s = ''; for (var k = 0; k < u.length; k++) s += String.fromCharCode(u[k]); mq.publish('tarik-tv-pad/' + room + '/tv', 'P:' + s); };
+      fr.onerror = function () { picBusy = false; };
+      if (b) fr.readAsArrayBuffer(b); else picBusy = false;
+    }, 'image/jpeg', 0.6);
+  }
+
+  function toast(msg) {
+    statusEl.textContent = msg;
+    statusEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { statusEl.classList.remove('on'); }, 2600);
+  }
+
+  // ---------- iPhone draadloze controller (MQTT over WSS, werkt zonder MacBook!) ----------
+  var room = localStorage.getItem('tarik.tv.room');
+  if (!room) {
+    room = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+    try { localStorage.setItem('tarik.tv.room', room); } catch (e) {}
+  }
+  // Eenmalige geheime code in de QR: daarmee versleutelt de iPhone je GitHub-sleutel.
+  // De code zelf gaat nooit over internet, dus de openbare MQTT-server ziet alleen ruis.
+  var padKey = '';
+  function newPadKey() {
+    var u = crypto.getRandomValues(new Uint8Array(120)), s = '';
+    for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
+    padKey = btoa(s).replace(/\+/g, '-').replace(/\//g, '_');
+    try { localStorage.setItem('tarik.tv.padkey', padKey); } catch (e) {}
+    drawQr();
+  }
+  function drawQr() {
+    if (typeof QR !== 'undefined') QR.draw(document.getElementById('qrCanvas'), 'https://thilali19-gif.github.io/gba-speler/pad.html#r=' + room + '&c=' + padKey, 6);
+  }
+  function openSecret(b64txt) {
+    try {
+      var c = atob(b64txt), k = atob(padKey.replace(/-/g, '+').replace(/_/g, '/')), out = '';
+      if (c.length > k.length) return '';
+      for (var i = 0; i < c.length; i++) out += String.fromCharCode(c.charCodeAt(i) ^ k.charCodeAt(i));
+      return /^(github_pat_|gh[a-z]_)[A-Za-z0-9_]+$/.test(out) ? out : '';
+    } catch (e) { return ''; }
+  }
+  try { padKey = localStorage.getItem('tarik.tv.padkey') || ''; } catch (e) {}
+  if (padKey) drawQr(); else newPadKey();
+
+  var mq = window.MqttLite && MqttLite.connect({
+    url: 'wss://broker.hivemq.com:8884/mqtt',
+    onReady: function () {
+      mq.subscribe('tarik-tv-pad/' + room);
+      mq.subscribe('tarik-tv-bench/cmd');
+      mq.publish('tarik-tv-bench/q80b', JSON.stringify({ ev: 'ready', ua: navigator.userAgent }));
+    },
+    onMessage: function (t, msg) {
+      if (t === 'tarik-tv-bench/cmd') { // meetopdrachten vanaf de Mac
+        if (msg === 'START:IPKE') startGame('IPKE');
+        else if (msg.indexOf('FS:') === 0 && E && E.setFs) {
+          E.setFs(parseInt(msg.slice(3), 10) || 0);
+          toast('DS frameskip = ' + msg.slice(3));
+        } else if (msg === 'TAP') {
+          if (E && E.touch) { E.touch(128, 96, true); E.touch(128, 96, false); }
+        }
+        return;
+      }
+      if (msg === 'HELLO') {
+        qrBadge.textContent = '✓ iPhone verbonden';
+        qrBadge.className = 'qr-badge ok';
+        toast('iPhone-controller verbonden!');
+        phoneAt = Date.now(); lastPicKey = 0; sendPhoneMode();
+        return;
+      }
+      if (msg === 'PAUSE') {
+        if (mode === 'play') openPause();
+        else if (mode === 'pause') resumeGame();
+        return;
+      }
+      if (msg === 'REWIND') {
+        if (mode === 'play' || mode === 'pause') doRewind(1);
+        return;
+      }
+      if (msg.indexOf('SYNC2:') === 0) {
+        var tok = openSecret(msg.slice(6));
+        if (!tok) toast('Koppelen lukt niet. Scan de QR-code opnieuw.');
+        if (tok) {
+          newPadKey();
+          cloudTok = tok;
+          try { localStorage.setItem('tarik.tv.token', tok); } catch (e) {}
+          toast('☁️ Tv-saves gekoppeld met Mac & iPhone!');
+          if (E && curGame) saveNow(true);
+        }
+        return;
+      }
+      if (msg.indexOf('T:') === 0) {
+        if (E && E.touch) {
+          var tp = msg.split(':');
+          lastInput = Date.now();
+          E.touch(parseInt(tp[1], 10) || 0, parseInt(tp[2], 10) || 0, tp[3] === '1');
+        }
+        return;
+      }
+      if (msg.indexOf('J:') === 0) {
+        if (!phoneAt) { phoneAt = Date.now(); sendPhoneMode(); }
+        if (qrBadge.className.indexOf('ok') < 0) {
+          qrBadge.textContent = '✓ iPhone verbonden';
+          qrBadge.className = 'qr-badge ok';
+        }
+        var parts = msg.split(':');
+        var mask = parseInt(parts[1], 10) || 0;
+        remoteFast = parts[2] === '1';
+        joyRemote = mask;
+        handleRemoteMenu(mask);
+      }
+    }
+  });
+
+  function handleRemoteMenu(mask) {
+    if (mode === 'play' || !mask) return;
+    var now = performance.now();
+    if (now - lastRemoteMenu < 220) return;
+    if (mode === 'picker') {
+      if (mask & bit('LEFT')) { setPickFocus(pickIdx - 1); lastRemoteMenu = now; }
+      else if (mask & bit('RIGHT')) { setPickFocus(pickIdx + 1); lastRemoteMenu = now; }
+      else if (mask & (bit('A') | bit('START'))) { lastRemoteMenu = now + 450; startGame(cards[pickIdx].dataset.game); }
+    } else if (mode === 'pause') {
+      if (mask & bit('UP')) { setPauseFocus(pauseIdx - 1); lastRemoteMenu = now; }
+      else if (mask & bit('DOWN')) { setPauseFocus(pauseIdx + 1); lastRemoteMenu = now; }
+      else if (mask & (bit('A') | bit('START'))) {
+        lastRemoteMenu = now + 350;
+        var vis = visiblePbtns();
+        if (vis[pauseIdx]) runPauseAct(vis[pauseIdx].dataset.act);
+      } else if (mask & bit('B')) { lastRemoteMenu = now + 350; resumeGame(); }
+    }
+  }
+
+  // ---------- XHR loader + IndexedDB ----------
+  function loadBin(url) {
+    return new Promise(function (resolve, reject) {
+      var x = new XMLHttpRequest();
+      x.open('GET', url, true);
+      x.responseType = 'arraybuffer';
+      x.onload = function () {
+        if (x.status === 200 || (x.status === 0 && x.response && x.response.byteLength)) {
+          resolve(new Uint8Array(x.response));
+        } else reject(new Error('Kan ' + url + ' niet laden (' + x.status + ')'));
+      };
+      x.onerror = function () { reject(new Error('Fout bij laden van ' + url)); };
+      x.send();
+    });
+  }
+
+  var dbp = new Promise(function (ok, err) {
+    var r = indexedDB.open('tarik-tv-games', 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore('kv'); };
+    r.onsuccess = function () { ok(r.result); };
+    r.onerror = function () { err(r.error); };
+  });
+  function dbGet(k) {
+    return dbp.then(function (db) {
+      return new Promise(function (ok, err) {
+        var req = db.transaction('kv').objectStore('kv').get(k);
+        req.onsuccess = function () { ok(req.result); };
+        req.onerror = function () { err(req.error); };
+      });
+    });
+  }
+  function dbSet(k, v) {
+    return dbp.then(function (db) {
+      return new Promise(function (ok, err) {
+        var tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(v, k);
+        tx.oncomplete = ok;
+        tx.onerror = function () { err(tx.error); };
+      });
+    });
+  }
+
+  function startAudio() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!audioCtx && AC) audioCtx = new AC();
+    if (audioCtx && audioCtx.resume) audioCtx.resume();
+  }
+  var audioDrops = 0;
+  function pushAudio() {
+    if (!audioCtx || audioCtx.state !== 'running' || !E) return;
+    var s = E.audio();
+    if (!s || !s.length) return;
+    var n = s.length / 2;
+    var now = audioCtx.currentTime;
+    if (audioT < now + 0.015) {
+      if (audioT > 0) audioDrops++;
+      audioT = now + 0.08;
+    } else if (audioT > now + 0.30) {
+      audioT = now + 0.08;
+    }
+    var buf = audioCtx.createBuffer(2, n, E.rate);
+    var L = buf.getChannelData(0), R = buf.getChannelData(1);
+    for (var i = 0; i < n; i++) { L[i] = s[i * 2] / 32768; R[i] = s[i * 2 + 1] / 32768; }
+    var src = audioCtx.createBufferSource();
+    src.buffer = buf; src.connect(audioCtx.destination); src.start(audioT);
+    audioT += n / E.rate;
+  }
+
+  // ---------- Cloud-sync (zelfde GSP1-formaat als MacBook & iPhone!) ----------
+  var cloudTok = '';
+  try { cloudTok = localStorage.getItem('tarik.tv.token') || ''; } catch (e) {}
+  var cloudSha = {};
+  var b64 = function (u8) { var s = ''; for (var i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  var unb64 = function (s) { return Uint8Array.from(atob(s.replace(/\s/g, '')), function (c) { return c.charCodeAt(0); }); };
+  function gz(data, mode) {
+    var st = mode === 'in' ? new CompressionStream('gzip') : new DecompressionStream('gzip');
+    return new Response(new Blob([data]).stream().pipeThrough(st)).arrayBuffer().then(function (ab) { return new Uint8Array(ab); });
+  }
+  function packGsp(b) {
+    var head = new TextEncoder().encode(JSON.stringify({ v: 1, savedAt: b.savedAt, device: 'Samsung TV', game: b.game, savLen: b.sav.length, stateLen: b.state.length }));
+    var out = new Uint8Array(8 + head.length + b.sav.length + b.state.length);
+    out.set([71, 83, 80, 49]);
+    new DataView(out.buffer).setUint32(4, head.length, true);
+    out.set(head, 8); out.set(b.sav, 8 + head.length); out.set(b.state, 8 + head.length + b.sav.length);
+    return gz(out, 'in');
+  }
+  function unpackGsp(bytes) {
+    return gz(bytes, 'out').then(function (raw) {
+      if (String.fromCharCode(raw[0], raw[1], raw[2], raw[3]) !== 'GSP1') throw new Error('onbekend formaat');
+      var n = new DataView(raw.buffer).getUint32(4, true);
+      var h = JSON.parse(new TextDecoder().decode(raw.subarray(8, 8 + n)));
+      var o = 8 + n;
+      return { t: h.savedAt, device: h.device, sav: raw.slice(o, o + h.savLen), state: raw.slice(o + h.savLen, o + h.savLen + h.stateLen) };
+    });
+  }
+  function cloudUrl(id) { return 'https://api.github.com/repos/thilali19-gif/gba-speler-saves/contents/' + encodeURIComponent(id + '.stand'); }
+  function cloudHeaders() { return { Authorization: 'Bearer ' + cloudTok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }; }
+  function cloudPull(id) {
+    if (!cloudTok) return Promise.resolve(null);
+    return fetch(cloudUrl(id), { headers: cloudHeaders(), cache: 'no-store' }).then(function (r) {
+      if (!r.ok) return null;
+      return r.json().then(function (j) {
+        // Versienummer pas onthouden als alles binnen is: anders kan een halve download een nieuwere stand overschrijven
+        var klaar = function (b) { cloudSha[id] = j.sha; return b; };
+        if (j.content) return unpackGsp(unb64(j.content)).then(klaar);
+        // Groter dan 1 MB (alle DS-standen): GitHub geeft de inhoud dan alleen los.
+        return fetch(cloudUrl(id), { headers: Object.assign(cloudHeaders(), { Accept: 'application/vnd.github.raw' }), cache: 'no-store' })
+          .then(function (g) { return g.arrayBuffer(); }).then(function (ab) { return unpackGsp(new Uint8Array(ab)); }).then(klaar);
+      });
+    }).catch(function () { return null; });
+  }
+  function cloudPush(id, sav, state, savedAt) {
+    if (!cloudTok || !sav || !state) return Promise.resolve(false);
+    return packGsp({ game: id, sav: sav, state: state, savedAt: savedAt }).then(function (gzBytes) {
+      var put = function () {
+        var body = { message: 'Save ' + id + ' (Samsung TV)', content: b64(gzBytes) };
+        if (cloudSha[id]) body.sha = cloudSha[id];
+        return fetch(cloudUrl(id), { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, cloudHeaders()), body: JSON.stringify(body) });
+      };
+      return put().then(function (r) {
+        if (r.status === 409 || r.status === 422) {
+          // Een ander apparaat heeft intussen bewaard. Is daar later gespeeld dan hier? Dan neemt de tv die stand over.
+          return cloudPull(id).then(function (remote) {
+            if (remote && remote.t > lastInput + 20000) { adoptCloud(id, remote); return null; }
+            return put();
+          });
+        }
+        return r;
+      }).then(function (r) {
+        if (r && r.ok) return r.json().then(function (j) { if (j.content) cloudSha[id] = j.content.sha; return true; });
+        return false;
+      });
+    }).catch(function () { return false; });
+  }
+
+  function adoptCloud(id, remote) {
+    if (!E || !curGame || curGame.id !== id) return;
+    dbSet('save:' + id, remote).then(function () {
+      toast('Verder vanaf ' + (remote.device || 'ander apparaat'));
+      running = false;
+      startGame(id);
+    });
+  }
+  var lastInput = 0, savedInput = 0; // laatste keer dat er echt een knop of het scherm gebruikt is
+  function saveNow(showMsg) {
+    if (!E || !curGame) return Promise.resolve();
+    // Niemand speelt: niets bewaren. Zo kan een tv die aan blijft staan nooit nieuwere voortgang overschrijven.
+    if (!showMsg && lastInput <= savedInput) { lastSave = performance.now(); return Promise.resolve(); }
+    savedInput = lastInput;
+    var sav = E.getSav();
+    var state = E.saveState();
+    var now = Date.now();
+    lastSave = performance.now();
+    return dbSet('save:' + curGame.id, { sav: sav, state: state, t: now }).then(function () {
+      if (cloudTok && sav && state) {
+        return cloudPush(curGame.id, sav, state, now).then(function (ok) {
+          if (showMsg) toast(ok ? '☁️ Opgeslagen (tv + Mac + iPhone)!' : 'Lokaal opgeslagen');
+        });
+      }
+      if (showMsg) toast('Opgeslagen op tv!');
+    });
+  }
+
+  var gbaWasmPromise = loadBin('gba-core.wasm');
+  var dsWasmPromise = null;
+  function getDsWasm() {
+    if (!dsWasmPromise) dsWasmPromise = loadBin('ds-core.wasm');
+    return dsWasmPromise;
+  }
+
+  function bootGba(wasmBinary, rom, saved, g) {
+    return GbaCore({ wasmBinary: wasmBinary }).then(function (m) {
+      var p = m._gs_alloc(rom.length);
+      m.HEAPU8.set(rom, p);
+      if (!m._gs_load(p, rom.length)) throw new Error('Spel kon niet laden');
+      var eng = {
+        kind: 'gba', rate: 32768, frameMs: 1000 / 59.7275,
+        run: function () { m._gs_run(); },
+        setJoy: function (j) { m._gs_set_joy(j); },
+        touch: function () {},
+        fb: function () { return new Uint8Array(m.HEAPU8.buffer, m._gs_fb(), 240 * 160 * 4); },
+        audio: function () { var n = m._gs_audio_frames(); return n ? new Int16Array(m.HEAP16.buffer, m._gs_audio(), n * 2) : null; },
+        getSav: function () { var sz = m._gs_sav_size(); return sz ? m.HEAPU8.slice(m._gs_sav(), m._gs_sav() + sz) : null; },
+        saveState: function () { var sn = m._gs_state_save(); return sn ? m.HEAPU8.slice(m._gs_state_ptr(), m._gs_state_ptr() + sn) : null; },
+        loadState: function (st) { var sp = m._gs_alloc(st.length); m.HEAPU8.set(st, sp); m._gs_state_load(sp, st.length); m._gs_free(sp); }
+      };
+      if (saved && (saved.sav || saved.state)) {
+        if (saved.sav) m.HEAPU8.set(saved.sav.subarray(0, m._gs_sav_cap()), m._gs_sav());
+        if (saved.state) eng.loadState(saved.state);
+        return eng;
+      }
+      if (g.seedSav) {
+        return Promise.all([loadBin(g.seedSav), loadBin(g.seedState)]).then(function (sr) {
+          m.HEAPU8.set(sr[0].subarray(0, m._gs_sav_cap()), m._gs_sav());
+          eng.loadState(sr[1]);
+          return eng;
+        });
+      }
+      return eng;
+    });
+  }
+
+  function bootDs(wasmBinary, rom, saved) {
+    return DsCore({ wasmBinary: wasmBinary, print: function () {}, printErr: function () {} }).then(function (m) {
+      m.FS.mkdir('/g');
+      var fs = m.FS.open('/g/spel.nds', 'w');
+      m.FS.write(fs, rom, 0, rom.length, 0, true);
+      m.FS.close(fs);
+      if (saved && saved.sav && saved.sav.length) m.FS.writeFile('/g/spel.dsv', saved.sav);
+      if (!m._ds_load()) throw new Error('DS-spel kon niet laden');
+      var tX = 0, tY = 0, tOn = false, tHold = 0, curFs = 1;
+      var penEl = document.getElementById('dsPen');
+      var eng = {
+        kind: 'ds', rate: 32729, frameMs: 1000 / 59.8261,
+        run: function () {
+          m._ds_run();
+          if (tHold > 0 && --tHold === 0 && !tOn) {
+            m._ds_set_touch(tX, tY, 0);
+            if (penEl && !penMode) penEl.classList.remove('on');
+          }
+        },
+        drawn: function () { return !m._ds_frame_drawn || m._ds_frame_drawn() === 1; },
+        setFs: function (v) { curFs = v; if (m._ds_set_frameskip) m._ds_set_frameskip(v); },
+        getFs: function () { return curFs; },
+        setJoy: function (j) { m._ds_set_joy(j); },
+        touch: function (x, y, on) {
+          tX = x | 0; tY = y | 0; tOn = !!on;
+          if (penEl) {
+            penEl.style.left = (tX / 2.56) + '%';
+            penEl.style.top = (tY / 1.92) + '%';
+          }
+          if (on) {
+            if (!tHold) tHold = 4;
+            m._ds_set_touch(tX, tY, 1);
+            if (penEl) penEl.classList.add('on');
+          } else if (!tHold) {
+            m._ds_set_touch(tX, tY, 0);
+            if (penEl && !penMode) penEl.classList.remove('on');
+          }
+        },
+        fb: function () { return new Uint8Array(m.HEAPU8.buffer, m._ds_fb(), 256 * 384 * 4); },
+        audio: function () { var n = m._ds_audio_frames(); return n ? new Int16Array(m.HEAP16.buffer, m._ds_audio(), n * 2) : null; },
+        getSav: function () { m._ds_sav_flush(); try { return m.FS.readFile('/g/spel.dsv'); } catch (e) { return new Uint8Array(0); } },
+        saveState: function () { var sn = m._ds_state_save(); return sn ? m.HEAPU8.slice(m._ds_state_ptr(), m._ds_state_ptr() + sn) : null; },
+        loadState: function (st) { var sp = m._ds_alloc(st.length); m.HEAPU8.set(st, sp); var ok = m._ds_state_load(sp, st.length) === 1; m._ds_free(sp); return ok; }
+      };
+      if (saved && saved.state && saved.state.length && !eng.loadState(saved.state)) toast('Gestart vanaf de save in het spel');
+      return eng;
+    });
+  }
+
+  function startGame(id) {
+    var g = GAMES[id];
+    if (!g) return;
+    curGame = g;
+    toast(g.name + ' laden…');
+    startAudio();
+    var wasmP = g.kind === 'ds' ? getDsWasm() : gbaWasmPromise;
+    Promise.all([wasmP, loadBin(g.rom), dbGet('save:' + g.id), cloudPull(g.id)]).then(function (res) {
+      var wasmBinary = res[0], rom = res[1], localSav = res[2], cloudSav = res[3];
+      var saved = localSav;
+      if (cloudSav && (!localSav || (cloudSav.t || 0) > (localSav.t || 0))) {
+        saved = cloudSav;
+        toast('☁️ Nieuwste save van ' + (cloudSav.device || 'cloud') + ' geladen');
+      }
+      return g.kind === 'ds' ? bootDs(wasmBinary, rom, saved) : bootGba(wasmBinary, rom, saved, g);
+    }).then(function (eng) {
+      E = eng;
+      var isDs = E.kind === 'ds';
+      gbaWrap.classList.toggle('hide', isDs);
+      dsWrap.classList.toggle('on', isDs);
+      fpsBadge.classList.toggle('on', isDs);
+      fpsBadge.textContent = isDs ? 'DS · meten…' : '';
+      document.getElementById('btnRewind').style.display = isDs ? 'none' : 'block';
+      document.getElementById('btnTap').style.display = document.getElementById('btnLayout').style.display = isDs ? 'block' : 'none';
+      penMode = false; showPen(false); savedInput = lastInput;
+      picker.classList.add('hide');
+      playEl.classList.add('on');
+      pauseEl.classList.remove('on');
+      mode = 'play';
+      sendPhoneMode();
+      rwBuf = [];
+      running = true;
+      lastFrame = performance.now();
+      lastSave = lastFrame;
+      dsT0 = lastFrame; dsTicks = 0;
+      fpsCount = 0; fpsStart = lastFrame;
+      toast(g.name + ' gestart');
+      requestAnimationFrame(loop);
+    }).catch(function (e) {
+      var m = (e && e.message) ? e.message : String(e);
+      toast('Fout: ' + m);
+      if (mq) mq.publish('tarik-tv-bench/q80b', JSON.stringify({ ev: 'err', msg: m }));
+    });
+  }
+
+  var dsT0 = 0, dsTicks = 0, drawCount = 0, runMsSum = 0;
+  function loop(now) {
+    if (!running || !E) return;
+    var joyAll = joyKeys | joyPad | joyRemote;
+    if (joyAll) lastInput = Date.now();
+    E.setJoy(E.kind === 'ds' ? penInput(joyAll) : joyAll);
+    var turboNow = fast || remoteFast;
+    if (E.kind === 'ds') {
+      if (!dsT0) { dsT0 = now; dsTicks = 0; }
+      var due = Math.floor((now - dsT0) / E.frameMs);
+      if (due - dsTicks > 4) dsTicks = due - 1; // na een hapering niet opstapelen
+      var ran = 0, didDraw = false;
+      var tStart = performance.now();
+      while (dsTicks < due && ran < 3) {
+        dsTicks++; ran++;
+        E.run();
+        pushAudio();
+        if (E.drawn()) didDraw = true;
+      }
+      runMsSum += (performance.now() - tStart);
+      if (didDraw) { drawFrame(); drawCount++; sendPhonePic(now); }
+      if (ran) {
+        fpsCount += ran;
+        if (now - fpsStart >= 1000) {
+          var elapsed = now - fpsStart;
+          var emuFps = Math.round(fpsCount * 1000 / elapsed);
+          var dFps = Math.round(drawCount * 1000 / elapsed);
+          var msAvg = +(runMsSum / fpsCount).toFixed(1);
+          var pct = Math.min(100, Math.round(emuFps * 100 / 60));
+          fpsBadge.textContent = 'DS · ' + pct + '% (' + dFps + ' fps)';
+          if (mq) mq.publish('tarik-tv-bench/q80b', JSON.stringify({
+            ev: 'fps', emuFps: emuFps, drawFps: dFps, pct: pct, ms: msAvg,
+            fs: E.getFs ? E.getFs() : 0, drops: audioDrops
+          }));
+          fpsCount = 0; drawCount = 0; runMsSum = 0; audioDrops = 0; fpsStart = now;
+        }
+      }
+    } else {
+      var steps = turboNow ? 2 : 1;
+      if (now - lastFrame >= E.frameMs * 0.75) {
+        lastFrame = now;
+        for (var s = 0; s < steps; s++) {
+          E.run();
+          if (s === 0 && !turboNow) pushAudio();
+        }
+        drawFrame();
+        if (now - lastSnap > 500) {
+          lastSnap = now;
+          var st = E.saveState();
+          if (st) {
+            rwBuf.push(st);
+            if (rwBuf.length > 20) rwBuf.shift();
+          }
+        }
+      }
+    }
+    if (now - lastSave > (E.kind === 'ds' ? 60000 : 15000)) saveNow(false);
+    requestAnimationFrame(loop);
+  }
+
+  function openPause() {
+    running = false;
+    saveNow(false);
+    document.getElementById('pauseTitle').textContent = curGame ? curGame.name : 'Gepauzeerd';
+    pauseEl.classList.add('on');
+    mode = 'pause';
+    setPauseFocus(0);
+  }
+  function resumeGame() {
+    pauseEl.classList.remove('on');
+    mode = 'play';
+    running = true;
+    lastFrame = performance.now();
+    dsT0 = lastFrame; dsTicks = 0;
+    requestAnimationFrame(loop);
+  }
+  function backToPicker() {
+    saveNow(false);
+    running = false;
+    pauseEl.classList.remove('on');
+    playEl.classList.remove('on');
+    picker.classList.remove('hide');
+    mode = 'picker';
+    sendPhoneMode();
+  }
+  function setPickFocus(i) {
+    pickIdx = (i + cards.length) % cards.length;
+    for (var k = 0; k < cards.length; k++) cards[k].classList.toggle('focused', k === pickIdx);
+  }
+  function visiblePbtns() {
+    var out = [];
+    for (var k = 0; k < pbtns.length; k++) if (pbtns[k].style.display !== 'none') out.push(pbtns[k]);
+    return out;
+  }
+  function setPauseFocus(i) {
+    var vis = visiblePbtns();
+    if (!vis.length) return;
+    pauseIdx = (i + vis.length) % vis.length;
+    for (var k = 0; k < pbtns.length; k++) pbtns[k].classList.remove('focused');
+    vis[pauseIdx].classList.add('focused');
+  }
+  function runPauseAct(act) {
+    if (act === 'resume') resumeGame();
+    else if (act === 'rewind') { doRewind(4); resumeGame(); }
+    else if (act === 'tap') {
+      resumeGame();
+      setPen(true);
+    }
+    else if (act === 'layout') { dsLay = (dsLay + 1) % DS_LAYOUTS.length; applyDsLayout(); }
+    else if (act === 'visual') { visIdx = (visIdx + 1) % VISUALS.length; applyVisual(); }
+    else if (act === 'save') saveNow(true);
+    else if (act === 'switch') backToPicker();
+  }
+
+  var PLAY_KEYS = { 38: 'UP', 40: 'DOWN', 37: 'LEFT', 39: 'RIGHT', 13: 'A', 88: 'A', 90: 'B', 32: 'START', 65: 'L', 83: 'R', 68: 'X', 67: 'Y' };
+  document.addEventListener('keydown', function (e) {
+    var k = e.keyCode;
+    if (mode === 'picker') {
+      if (k === 37) setPickFocus(pickIdx - 1);
+      else if (k === 39) setPickFocus(pickIdx + 1);
+      else if (k === 13) startGame(cards[pickIdx].dataset.game);
+      else if (k === 10009 || k === 27) {
+        if (window.tizen && tizen.application) {
+          try {
+            tizen.application.launch('TvHomeLnch.Home', function () {}, function () {
+              try { tizen.application.getCurrentApplication().exit(); } catch (e2) {}
+            });
+          } catch (err) {
+            try { tizen.application.getCurrentApplication().exit(); } catch (e2) {}
+          }
+        }
+      } else return;
+      e.preventDefault();
+      return;
+    }
+    if (mode === 'pause') {
+      if (k === 38) setPauseFocus(pauseIdx - 1);
+      else if (k === 40) setPauseFocus(pauseIdx + 1);
+      else if (k === 13) {
+        var vis = visiblePbtns();
+        if (vis[pauseIdx]) runPauseAct(vis[pauseIdx].dataset.act);
+      } else if (k === 10009 || k === 27) resumeGame();
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (mode === 'play') {
+      if ((k === 10009 || k === 27) && penMode) { setPen(false); e.preventDefault(); return; }
+      if (k === 10009 || k === 27) { openPause(); e.preventDefault(); return; }
+      if ((k === 48 || k === 415 || k === 10252) && E && E.kind === 'ds') {
+        setPen(!penMode);
+        e.preventDefault(); return;
+      }
+      if (PLAY_KEYS[k]) { joyKeys |= bit(PLAY_KEYS[k]); e.preventDefault(); }
+    }
+  });
+  document.addEventListener('keyup', function (e) {
+    if (mode === 'play' && PLAY_KEYS[e.keyCode]) joyKeys &= ~bit(PLAY_KEYS[e.keyCode]);
+  });
+
+  for (var i = 0; i < cards.length; i++) {
+    (function (idx) {
+      cards[idx].onclick = function () { setPickFocus(idx); startGame(cards[idx].dataset.game); };
+    })(i);
+  }
+  for (var j = 0; j < pbtns.length; j++) {
+    (function (idx) {
+      pbtns[idx].onclick = function () { runPauseAct(pbtns[idx].dataset.act); };
+    })(j);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+diff --git a/src/core/core.cpp b/src/core/core.cpp
+index 8949d6e..cef0ee7 100644
+--- a/src/core/core.cpp
++++ b/src/core/core.cpp
+@@ -407,9 +407,15 @@ void Core::enterGbaMode() {
+     memory.write<uint16_t>(1, 0x4000088, 0x200); // SOUNDBIAS
+ }
+ 
++#ifdef __EMSCRIPTEN__
++extern int noods_frame_done;
++#endif
+ void Core::endFrame() {
+     // Break execution at the end of a frame and count it
+     running.store(false);
++#ifdef __EMSCRIPTEN__
++    noods_frame_done = 1;
++#endif
+     fpsCount++;
+ 
+     // Run HLE ARM7 per-frame tasks if enabled
+diff --git a/src/core/core.h b/src/core/core.h
+index 42fec0d..baf2a93 100644
+--- a/src/core/core.h
++++ b/src/core/core.h
+@@ -169,6 +169,8 @@ private:
+     std::chrono::steady_clock::time_point lastFpsTime;
+     int fpsCount = 0;
+ 
+-    void updateRun();
++public:
++    void updateRun(); // ook nodig na het laden van een stand (save_states.cpp)
++private:
+     void resetCycles();
+ };
+diff --git a/src/core/io/rtc.cpp b/src/core/io/rtc.cpp
+index c6a73c5..c7ed9d5 100644
+--- a/src/core/io/rtc.cpp
++++ b/src/core/io/rtc.cpp
+@@ -95,12 +95,14 @@ void Rtc::updateDateTime() {
+     time->tm_year %= 100; // The DS only counts years 2000-2099
+     time->tm_mon++; // The DS starts month values at 1, not 0
+ 
++    bool pm = time->tm_hour >= 12; // vóór het omrekenen naar 12 uur bepalen
++
+     // Convert to 12-hour format if enabled
+     if (!(control & BIT(core->gbaMode ? 6 : 1)))
+         time->tm_hour %= 12;
+ 
+     // Save to the date and time registers in BCD format
+-    // Index 3 contains the day of the week, but most things don't care
++    dateTime[3] = time->tm_wday; // zondag = 0
+     dateTime[0] = ((time->tm_year / 10) << 4) | (time->tm_year % 10);
+     dateTime[1] = ((time->tm_mon / 10) << 4) | (time->tm_mon % 10);
+     dateTime[2] = ((time->tm_mday / 10) << 4) | (time->tm_mday % 10);
+@@ -109,7 +111,7 @@ void Rtc::updateDateTime() {
+     dateTime[6] = ((time->tm_sec / 10) << 4) | (time->tm_sec % 10);
+ 
+     // Set the AM/PM bit
+-    if (time->tm_hour >= 12)
++    if (pm)
+         dateTime[4] |= BIT(6 << core->gbaMode);
+ }
+ 
+@@ -139,7 +141,7 @@ bool Rtc::readRegister(uint8_t index) {
+ 
+         case 3: // Time
+             if (writeCount == 8) updateDateTime();
+-            return (dateTime[(writeCount / 8) - 5] >> (writeCount % 8)) & BIT(0);
++            return (dateTime[(writeCount / 8) + 3] >> (writeCount % 8)) & BIT(0);
+ 
+         default:
+             LOG_WARN("Read from unknown GBA RTC register: %d\n", index);
+@@ -158,7 +160,7 @@ bool Rtc::readRegister(uint8_t index) {
+ 
+     case 3: // Time
+         if (writeCount == 8) updateDateTime();
+-        return (dateTime[(writeCount / 8) - 5] >> (writeCount & 7)) & BIT(0);
++        return (dateTime[(writeCount / 8) + 3] >> (writeCount & 7)) & BIT(0);
+ 
+     default:
+         LOG_WARN("Read from unknown RTC register: %d\n", index);
+diff --git a/src/core/io/spu.cpp b/src/core/io/spu.cpp
+index eddacd2..f83e881 100644
+--- a/src/core/io/spu.cpp
++++ b/src/core/io/spu.cpp
+@@ -674,7 +674,14 @@ void Spu::runSample() {
+     pushSample(sampleLeft, sampleRight);
+ }
+ 
++#ifdef __EMSCRIPTEN__
++extern void noods_push_sample(int16_t l, int16_t r);
++#endif
+ void Spu::pushSample(int16_t sampleLeft, int16_t sampleRight) {
++#ifdef __EMSCRIPTEN__
++    noods_push_sample(sampleLeft, sampleRight);
++    return;
++#endif
+     // Write the samples to the buffer
+     if (!bufferSize) return;
+     bufferIn[bufferPointer++] = (sampleRight << 16) | (sampleLeft & 0xFFFF);
+diff --git a/src/core/memory/cartridge.cpp b/src/core/memory/cartridge.cpp
+index 45a3a8f..ec60c35 100644
+--- a/src/core/memory/cartridge.cpp
++++ b/src/core/memory/cartridge.cpp
+@@ -183,7 +183,12 @@ void CartridgeNds::saveState(FILE *file) {
+ void CartridgeNds::loadState(FILE *file) {
+     // Read state data from the file
+     fread(&saveSize, sizeof(saveSize), 1, file);
+-    if (saveSize > 0) fread(save, 1, saveSize, file);
++    if (saveSize > 0x800000) return; // kapotte stand
++    if (saveSize > 0) { // een verse motor heeft nog geen (of een kleiner) save-geheugen
++        if (save) delete[] save;
++        save = new uint8_t[saveSize];
++        fread(save, 1, saveSize, file);
++    }
+     fread(&cmdMode, sizeof(cmdMode), 1, file);
+     fread(encTable, 4, sizeof(encTable) / 4, file);
+     fread(encCode, 4, sizeof(encCode) / 4, file);
+@@ -201,8 +206,16 @@ void CartridgeNds::loadState(FILE *file) {
+     fread(romCtrl, 4, sizeof(romCtrl) / 4, file);
+     fread(romCmdOut, 8, sizeof(romCmdOut) / 8, file);
+ 
+-    // Don't overwrite the save file right away; wait until it's modified
+-    saveDirty = false;
++    // Was er net een lezing uit het spelbestand bezig? Haal dat blok opnieuw op, anders krijgt het spel rommel en loopt het vast.
++    for (int i = 0; i < 2; i++) {
++        if (!romFile || !(romCtrl[i] & BIT(31))) continue;
++        if (cmdMode == CMD_HEADER) loadRomSection(0, blockSize[i]);
++        else if (cmdMode == CMD_DATA && romAddrReal[i] < 0x8000) loadRomSection(0, 0x8200 + blockSize[i]);
++        else if (cmdMode == CMD_SECURE || cmdMode == CMD_DATA) loadRomSection(romAddrReal[i], blockSize[i]);
++    }
++
++    // De stand bevat ook de save: die moet mee naar het save-bestand
++    saveDirty = (saveSize > 0);
+ }
+ 
+ bool CartridgeNds::loadRom() {
+diff --git a/src/core/memory/memory.cpp b/src/core/memory/memory.cpp
+index 11f752a..a9b1fbc 100644
+--- a/src/core/memory/memory.cpp
++++ b/src/core/memory/memory.cpp
+@@ -2326,3 +2326,10 @@ void Memory::writeMbk8(bool arm7, uint32_t mask, uint32_t value) {
+     mbk8[arm7] = (mbk8[arm7] & ~mask) | (value & mask);
+     arm7 ? updateMap7(0x3000000, 0x3800000) : updateMap9(0x3000000, 0x4000000);
+ }
++
++template uint8_t Memory::readFallback<uint8_t>(bool, uint32_t);
++template uint16_t Memory::readFallback<uint16_t>(bool, uint32_t);
++template uint32_t Memory::readFallback<uint32_t>(bool, uint32_t);
++template void Memory::writeFallback<uint8_t>(bool, uint32_t, uint8_t);
++template void Memory::writeFallback<uint16_t>(bool, uint32_t, uint16_t);
++template void Memory::writeFallback<uint32_t>(bool, uint32_t, uint32_t);
+diff --git a/src/core/save_states.cpp b/src/core/save_states.cpp
+index 13ca432..9a88e45 100644
+--- a/src/core/save_states.cpp
++++ b/src/core/save_states.cpp
+@@ -153,6 +153,7 @@ bool SaveStates::loadState() {
+     core->timers[0].loadState(file);
+     core->timers[1].loadState(file);
+     core->wifi.loadState(file);
++    core->updateRun(); // nu pas bekend welke processors stilstaan; te vroeg kiezen liet het spel soms vastlopen
+     fclose(file);
+     return true;
+ }

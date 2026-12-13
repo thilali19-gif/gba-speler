@@ -10,4 +10,9 @@ core/mgba/
 HANDOFF.md
 video/
 core/desmume/
-tv-app/
+core/noods/
+# Van de tv-app alleen de eigen bronbestanden bewaren, nooit spellen of handtekeningen
+tv-app/*
+!tv-app/index.html
+!tv-app/config.xml
+!tv-app/icon.png

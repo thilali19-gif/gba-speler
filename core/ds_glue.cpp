@@ -18,9 +18,11 @@ static int touchX, touchY, touchOn;
 static uint8_t* stateBuf;
 static size_t stateCap;
 static uint32_t lut[65536];
+static int frameDrawn;
 
 static void cb_video(const void* data, unsigned w, unsigned h, size_t pitch) {
 	if (!data || w != W || h != H) return;
+	frameDrawn = 1;
 	for (unsigned y = 0; y < h; y++) {
 		const uint16_t* row = (const uint16_t*) ((const uint8_t*) data + y * pitch);
 		for (unsigned x = 0; x < w; x++) fb[y * W + x] = lut[row[x]];
@@ -56,6 +58,12 @@ static bool cb_env(unsigned cmd, void* data) {
 		if (!strcmp(v->key, "desmume_pointer_mouse")) { v->value = "enabled"; return true; }
 		if (!strcmp(v->key, "desmume_pointer_type")) { v->value = "touch"; return true; }
 		if (!strcmp(v->key, "desmume_pointer_colour")) { v->value = "none"; return true; }
+#ifdef TV_FAST
+		if (!strcmp(v->key, "desmume_advanced_timing")) { v->value = "disabled"; return true; }
+		if (!strcmp(v->key, "desmume_frameskip")) { v->value = "2"; return true; }
+		if (!strcmp(v->key, "desmume_gfx_edgemark")) { v->value = "disabled"; return true; }
+		if (!strcmp(v->key, "desmume_gfx_linehack")) { v->value = "disabled"; return true; }
+#endif
 		return false;
 	}
 	case RETRO_ENVIRONMENT_SET_PIXEL_FORMAT: return *(enum retro_pixel_format*) data == RETRO_PIXEL_FORMAT_RGB565;
@@ -87,7 +95,8 @@ EMSCRIPTEN_KEEPALIVE int ds_load(void) {
 
 EMSCRIPTEN_KEEPALIVE void ds_set_joy(uint32_t j) { joy = j; }
 EMSCRIPTEN_KEEPALIVE void ds_set_touch(int x, int y, int on) { touchX = x; touchY = y; touchOn = on; }
-EMSCRIPTEN_KEEPALIVE void ds_run(void) { audioFrames = 0; retro_run(); }
+EMSCRIPTEN_KEEPALIVE void ds_run(void) { audioFrames = 0; frameDrawn = 0; retro_run(); }
+EMSCRIPTEN_KEEPALIVE int ds_frame_drawn(void) { return frameDrawn; }
 EMSCRIPTEN_KEEPALIVE uint32_t* ds_fb(void) { return fb; }
 EMSCRIPTEN_KEEPALIVE int16_t* ds_audio(void) { return audioBuf; }
 EMSCRIPTEN_KEEPALIVE int ds_audio_frames(void) { return audioFrames; }

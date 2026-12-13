@@ -87,13 +87,45 @@ input[type=password] { font: inherit; padding: 12px; border-radius: 12px; border
 .games::before{content:"Ander spel:";width:100%;font-size:14px;opacity:.7}
 .game-pick{flex:1 1 auto}
 
-/* DS: twee schermen onder elkaar, plus X en Y */
+/* DS: twee schermen. app.js (dsSizes) rekent de maten uit. */
 .ab .x, .ab .y { display: none; }
-.ds #lcd { aspect-ratio: 2 / 3; width: auto; height: calc(100dvh - 24px); max-width: 100%; touch-action: none; }
-.touch.ds #lcd { width: auto; height: min(56dvh, 150vw); }
-.touch.ds #screen-wrap { padding-top: calc(env(safe-area-inset-top) + 8px); }
+.ds #screen-wrap { flex-direction: column; gap: 8px; align-self: stretch; width: auto; min-width: 0; }
+.ds #screen-wrap.row { flex-direction: row; }
+html.ds:not(.touch) #screen-wrap { padding: 16px; }
+.ds #lcd { aspect-ratio: auto; }
+#lcd2-box { position: relative; flex: none; } .ds #lcd { flex: none; }
+#lcd2 { display: block; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; cursor: crosshair; }
+#pen { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 3px solid #fff;
+  background: rgba(232,87,74,.45); box-shadow: 0 0 0 2px rgba(0,0,0,.6); pointer-events: none; }
+#pen.tap { background: var(--accent); transform: scale(.8); }
 .ds .ab { height: 156px; }
 .ds .ab .x, .ds .ab .y { display: flex; }
 .ds .ab .tb { width: 54px; height: 54px; font-size: 18px; }
 .ds .ab .x { left: 51px; top: 0; } .ds .ab .y { left: 0; top: 51px; }
 .ds .ab .a { right: 0; top: 51px; } .ds .ab .b { left: 51px; bottom: 0; top: auto; }
+
+/* Telefoon rechtop: schermen boven, knoppen onder. De schermen krijgen alle ruimte die de knoppen niet nodig hebben. */
+.touch.ds #screen-wrap { flex: 1 1 auto; padding-top: calc(env(safe-area-inset-top) + 4px); }
+.touch.ds #touch { flex: 0 0 auto; gap: 8px; padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
+.touch.ds .shoulders .tb { height: 34px; width: 26%; }
+.touch.ds #topbar { top: auto; bottom: calc(env(safe-area-inset-bottom) + 204px); left: 0; right: 0; justify-content: center; }
+
+/* Controller verbonden: aanraakknoppen weg, beeld zo groot mogelijk */
+.touch.pad #touch { display: none; }
+.touch.pad #screen-wrap { flex: 1 1 auto; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+.touch.pad.ds #topbar { top: calc(env(safe-area-inset-top) + 8px); bottom: auto; left: auto; right: calc(env(safe-area-inset-right) + 8px); }
+.pad #topbar { opacity: .35; }
+
+/* Telefoon gekanteld: knoppen links en rechts, spel in het midden */
+@media (orientation: landscape) {
+  .touch #screen-wrap { flex: 1 1 auto; padding: 0; }
+  .touch #lcd { width: min(100%, calc(100dvh * 1.5)); }
+  .touch.ds:not(.pad) #screen-wrap { margin: 0 172px; }
+  .touch:not(.pad) #touch { position: absolute; inset: 0; max-width: none; width: auto; pointer-events: none; align-content: space-between;
+    padding: 10px calc(env(safe-area-inset-right) + 8px) 12px calc(env(safe-area-inset-left) + 8px); }
+  .touch .tb { pointer-events: auto; }
+  .touch .shoulders .tb, .touch.ds .shoulders .tb { width: 120px; height: 36px; }
+  .touch .ss { justify-content: space-between; padding: 0 36px; }
+  .touch.ds:not(.pad) #topbar { top: 54px; bottom: auto; left: auto; right: calc(env(safe-area-inset-right) + 8px); }
+  .touch.ds:not(.pad) #topbar .pill { width: 38px; height: 38px; }
+}
