@@ -311,6 +311,8 @@ async function syncDown(signal) {
 
 /* ---------- geluid ---------- */
 function startAudio() {
+  // iPhone: ook geluid geven als de telefoon op stil staat (net als een video)
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
   if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
   audioCtx?.resume?.();
 }
@@ -576,6 +578,8 @@ async function comeBack() {
   if (!$('home').hidden) renderHome();
   if (running) $('m-status').textContent = 'Gepauzeerd. Druk op Doorspelen.';
 }
+// iOS zet geluid soms stil (telefoontje, andere app): bij de volgende tik of toets weer aan
+for (const ev of ['pointerup', 'touchend', 'keydown']) document.addEventListener(ev, () => { if (running && audioCtx && audioCtx.state !== 'running') startAudio(); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => (document.hidden ? goAway() : comeBack()));
 addEventListener('blur', goAway);
 addEventListener('focus', comeBack);
