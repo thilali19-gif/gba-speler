@@ -310,11 +310,36 @@ async function syncDown(signal) {
 }
 
 /* ---------- geluid ---------- */
-function startAudio() {
+const APP_VERSIE = 7;
+let audioBufs = 0, audioMark = { t: 0, at: 0 };
+function startAudio(nieuw) {
   // iPhone: ook geluid geven als de telefoon op stil staat (net als een video)
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
-  if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
-  audioCtx?.resume?.();
+  if (audioCtx && (nieuw || audioCtx.state === 'closed')) { audioCtx.close?.().catch?.(() => {}); audioCtx = null; }
+  if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); audioT = 0; }
+  audioCtx?.resume?.()?.catch?.(() => {});
+  audioMark = { t: audioCtx?.currentTime ?? 0, at: performance.now() };
+}
+// Op iPhone kan het geluid "aan" zeggen terwijl de klok stilstaat. Dan helpt alleen opnieuw beginnen.
+function audioVast() {
+  if (!audioCtx || audioCtx.state !== 'running') return true;
+  const now = performance.now();
+  if (audioCtx.currentTime > audioMark.t + 0.05) { audioMark = { t: audioCtx.currentTime, at: now }; return false; }
+  return now - audioMark.at > 1000;
+}
+// Geluidstest: 1 lage piep via de spel-route, daarna 2 hoge piepen via de video-route.
+function testGeluid() {
+  startAudio(true);
+  const ctx = audioCtx, t = ctx.currentTime + 0.15, o = ctx.createOscillator(), g = ctx.createGain();
+  o.frequency.value = 440; g.gain.value = 0.4; o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.7);
+  const hz = 22050, n = hz * 2.2 | 0, w = new DataView(new ArrayBuffer(44 + n * 2)), tekst = (p, x) => [...x].forEach((c, k) => w.setUint8(p + k, c.charCodeAt(0)));
+  tekst(0, 'RIFF'); w.setUint32(4, 36 + n * 2, true); tekst(8, 'WAVEfmt '); w.setUint32(16, 16, true); w.setUint16(20, 1, true); w.setUint16(22, 1, true); w.setUint32(24, hz, true); w.setUint32(28, hz * 2, true); w.setUint16(32, 2, true); w.setUint16(34, 16, true); tekst(36, 'data'); w.setUint32(40, n * 2, true);
+  for (let k = 0; k < n; k++) { const s = k / hz, aan = (s > 1.3 && s < 1.6) || (s > 1.8 && s < 2.1); w.setInt16(44 + k * 2, aan ? Math.sin(s * 880 * 6.2832) * 12000 : 0, true); }
+  const url = URL.createObjectURL(new Blob([w.buffer], { type: 'audio/wav' })), a = new Audio(url); let video = 'bezig';
+  a.play().then(() => { video = 'goed'; }, e => { video = e.name; }); a.onended = () => URL.revokeObjectURL(url);
+  $('m-status').textContent = 'Luister: 1 lage piep, dan 2 hoge piepen…';
+  const c0 = ctx.currentTime;
+  setTimeout(() => { $('m-status').textContent = `Versie ${APP_VERSIE} · spel-route: ${ctx.state}, ${ctx.currentTime > c0 + 1 ? 'klok loopt' : 'klok staat stil'} · video-route: ${video} · stukjes geluid: ${audioBufs} · snel: ${fast ? 'AAN (dan geen geluid)' : 'uit'} · modus: ${navigator.audioSession?.type ?? 'onbekend'}`; }, 2500);
 }
 function pushAudio(frames) {
   if (!audioCtx || audioCtx.state !== 'running' || frames <= 0) return;
@@ -326,7 +351,7 @@ function pushAudio(frames) {
   const L = buf.getChannelData(0), R = buf.getChannelData(1);
   for (let i = 0; i < frames; i++) { L[i] = s[i * 2] / 32768; R[i] = s[i * 2 + 1] / 32768; }
   const src = audioCtx.createBufferSource();
-  src.buffer = buf; src.connect(audioCtx.destination); src.start(audioT);
+  src.buffer = buf; src.connect(audioCtx.destination); src.start(audioT); audioBufs++;
   audioT += frames / E.rate;
 }
 
@@ -579,7 +604,7 @@ async function comeBack() {
   if (running) $('m-status').textContent = 'Gepauzeerd. Druk op Doorspelen.';
 }
 // iOS zet geluid soms stil (telefoontje, andere app): bij de volgende tik of toets weer aan
-for (const ev of ['pointerup', 'touchend', 'keydown']) document.addEventListener(ev, () => { if (running && audioCtx && audioCtx.state !== 'running') startAudio(); }, { capture: true, passive: true });
+for (const ev of ['pointerup', 'touchend', 'keydown']) document.addEventListener(ev, () => { if (running && audioVast()) startAudio(audioCtx?.state === 'running'); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => (document.hidden ? goAway() : comeBack()));
 addEventListener('blur', goAway);
 addEventListener('focus', comeBack);
@@ -720,6 +745,7 @@ function wire() {
   $('m-resume').addEventListener('click', toggleMenu);
   $('m-save').addEventListener('click', async () => { dirty = true; await saveLocal(); await saveCloud(true); toast(cloud.on ? 'Opgeslagen (ook online)' : 'Opgeslagen'); toggleMenu(); });
   $('m-speed').addEventListener('click', async () => { speedIdx = (speedIdx + 1) % SPEEDS.length; $('m-speed').textContent = `Snelheid: ${SPEEDS[speedIdx]}×`; await db.set('speed', speedIdx); });
+  $('m-geluid').addEventListener('click', testGeluid);
   $('m-home').addEventListener('click', () => { $('menu').hidden = true; stopGame(); });
 }
 
