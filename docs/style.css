@@ -129,3 +129,17 @@ html.ds:not(.touch) #screen-wrap { padding: 16px; }
   .touch.ds:not(.pad) #topbar { top: 54px; bottom: auto; left: auto; right: calc(env(safe-area-inset-right) + 8px); }
   .touch.ds:not(.pad) #topbar .pill { width: 38px; height: 38px; }
 }
+
+/* Moderne look: ligt precies bovenop het gewone beeld */
+#screen-wrap { position: relative; }
+#mooi { position: absolute; pointer-events: none; display: grid; inset: 0; place-items: center; padding: inherit; }
+#mooi[hidden] { display: none; }
+#mooi canvas { display: block; aspect-ratio: 3 / 2; width: min(100%, calc((100dvh - 24px) * 1.5)); height: auto; }
+.touch #mooi canvas { width: 100%; }
+@media (orientation: landscape) { .touch #mooi canvas { width: min(100%, calc(100dvh * 1.5)); } }
+/* Pauzemenu op een laag scherm (gekantelde telefoon): knoppen in twee kolommen */
+#menu .card { max-height: calc(100dvh - 24px); overflow: auto; }
+@media (max-height: 560px) {
+  #menu .card { width: min(600px, calc(100vw - 48px)); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px; }
+  #menu #m-resume, #menu #m-status { grid-column: 1 / -1; }
+}

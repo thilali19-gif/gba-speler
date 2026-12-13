@@ -192,7 +192,7 @@ async function bootGba(rom) {
   if (!M._gs_load(p, rom.length)) throw new Error('spel laden mislukt');
   const m = M;
   return {
-    kind: 'gba', W: 240, H: 160, rate: 32768, frameMs: FRAME_MS,
+    kind: 'gba', W: 240, H: 160, rate: 32768, frameMs: FRAME_MS, m, rom: new DataView(rom.buffer, rom.byteOffset, rom.length),
     run() { m._gs_run(); }, setJoy(j) { m._gs_set_joy(j); }, touch() {},
     fb() { return new Uint8Array(m.HEAPU8.buffer, m._gs_fb(), 240 * 160 * 4); },
     audio() { const n = m._gs_audio_frames(); return n ? new Int16Array(m.HEAP16.buffer, m._gs_audio(), n * 2) : null; },
@@ -310,7 +310,7 @@ async function syncDown(signal) {
 }
 
 /* ---------- geluid ---------- */
-const APP_VERSIE = 7;
+const APP_VERSIE = 8;
 let audioBufs = 0, audioMark = { t: 0, at: 0 };
 function startAudio(nieuw) {
   // iPhone: ook geluid geven als de telefoon op stil staat (net als een video)
@@ -493,6 +493,7 @@ async function startGame() {
   if (ds) { ctx2b = $('lcd2').getContext('2d'); imageData2 = ctx2b.createImageData(256, 192); }
   else lcd.style.width = lcd.style.height = '';
   layoutDs();
+  lookZet();
   E.run(); // eerste beeld meteen tonen, ook als het spel gepauzeerd start
   drawFrame();
   running = true; dirty = false;
@@ -501,9 +502,24 @@ async function startGame() {
   if (local) toast(`Verder vanaf ${clock(local.savedAt)}`);
 }
 
+/* ---------- moderne look (look.js), alleen voor FireRed en Emerald ---------- */
+let mooi = null, lookAan = true, lookLicht = 'klok';
+const LICHT = [['klok', 'vanzelf'], ['dag', 'dag'], ['avond', 'avond'], ['nacht', 'nacht']];
+const lookKan = () => E?.kind === 'gba' && !!window.ModerneLook?.kan(romInfo?.id);
+function lookKnoppen() {
+  $('m-look').hidden = !lookKan(); $('m-licht').hidden = !lookKan() || !lookAan;
+  $('m-look').textContent = 'Beeld: ' + (lookAan ? 'modern' : 'klassiek');
+  $('m-licht').textContent = 'Licht: ' + LICHT.find(x => x[0] === lookLicht)[1];
+}
+function lookZet() {
+  if (lookKan() && lookAan) { mooi ??= ModerneLook($('lcd')); mooi.licht = lookLicht; } else { mooi?.stop(); mooi = null; }
+  lookKnoppen();
+}
+
 let imageData2 = null, ctx2b = null;
 function drawFrame() {
   const fb = E.fb();
+  if (mooi?.teken(E.m, E.rom, new Uint32Array(fb.buffer, fb.byteOffset, 240 * 160))) return;
   if (E.kind !== 'ds') { imageData.data.set(fb); ctx2d.putImageData(imageData, 0, 0); return; }
   const half = 256 * 192 * 4;
   imageData.data.set(fb.subarray(0, half)); ctx2d.putImageData(imageData, 0, 0);
@@ -746,6 +762,8 @@ function wire() {
   $('m-save').addEventListener('click', async () => { dirty = true; await saveLocal(); await saveCloud(true); toast(cloud.on ? 'Opgeslagen (ook online)' : 'Opgeslagen'); toggleMenu(); });
   $('m-speed').addEventListener('click', async () => { speedIdx = (speedIdx + 1) % SPEEDS.length; $('m-speed').textContent = `Snelheid: ${SPEEDS[speedIdx]}×`; await db.set('speed', speedIdx); });
   $('m-geluid').addEventListener('click', testGeluid);
+  $('m-look').addEventListener('click', async () => { lookAan = !lookAan; lookZet(); drawFrame(); await db.set('look', lookAan); });
+  $('m-licht').addEventListener('click', async () => { lookLicht = LICHT[(LICHT.findIndex(x => x[0] === lookLicht) + 1) % LICHT.length][0]; lookZet(); drawFrame(); await db.set('licht', lookLicht); });
   $('m-home').addEventListener('click', () => { $('menu').hidden = true; stopGame(); });
 }
 
@@ -754,6 +772,8 @@ async function init() {
   wire();
   speedIdx = (await db.get('speed')) ?? 1;
   $('m-speed').textContent = `Snelheid: ${SPEEDS[speedIdx]}×`;
+  lookAan = (await db.get('look')) ?? true;
+  lookLicht = (await db.get('licht')) ?? 'klok';
   layoutIdx = ((await db.get('layout')) ?? 0) % LAYOUTS.length;
   $('btn-layout').addEventListener('click', nextLayout);
   if (isLocal && params.get('testrom')) { // alleen voor tests op deze computer
@@ -773,4 +793,4 @@ if ('serviceWorker' in navigator && !isLocal) navigator.serviceWorker.register('
 init();
 
 // Testhaak (alleen op deze computer)
-if (isLocal) window.GS = { get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; } };
+if (isLocal) window.GS = { get mooi() { return mooi; }, drawFrame, applyBundle, unpackBundle, get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; } };
