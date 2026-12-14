@@ -220,10 +220,13 @@ async function bootDs(data, sav) {
       tX = x | 0; tY = y | 0; tOn = on;
       if (on) { if (!tHold) tHold = 4; m._ds_set_touch(tX, tY, 1); } else if (!tHold) m._ds_set_touch(tX, tY, 0);
     },
-    fb() { return new Uint8Array(m.HEAPU8.buffer, m._ds_fb(), 256 * 384 * 4); },
+    setHiRes(on) { m._ds_set_hires?.(on ? 1 : 0); },
+    fbW() { return m._ds_fb_w ? m._ds_fb_w() : 256; },
+    fbH() { return m._ds_fb_h ? m._ds_fb_h() : 384; },
+    fb() { const w = eng.fbW(), h = eng.fbH(); return new Uint8Array(m.HEAPU8.buffer, m._ds_fb(), w * h * 4); },
     audio() { const n = m._ds_audio_frames(); return n ? new Int16Array(m.HEAP16.buffer, m._ds_audio(), n * 2) : null; },
     // Een andere save in een lopend DS-spel: motor opnieuw starten met die save (veiliger dan overschrijven).
-    async applySav(s) { E = await bootDs(data, s); return E; },
+    async applySav(s) { E = await bootDs(data, s); if (dsMooi) E.setHiRes(1); return E; },
     getSav() { m._ds_sav_flush(); try { return m.FS.readFile('/g/spel.dsv'); } catch { return null; } },
     saveState() { const n = m._ds_state_save(); if (!n) throw new Error('stand bewaren mislukt'); return m.HEAPU8.slice(m._ds_state_ptr(), m._ds_state_ptr() + n); },
     loadState(st) { const p = m._ds_alloc(st.length); m.HEAPU8.set(st, p); const ok = m._ds_state_load(p, st.length) === 1; m._ds_free(p); return ok; },
@@ -310,7 +313,7 @@ async function syncDown(signal) {
 }
 
 /* ---------- geluid ---------- */
-const APP_VERSIE = 8;
+const APP_VERSIE = 9;
 let audioBufs = 0, audioMark = { t: 0, at: 0 };
 function startAudio(nieuw) {
   // iPhone: ook geluid geven als de telefoon op stil staat (net als een video)
@@ -502,17 +505,25 @@ async function startGame() {
   if (local) toast(`Verder vanaf ${clock(local.savedAt)}`);
 }
 
-/* ---------- moderne look (look.js), alleen voor FireRed en Emerald ---------- */
-let mooi = null, lookAan = true, lookLicht = 'klok';
+/* ---------- moderne look (look.js): GBA (FireRed, Emerald) en DS (HD-2D + 2x HD 3D) ---------- */
+let mooi = null, dsMooi = null, lookAan = true, lookLicht = 'klok';
 const LICHT = [['klok', 'vanzelf'], ['dag', 'dag'], ['avond', 'avond'], ['nacht', 'nacht']];
-const lookKan = () => E?.kind === 'gba' && !!window.ModerneLook?.kan(romInfo?.id);
+const lookKan = () => (E?.kind === 'gba' && !!window.ModerneLook?.kan(romInfo?.id)) || (E?.kind === 'ds' && !!window.DsLook);
 function lookKnoppen() {
-  $('m-look').hidden = !lookKan(); $('m-licht').hidden = !lookKan() || !lookAan;
+  $('m-look').hidden = !lookKan(); $('m-licht').hidden = E?.kind !== 'gba' || !lookKan() || !lookAan;
   $('m-look').textContent = 'Beeld: ' + (lookAan ? 'modern' : 'klassiek');
   $('m-licht').textContent = 'Licht: ' + LICHT.find(x => x[0] === lookLicht)[1];
 }
 function lookZet() {
-  if (lookKan() && lookAan) { mooi ??= ModerneLook($('lcd')); mooi.licht = lookLicht; } else { mooi?.stop(); mooi = null; }
+  if (E?.kind === 'ds') {
+    mooi?.stop(); mooi = null;
+    const aan = !!(lookKan() && lookAan);
+    E.setHiRes?.(aan ? 1 : 0);
+    if (aan) { dsMooi ??= DsLook($('lcd'), $('lcd2')); layoutDs(); } else { dsMooi?.stop(); dsMooi = null; }
+  } else {
+    dsMooi?.stop(); dsMooi = null;
+    if (lookKan() && lookAan) { mooi ??= ModerneLook($('lcd')); mooi.licht = lookLicht; } else { mooi?.stop(); mooi = null; }
+  }
   lookKnoppen();
 }
 
@@ -521,7 +532,12 @@ function drawFrame() {
   const fb = E.fb();
   if (mooi?.teken(E.m, E.rom, new Uint32Array(fb.buffer, fb.byteOffset, 240 * 160))) return;
   if (E.kind !== 'ds') { imageData.data.set(fb); ctx2d.putImageData(imageData, 0, 0); return; }
+  if (dsMooi) {
+    if (dsMooi.teken(fb, E.fbW(), E.fbH())) return;
+    E.setHiRes?.(0); dsMooi = null;
+  }
   const half = 256 * 192 * 4;
+  if (fb.length !== half * 2) return;
   imageData.data.set(fb.subarray(0, half)); ctx2d.putImageData(imageData, 0, 0);
   imageData2.data.set(fb.subarray(half, half * 2)); ctx2b.putImageData(imageData2, 0, 0);
 }
@@ -555,6 +571,7 @@ function layoutDs() {
   const s = dsSizes(W, H, LAYOUTS[layoutIdx][0]);
   w.classList.toggle('row', s.row);
   for (const [el, v] of [[$('lcd'), s.top], [$('lcd2-box'), s.bottom]]) { el.style.width = Math.floor(v) + 'px'; el.style.height = Math.floor(v * 0.75) + 'px'; }
+  dsMooi?.maat(Math.floor(s.top) + 'px', Math.floor(s.top * 0.75) + 'px');
 }
 async function nextLayout() {
   layoutIdx = (layoutIdx + 1) % LAYOUTS.length;
@@ -583,6 +600,7 @@ addEventListener('keydown', e => { if (running && E?.kind === 'ds' && e.code ===
 async function stopGame() {
   await saveLocal();
   running = false;
+  mooi?.stop(); mooi = null; dsMooi?.stop(); dsMooi = null;
   saveCloud();
   await showHome();
 }
@@ -762,7 +780,7 @@ function wire() {
   $('m-save').addEventListener('click', async () => { dirty = true; await saveLocal(); await saveCloud(true); toast(cloud.on ? 'Opgeslagen (ook online)' : 'Opgeslagen'); toggleMenu(); });
   $('m-speed').addEventListener('click', async () => { speedIdx = (speedIdx + 1) % SPEEDS.length; $('m-speed').textContent = `Snelheid: ${SPEEDS[speedIdx]}×`; await db.set('speed', speedIdx); });
   $('m-geluid').addEventListener('click', testGeluid);
-  $('m-look').addEventListener('click', async () => { lookAan = !lookAan; lookZet(); drawFrame(); await db.set('look', lookAan); });
+  $('m-look').addEventListener('click', async () => { lookAan = !lookAan; lookZet(); if (E?.kind === 'ds') E.run(); drawFrame(); await db.set('look', lookAan); });
   $('m-licht').addEventListener('click', async () => { lookLicht = LICHT[(LICHT.findIndex(x => x[0] === lookLicht) + 1) % LICHT.length][0]; lookZet(); drawFrame(); await db.set('licht', lookLicht); });
   $('m-home').addEventListener('click', () => { $('menu').hidden = true; stopGame(); });
 }

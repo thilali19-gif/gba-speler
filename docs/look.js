@@ -338,3 +338,222 @@ root.ModerneLook = function (lcd, opts = {}) {
 root.ModerneLook.kan = id => id === 'BPRE' || id === 'BPEE';
 root.ModerneLook.klok = klok;
 })(window);
+
+/* ---------- DS HD-2D look (2x HD 3D vanuit NooDS + WebGL2 HD-2D shader) ---------- */
+(function (root) {
+const VS = `#version 300 es
+in vec2 p; out vec2 uv; void main(){ uv = p*.5+.5; gl_Position = vec4(p,0,1); }`;
+const H3 = `#version 300 es
+precision highp float; precision highp int; in vec2 uv; out vec4 o;\n`;
+
+// 1. xBR-randgladmaker: 512x384 -> 1024x768 (zachte schuine randen zonder blur)
+const DS_XBR = H3 + `
+uniform sampler2D t; uniform vec2 R;
+vec3 T(ivec2 c){ return texelFetch(t, clamp(c, ivec2(0), ivec2(R)-1), 0).rgb; }
+float D(vec3 a, vec3 b){ vec3 k=a-b; return abs(dot(k,vec3(.299,.587,.114)))*48. + (abs(k.r-k.b)+abs(k.g-k.b))*7.; }
+bool eq(vec3 a, vec3 b){ return D(a,b)<3.5; }
+void main(){
+  vec2 q=uv*R; ivec2 c=ivec2(floor(q)); vec2 f=fract(q);
+  vec3 E=T(c), res=E; float best=0.;
+  for(int r=0;r<4;r++){
+    ivec2 X=r==0?ivec2(1,0):r==1?ivec2(0,1):r==2?ivec2(-1,0):ivec2(0,-1);
+    ivec2 Y=ivec2(-X.y,X.x);
+    vec2 g=f-.5; vec2 l=vec2(dot(g,vec2(X)),dot(g,vec2(Y)))+.5;
+    if(l.x+l.y<.95) continue;
+    vec3 F=T(c+X),Hc=T(c+Y);
+    if(D(E,F)<.4||D(E,Hc)<.4) continue;
+    vec3 I=T(c+X+Y),B=T(c-Y),Dd=T(c-X),C=T(c+X-Y),G=T(c-X+Y),F4=T(c+X*2),H5=T(c+Y*2),I4=T(c+X*2+Y),I5=T(c+X+Y*2);
+    float e1=D(E,C)+D(E,G)+D(I,H5)+D(I,F4)+4.*D(Hc,F);
+    float e2=D(Hc,Dd)+D(Hc,I5)+D(F,I4)+D(F,B)+4.*D(E,I);
+    bool ok=(!eq(F,B)&&!eq(F,C))||(!eq(Hc,Dd)&&!eq(Hc,G))||(eq(E,I)&&((!eq(F,F4)&&!eq(F,I4))||(!eq(Hc,H5)&&!eq(Hc,I5))))||eq(E,G)||eq(E,C);
+    if(!(e1<e2&&ok)) continue;
+    float ke=D(F,G), ki=D(Hc,C); float a=l.x+l.y-1.5;
+    if(2.*ke<=ki&&D(E,G)>.4&&D(Dd,G)>.4) a=max(a,l.x*.5+l.y-1.);
+    if(ke>=2.*ki&&D(E,C)>.4&&D(B,C)>.4) a=max(a,l.x+l.y*.5-1.);
+    float w=smoothstep(-.22,.22,a);
+    if(w>best){ best=w; res=mix(E,D(E,F)<=D(E,Hc)?F:Hc,w); }
+  }
+  o=vec4(res,1.);
+}`;
+
+// 2. Blur voor zachte gloed (bloom) en subtiele randverzachting
+const DS_BLUR = H3 + `
+uniform sampler2D t; uniform vec2 d; uniform float th;
+void main(){
+  vec3 s=vec3(0); float k=0.;
+  for(int i=-3;i<=3;i++){
+    float w=exp(-float(i*i)/7.);
+    vec3 c=texture(t,uv+d*float(i)).rgb;
+    if(th>0.){ float l=dot(c,vec3(.299,.587,.114)); c*=max(0.,l-th)/(1.-th); }
+    s+=c*w; k+=w;
+  }
+  o=vec4(s/k,1.);
+}`;
+
+// 3. HD-2D Scene: CAS-verscherping + micro-contrast + contactschaduw + rim-light + hue-safe vibrance + tooncurve
+const DS_SCENE = H3 + `
+uniform sampler2D base, raw, bloom, soft;
+uniform vec2 OR, R; uniform float dofAmt;
+float L(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
+vec3 clampC(vec3 v,vec3 a,vec3 b1,vec3 b2,vec3 b3,vec3 b4){
+  vec3 mn=min(a,min(min(b1,b2),min(b3,b4)))-.06, mx=max(a,max(max(b1,b2),max(b3,b4)))+.06;
+  return clamp(v, max(vec3(0.),mn), min(vec3(1.),mx));
+}
+void main(){
+  vec2 px=1./OR;
+  vec3 c=texture(base,uv).rgb;
+  if(c.r<.015&&c.g<.015&&c.b<.015){ o=vec4(0.,0.,0.,1.); return; }
+  float dof=dofAmt*(smoothstep(.08,0.,uv.y)+smoothstep(.92,1.,uv.y));
+  // CAS-verscherping (halo-vrij)
+  vec3 u0=texture(base,uv+vec2(0.,-px.y)).rgb, d0=texture(base,uv+vec2(0.,px.y)).rgb;
+  vec3 l0=texture(base,uv+vec2(-px.x,0.)).rgb, r0=texture(base,uv+vec2(px.x,0.)).rgb;
+  vec3 avg=(u0+d0+l0+r0)*.25;
+  c=clampC(c+(c-avg)*(.57*(1.-dof)), c, u0, d0, l0, r0);
+  // 2-schaals luma micro-contrast (0° kleurtoon-afwijking)
+  vec3 mAvg=(texture(base,uv+vec2(0.,-2.*px.y)).rgb+texture(base,uv+vec2(0.,2.*px.y)).rgb+texture(base,uv+vec2(-2.*px.x,0.)).rgb+texture(base,uv+vec2(2.*px.x,0.)).rgb)*.25;
+  float lCur=L(c), lMid=L(mAvg);
+  if(lCur>.02) c=min(vec3(1.), c*clamp((lCur+(lCur-lMid)*.14)/lCur, .75, 1.25));
+  // Schermruimte contactschaduw (AO) + subtiel licht van linksboven
+  vec2 rp=1./R; float cL=L(texture(raw,uv).rgb), dark=0.;
+  vec2 offs[8]=vec2[8](vec2(-2,0),vec2(2,0),vec2(0,-2),vec2(0,2),vec2(-2,-2),vec2(2,-2),vec2(-2,2),vec2(2,2));
+  for(int i=0;i<8;i++){ float nl=L(texture(raw,uv+offs[i]*rp).rgb); if(nl>.02&&cL-nl>.08) dark+=min(.35,cL-nl); }
+  float ao=1.-min(.28,dark*.19);
+  float lNW=L(texture(raw,uv-rp).rgb), lSE=L(texture(raw,uv+rp).rgb);
+  float rim=1.+clamp((lSE-lNW)*.08,-.10,.10);
+  c*=ao*rim;
+  if(dof>.001) c=mix(c, texture(soft,uv).rgb, dof);
+  // Hue-safe vibrance
+  float l=L(c), mx=max(c.r,max(c.g,c.b)), mn=min(c.r,min(c.g,c.b)), sat=mx>0.?(mx-mn)/mx:0.;
+  float vib=1.+.17*(1.-sat*.50);
+  if(mn<l) vib=min(vib, l/(l-mn));
+  if(mx>l) vib=min(vib, (1.-l)/(mx-l));
+  c=vec3(l)+(c-vec3(l))*vib;
+  // Zachte bloom op felle lichten + subtiel vignet
+  c+=texture(bloom,uv).rgb*.11*(1.-c*.65);
+  float dist=length(uv-.5)*1.2; c*=1.-.11*pow(dist,2.6);
+  // Kleurtoon-vaste filmische tooncurve
+  float peak=max(max(c.r,max(c.g,c.b)),1e-5);
+  float tp=min(1., peak/(1.+max(0.,peak-.82)*.28));
+  tp=tp*.88+(tp*tp*(3.-2.*tp))*.12;
+  o=vec4(clamp(c*(tp/peak),0.,1.),1.);
+}`;
+
+// 4. Rand-gerichte anti-aliasing + 4px-grid trapjes-smoothing + verticale flip voor scherm
+const DS_FXAA = H3 + `
+uniform sampler2D t; uniform vec2 OR;
+float L(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
+void main(){
+  vec2 u=vec2(uv.x, 1.-uv.y), px=1./OR;
+  vec3 cM=texture(t,u).rgb;
+  if(cM.r<.016&&cM.g<.016&&cM.b<.016){ o=vec4(0.,0.,0.,1.); return; }
+  vec3 cN=texture(t,u+vec2(0.,-px.y)).rgb, cS=texture(t,u+vec2(0.,px.y)).rgb;
+  vec3 cW=texture(t,u+vec2(-px.x,0.)).rgb, cE=texture(t,u+vec2(px.x,0.)).rgb;
+  float lM=L(cM), lN=L(cN), lS=L(cS), lW=L(cW), lE=L(cE);
+  float rng=max(lM,max(max(lN,lS),max(lW,lE)))-min(lM,min(min(lN,lS),min(lW,lE)));
+  if(rng<.086){ o=vec4(cM,1.); return; }
+  float gx=abs(lE-lW), gy=abs(lS-lN);
+  bool dirH=gy>=gx;
+  vec3 along=dirH?(cW+cE)*.5:(cN+cS)*.5;
+  vec3 across=dirH?(cN+cS)*.5:(cW+cE)*.5;
+  float k=clamp((rng-.086)/.353,0.,1.);
+  vec3 res=mix(cM, along, .50*k);
+  ivec2 ip=ivec2(floor(u*OR));
+  if(ip.x%4==0||ip.x%4==3||ip.y%4==0||ip.y%4==3) res=mix(res, across, .36*k);
+  o=vec4(res,1.);
+}`;
+
+function makeDsScreen(canvas, isTop) {
+  const gl = canvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: !!root.LOOK_TEST, powerPreference: 'high-performance' });
+  if (!gl) throw new Error('WebGL2 ontbreekt');
+  const prog = fs => {
+    const p = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) {
+      const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h);
+      if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h));
+      gl.attachShader(p, h);
+    }
+    gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p);
+    const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
+    return { p, u };
+  };
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const mkTex = (w, h, lin) => {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    const f = lin ? gl.LINEAR : gl.NEAREST;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    return t;
+  };
+  const mkRt = (w, h) => {
+    const t = mkTex(w, h, true), f = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    return { t, f, w, h };
+  };
+  const pXbr = prog(DS_XBR), pBlur = prog(DS_BLUR), pScene = prog(DS_SCENE), pFxaa = prog(DS_FXAA);
+  const OW = 1024, OH = 768;
+  canvas.width = OW; canvas.height = OH;
+  let rw = 512, rh = 384, raw = mkTex(rw, rh, false);
+  const hi = mkRt(OW, OH), sc = mkRt(OW, OH);
+  const b1 = mkRt(256, 192), b2 = mkRt(256, 192), s1 = mkRt(256, 192), s2 = mkRt(256, 192);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+
+  const draw = (pr, dst, texs, uni) => {
+    gl.useProgram(pr.p); gl.bindFramebuffer(gl.FRAMEBUFFER, dst ? dst.f : null);
+    gl.viewport(0, 0, dst ? dst.w : OW, dst ? dst.h : OH);
+    let i = 0;
+    for (const k in texs) if (pr.u[k]) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, texs[k]); gl.uniform1i(pr.u[k], i++); }
+    for (const k in uni) if (pr.u[k]) { const v = uni[k]; v.length ? gl.uniform2f(pr.u[k], v[0], v[1]) : gl.uniform1f(pr.u[k], v); }
+    gl.activeTexture(gl.TEXTURE0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+
+  return {
+    render(bytes, w, h) {
+      if (w !== rw || h !== rh) { rw = w; rh = h; gl.bindTexture(gl.TEXTURE_2D, raw); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); }
+      gl.bindTexture(gl.TEXTURE_2D, raw); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
+      draw(pXbr, hi, { t: raw }, { R: [w, h] });
+      draw(pBlur, b1, { t: raw }, { d: [2 / w, 0], th: 0.80 });
+      draw(pBlur, b2, { t: b1.t }, { d: [0, 2 / h], th: 0.0 });
+      if (isTop) {
+        draw(pBlur, s1, { t: raw }, { d: [2 / w, 0], th: 0.0 });
+        draw(pBlur, s2, { t: s1.t }, { d: [0, 2 / h], th: 0.0 });
+      }
+      draw(pScene, sc, { base: hi.t, raw, bloom: b2.t, soft: isTop ? s2.t : hi.t }, { OR: [OW, OH], R: [w, h], dofAmt: isTop ? 0.03 : 0.0 });
+      draw(pFxaa, null, { t: sc.t }, { OR: [OW, OH] });
+    },
+    weg() { gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+  };
+}
+
+root.DsLook = function (lcd, lcd2) {
+  let c1 = null, c2 = null, s1 = null, s2 = null, dood = false;
+  const maak = () => {
+    c1 = document.createElement('canvas'); c1.className = 'ds-gl'; c1.id = 'ds-gl1'; c1.setAttribute('aria-label', 'Bovenste spelbeeld');
+    c2 = document.createElement('canvas'); c2.className = 'ds-gl ds-gl2'; c2.id = 'ds-gl2'; c2.setAttribute('aria-label', 'Onderste spelbeeld');
+    lcd.after(c1); lcd2.after(c2);
+    c1.style.width = lcd.style.width; c1.style.height = lcd.style.height;
+    c2.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+    s1 = makeDsScreen(c1, true); s2 = makeDsScreen(c2, false);
+    lcd.hidden = true;
+    const onLost = e => { e.preventDefault(); dood = true; lcd.hidden = false; c1.hidden = c2.hidden = true; };
+    c1.addEventListener('webglcontextlost', onLost); c2.addEventListener('webglcontextlost', onLost);
+  };
+  return {
+    teken(fb, w, h) {
+      if (dood) return false;
+      try {
+        if (!s1) maak();
+        const halfH = h >> 1, halfBytes = w * halfH * 4;
+        s1.render(fb.subarray(0, halfBytes), w, halfH);
+        s2.render(fb.subarray(halfBytes, halfBytes * 2), w, halfH);
+        return true;
+      } catch (e) { console.warn('DS moderne look uit:', e); dood = true; lcd.hidden = false; if (c1) c1.hidden = true; if (c2) c2.hidden = true; return false; }
+    },
+    maat(w, h) { if (c1) { c1.style.width = w; c1.style.height = h; } },
+    stop() { lcd.hidden = false; c1?.remove(); c2?.remove(); s1?.weg(); s2?.weg(); s1 = s2 = c1 = c2 = null; dood = true; }
+  };
+};
+})(window);

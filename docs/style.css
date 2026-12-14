@@ -95,6 +95,8 @@ html.ds:not(.touch) #screen-wrap { padding: 16px; }
 .ds #lcd { aspect-ratio: auto; }
 #lcd2-box { position: relative; flex: none; } .ds #lcd { flex: none; }
 #lcd2 { display: block; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; cursor: crosshair; }
+.ds-gl { display: block; flex: none; background: #000; }
+.ds-gl2 { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #pen { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 3px solid #fff;
   background: rgba(232,87,74,.45); box-shadow: 0 0 0 2px rgba(0,0,0,.6); pointer-events: none; }
 #pen.tap { background: var(--accent); transform: scale(.8); }

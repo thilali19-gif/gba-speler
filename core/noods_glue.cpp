@@ -12,7 +12,7 @@
 #define H 384
 
 static Core *core = nullptr;
-static uint32_t fb[W * H];
+static uint32_t fb[512 * 768];
 static int16_t audioBuf[8192 * 2];
 static int audioFrames = 0;
 static int frameDrawn = 0;
@@ -55,6 +55,13 @@ EMSCRIPTEN_KEEPALIVE void ds_free(void *p) { free(p); }
 EMSCRIPTEN_KEEPALIVE void ds_set_frameskip(int fs) {
     Settings::frameskip = fs;
 }
+
+EMSCRIPTEN_KEEPALIVE void ds_set_hires(int on) {
+    Settings::highRes3D = on ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE int ds_fb_w(void) { return Settings::highRes3D ? 512 : 256; }
+EMSCRIPTEN_KEEPALIVE int ds_fb_h(void) { return Settings::highRes3D ? 768 : 384; }
 
 // De app bewaart DS-saves als .dsv (DeSmuME: ruwe save + staartje van 122 bytes).
 // NooDS leest en schrijft de ruwe save (.sav). Deze twee functies vertalen dat.

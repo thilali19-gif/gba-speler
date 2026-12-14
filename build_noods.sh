@@ -19,7 +19,7 @@ for s in $(find "$N" -name "*.cpp" | sort) core/noods_glue.cpp; do
   if [ ! -f "$o" ] || [ "$s" -nt "$o" ]; then em++ $FLAGS -c "$s" -o "$o" & fi
   (( i % 8 == 0 )) && wait
 done; wait
-EXP=_ds_alloc,_ds_free,_ds_load,_ds_set_joy,_ds_set_touch,_ds_set_frameskip,_ds_run,_ds_frame_drawn,_ds_fb,_ds_audio,_ds_audio_frames,_ds_state_save,_ds_state_ptr,_ds_state_load,_ds_sav_flush,_malloc,_free
+EXP=_ds_alloc,_ds_free,_ds_load,_ds_set_joy,_ds_set_touch,_ds_set_frameskip,_ds_set_hires,_ds_fb_w,_ds_fb_h,_ds_run,_ds_frame_drawn,_ds_fb,_ds_audio,_ds_audio_frames,_ds_state_save,_ds_state_ptr,_ds_state_load,_ds_sav_flush,_malloc,_free
 LINK="-sMODULARIZE=1 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=32MB -sFORCE_FILESYSTEM=1 -sENVIRONMENT=web,worker,node -sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAP16,HEAPU32,FS -sEXPORTED_FUNCTIONS=$EXP"
 em++ -O3 -flto "${OBJS[@]}" -o docs/noods-core.js -sEXPORT_NAME=NoodsCore -sMAXIMUM_MEMORY=2GB $LINK
 em++ -O3 -flto "${OBJS[@]}" -o tv-app/ds-core.js -sEXPORT_NAME=DsCore -sMAXIMUM_MEMORY=256MB -sMIN_CHROME_VERSION=85 -sINCOMING_MODULE_JS_API=wasmBinary,print,printErr $LINK
