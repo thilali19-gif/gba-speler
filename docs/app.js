@@ -329,7 +329,7 @@ async function syncDown(signal) {
 }
 
 /* ---------- geluid ---------- */
-const APP_VERSIE = 10;
+const APP_VERSIE = 11;
 let audioBufs = 0, audioMark = { t: 0, at: 0 };
 function startAudio(nieuw) {
   // iPhone: ook geluid geven als de telefoon op stil staat (net als een video)
