@@ -83,13 +83,25 @@
 
 <!-- Spelen -->
 <section id="game" class="screen" hidden>
-  <div id="screen-wrap"><canvas id="lcd" width="240" height="160"></canvas><div id="lcd2-box" hidden><canvas id="lcd2" width="256" height="192"></canvas><div id="pen" hidden></div></div></div>
+  <div id="play-area">
+    <div id="screen-wrap"><canvas id="lcd" width="240" height="160"></canvas><div id="lcd2-box" hidden><canvas id="lcd2" width="256" height="192"></canvas><div id="pen" hidden></div></div></div>
+    <aside id="hud" hidden>
+      <div id="hud-team-sec" hidden>
+        <div class="hud-h">Jouw team</div>
+        <div id="hud-team"></div>
+      </div>
+      <div class="hud-h">Gevechtshulp · kies tegenstander</div>
+      <div id="hud-types"></div>
+      <div id="hud-match"></div>
+    </aside>
+  </div>
   <div id="topbar">
     <button id="btn-layout" class="pill" aria-label="Schermen wisselen" title="Schermen (Tab)" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="12" height="14" rx="2"/><rect x="17" y="9" width="5" height="7" rx="1.5"/></svg></button>
     <button id="btn-fast" class="pill" aria-label="Snel">⏩</button>
     <button id="btn-menu" class="pill" aria-label="Menu">⏸</button>
   </div>
   <div id="touch" aria-hidden="true">
+    <div id="skin-brand"></div>
     <div class="shoulders"><div class="tb" data-k="L">L</div><div class="tb" data-k="R">R</div></div>
     <div class="pads">
       <div class="dpad">
@@ -110,14 +122,32 @@
       <button id="m-geluid" class="btn">Geluid testen</button>
       <button id="m-look" class="btn" hidden>Beeld: modern</button>
       <button id="m-licht" class="btn" hidden>Licht: vanzelf</button>
+      <button id="m-skin" class="btn">Behuizing: luxe</button>
+      <button id="m-hud" class="btn">Hulp naast scherm: aan</button>
+      <button id="m-cheats" class="btn">🎁 Cheats</button>
       <button id="m-home" class="btn">Stoppen</button>
       <p class="muted small" id="m-status"></p>
+    </div>
+  </div>
+  <div id="cheats" hidden>
+    <div class="card">
+      <h2 id="ch-title">🎁 Cheats</h2>
+      <div id="cheat-list"></div>
+      <details class="help"><summary>Eigen cheat-code plakken</summary>
+        <div class="ch-add">
+          <input id="ch-name" type="text" placeholder="Naam (bijv. Mijn cheat)">
+          <textarea id="ch-code" rows="3" placeholder="Plak hier de code (één regel per code)"></textarea>
+          <button id="ch-save" class="btn">Toevoegen</button>
+        </div>
+      </details>
+      <button id="ch-close" class="btn primary">Klaar</button>
     </div>
   </div>
 </section>
 
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="qr.js"></script>
+<script src="extra.js"></script>
 <script src="gba-core.js"></script>
 <script src="look.js"></script>
 <script src="app.js"></script>

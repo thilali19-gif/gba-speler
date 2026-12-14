@@ -87,3 +87,5 @@ EMSCRIPTEN_KEEPALIVE int gs_state_save(void) {
 }
 EMSCRIPTEN_KEEPALIVE uint8_t* gs_state_ptr(void) { return stateBuf; }
 EMSCRIPTEN_KEEPALIVE int gs_state_load(uint8_t* data, int len) { return retro_unserialize(data, (size_t) len) ? 1 : 0; }
+EMSCRIPTEN_KEEPALIVE void gs_cheat_reset(void) { retro_cheat_reset(); }
+EMSCRIPTEN_KEEPALIVE void gs_cheat_set(int idx, int on, const char* code) { retro_cheat_set((unsigned) idx, on != 0, code); }

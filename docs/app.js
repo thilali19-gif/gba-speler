@@ -200,6 +200,17 @@ async function bootGba(rom) {
     getSav() { const sz = m._gs_sav_size(); return sz ? m.HEAPU8.slice(m._gs_sav(), m._gs_sav() + sz) : null; },
     saveState() { const n = m._gs_state_save(); return m.HEAPU8.slice(m._gs_state_ptr(), m._gs_state_ptr() + n); },
     loadState(st) { const p = m._gs_alloc(st.length); m.HEAPU8.set(st, p); const ok = m._gs_state_load(p, st.length) === 1; m._gs_free(p); return ok; },
+    applyCheats(list) {
+      if (!m._gs_cheat_reset || !m._gs_cheat_set) return;
+      m._gs_cheat_reset();
+      const enc = new TextEncoder(); let idx = 0;
+      for (const ch of list) {
+        const joined = ch.codes.map(x => x.trim()).filter(Boolean).join('+');
+        if (!joined) continue;
+        const b = enc.encode(joined + '\0'), p = m._gs_alloc(b.length);
+        m.HEAPU8.set(b, p); m._gs_cheat_set(idx++, 1, p); m._gs_free(p);
+      }
+    },
   };
 }
 
@@ -230,6 +241,11 @@ async function bootDs(data, sav) {
     getSav() { m._ds_sav_flush(); try { return m.FS.readFile('/g/spel.dsv'); } catch { return null; } },
     saveState() { const n = m._ds_state_save(); if (!n) throw new Error('stand bewaren mislukt'); return m.HEAPU8.slice(m._ds_state_ptr(), m._ds_state_ptr() + n); },
     loadState(st) { const p = m._ds_alloc(st.length); m.HEAPU8.set(st, p); const ok = m._ds_state_load(p, st.length) === 1; m._ds_free(p); return ok; },
+    applyCheats(list) {
+      if (!m._ds_cheats_reload || !window.Extra) return;
+      m.FS.writeFile('/g/spel.cht', window.Extra.buildNoodsCht(list));
+      m._ds_cheats_reload();
+    },
   };
   return eng;
 }
@@ -313,7 +329,7 @@ async function syncDown(signal) {
 }
 
 /* ---------- geluid ---------- */
-const APP_VERSIE = 9;
+const APP_VERSIE = 10;
 let audioBufs = 0, audioMark = { t: 0, at: 0 };
 function startAudio(nieuw) {
   // iPhone: ook geluid geven als de telefoon op stil staat (net als een video)
@@ -474,6 +490,7 @@ function loop(now) {
   }
   if (now - lastLocal > LOCAL_SAVE_MS) saveLocal();
   if (now - lastCloud > (E.kind === 'ds' ? CLOUD_SAVE_DS_MS : CLOUD_SAVE_MS)) { lastCloud = now; saveLocal().then(() => saveCloud()); }
+  if (hudAan && hudCtrl && now - lastHud > 1200) { lastHud = now; hudCtrl.updateTeam(E, romInfo); }
 }
 
 async function startGame() {
@@ -496,13 +513,77 @@ async function startGame() {
   if (ds) { ctx2b = $('lcd2').getContext('2d'); imageData2 = ctx2b.createImageData(256, 192); }
   else lcd.style.width = lcd.style.height = '';
   layoutDs();
+  applySkin();
+  applyHud();
   lookZet();
+  await loadAndApplyCheats();
   E.run(); // eerste beeld meteen tonen, ook als het spel gepauzeerd start
   drawFrame();
+  hudCtrl?.updateTeam(E, romInfo);
   running = true; dirty = false;
   t0 = performance.now(); ticks = 0; stats.frames = 0; stats.start = t0; lastLocal = lastCloud = t0;
   requestAnimationFrame(loop);
   if (local) toast(`Verder vanaf ${clock(local.savedAt)}`);
+}
+
+/* ---------- luxe Pokémon-behuizing (iPhone) ---------- */
+let skinAan = true;
+const SKINS = {
+  IPKE: ['heartgold', 'HEARTGOLD EDITION'], IPGE: ['heartgold', 'SOULSILVER EDITION'],
+  CPUE: ['platinum', 'PLATINUM EDITION'], BPRE: ['firered', 'FIRERED EDITION'],
+  BPEE: ['emerald', 'EMERALD EDITION'], IREO: ['platinum', 'BLACK 2 EDITION'], IRAJ: ['platinum', 'WHITE EDITION'],
+};
+function applySkin() {
+  const [sk, label] = SKINS[romInfo?.id] || ['platinum', 'POKÉMON EDITION'];
+  document.documentElement.classList.toggle('skin', skinAan);
+  document.documentElement.dataset.skin = sk;
+  const b = $('skin-brand'); if (b) b.textContent = label;
+  const btn = $('m-skin'); if (btn) { btn.hidden = !isTouch; btn.textContent = 'Behuizing: ' + (skinAan ? 'luxe' : 'simpel'); }
+}
+
+/* ---------- zijpaneel: Live Team & Gevechtshulp ---------- */
+let hudAan = true, hudCtrl = null, lastHud = 0;
+function applyHud() {
+  const el = $('hud');
+  if (el) el.hidden = !hudAan;
+  const btn = $('m-hud'); if (btn) btn.textContent = 'Hulp naast scherm: ' + (hudAan ? 'aan' : 'uit');
+  layoutDs();
+}
+
+/* ---------- cheats-menu (GBA en DS) ---------- */
+let cheatState = { enabled: {}, custom: [] };
+function allCheatsForGame() {
+  const presets = window.Extra?.CHEAT_PRESETS?.[romInfo?.id] || [];
+  return [...presets, ...(cheatState.custom || [])];
+}
+async function loadAndApplyCheats() {
+  if (!romInfo) return;
+  cheatState = (await db.get('cheats:' + romInfo.id)) || { enabled: {}, custom: [] };
+  applyCheatsNow();
+}
+function applyCheatsNow() {
+  if (!E?.applyCheats) return;
+  const active = allCheatsForGame().filter(c => cheatState.enabled?.[c.id]);
+  E.applyCheats(active);
+}
+function renderCheats() {
+  $('ch-title').textContent = '🎁 Cheats · ' + (romInfo?.name || 'Spel');
+  const box = $('cheat-list'); box.innerHTML = '';
+  const list = allCheatsForGame();
+  if (!list.length) { box.innerHTML = '<p class="muted small">Nog geen standaard cheats voor dit spel. Plak hieronder een eigen code.</p>'; return; }
+  for (const ch of list) {
+    const on = !!cheatState.enabled?.[ch.id];
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'ch-row' + (on ? ' on' : '');
+    b.innerHTML = `<span><strong>${ch.label}</strong>${ch.desc ? `<span class="ch-d">${ch.desc}</span>` : ''}</span><span class="ch-pill">${on ? 'AAN' : 'UIT'}</span>`;
+    b.addEventListener('click', async () => {
+      cheatState.enabled[ch.id] = !on;
+      await db.set('cheats:' + romInfo.id, cheatState);
+      applyCheatsNow();
+      renderCheats();
+    });
+    box.appendChild(b);
+  }
 }
 
 /* ---------- moderne look (look.js): GBA (FireRed, Emerald) en DS (HD-2D + 2x HD 3D) ---------- */
@@ -782,6 +863,21 @@ function wire() {
   $('m-geluid').addEventListener('click', testGeluid);
   $('m-look').addEventListener('click', async () => { lookAan = !lookAan; lookZet(); if (E?.kind === 'ds') E.run(); drawFrame(); await db.set('look', lookAan); });
   $('m-licht').addEventListener('click', async () => { lookLicht = LICHT[(LICHT.findIndex(x => x[0] === lookLicht) + 1) % LICHT.length][0]; lookZet(); drawFrame(); await db.set('licht', lookLicht); });
+  $('m-skin').addEventListener('click', async () => { skinAan = !skinAan; applySkin(); layoutDs(); await db.set('skin', skinAan); });
+  $('m-hud').addEventListener('click', async () => { hudAan = !hudAan; applyHud(); await db.set('hud', hudAan); });
+  $('m-cheats').addEventListener('click', () => { renderCheats(); $('cheats').hidden = false; });
+  $('ch-close').addEventListener('click', () => { $('cheats').hidden = true; });
+  $('ch-save').addEventListener('click', async () => {
+    const name = ($('ch-name').value || '').trim() || 'Eigen cheat';
+    const codes = ($('ch-code').value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    if (!codes.length) { toast('Plak eerst een cheat-code'); return; }
+    const id = 'c_' + Date.now();
+    cheatState.custom = [...(cheatState.custom || []), { id, label: '✨ ' + name, desc: 'Eigen code', codes }];
+    cheatState.enabled[id] = true;
+    await db.set('cheats:' + romInfo.id, cheatState);
+    $('ch-name').value = ''; $('ch-code').value = '';
+    applyCheatsNow(); renderCheats(); toast('Cheat toegevoegd en aangezet');
+  });
   $('m-home').addEventListener('click', () => { $('menu').hidden = true; stopGame(); });
 }
 
@@ -792,6 +888,9 @@ async function init() {
   $('m-speed').textContent = `Snelheid: ${SPEEDS[speedIdx]}×`;
   lookAan = (await db.get('look')) ?? true;
   lookLicht = (await db.get('licht')) ?? 'klok';
+  skinAan = (await db.get('skin')) ?? true;
+  hudAan = (await db.get('hud')) ?? true;
+  hudCtrl = window.Extra?.initHud($('hud')) ?? null;
   layoutIdx = ((await db.get('layout')) ?? 0) % LAYOUTS.length;
   $('btn-layout').addEventListener('click', nextLayout);
   if (isLocal && params.get('testrom')) { // alleen voor tests op deze computer

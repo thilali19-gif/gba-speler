@@ -41,7 +41,8 @@ input[type=password] { font: inherit; padding: 12px; border-radius: 12px; border
 
 /* Spelen */
 #game { background: #000; flex-direction: column; justify-content: flex-start; }
-#screen-wrap { flex: 1 1 auto; width: 100%; display: flex; align-items: center; justify-content: center; min-height: 0; }
+#play-area { flex: 1 1 auto; width: 100%; display: flex; align-items: stretch; justify-content: center; min-height: 0; }
+#screen-wrap { flex: 1 1 auto; width: 100%; display: flex; align-items: center; justify-content: center; min-height: 0; min-width: 0; }
 #lcd { image-rendering: pixelated; image-rendering: crisp-edges; background: #000;
   aspect-ratio: 3 / 2; width: min(100%, calc((100dvh - 24px) * 1.5)); height: auto; }
 #topbar { position: absolute; top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 8px); display: flex; gap: 8px; z-index: 5; }
@@ -107,6 +108,7 @@ html.ds:not(.touch) #screen-wrap { padding: 16px; }
 .ds .ab .a { right: 0; top: 51px; } .ds .ab .b { left: 51px; bottom: 0; top: auto; }
 
 /* Telefoon rechtop: schermen boven, knoppen onder. De schermen krijgen alle ruimte die de knoppen niet nodig hebben. */
+.touch:not(.ds) #play-area { flex: 0 0 auto; }
 .touch.ds #screen-wrap { flex: 1 1 auto; padding-top: calc(env(safe-area-inset-top) + 4px); }
 .touch.ds #touch { flex: 0 0 auto; gap: 8px; padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
 .touch.ds .shoulders .tb { height: 34px; width: 26%; }
@@ -145,3 +147,115 @@ html.ds:not(.touch) #screen-wrap { padding: 16px; }
   #menu .card { width: min(600px, calc(100vw - 48px)); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px; }
   #menu #m-resume, #menu #m-status { grid-column: 1 / -1; }
 }
+
+/* Luxe Pokémon-behuizing op iPhone (per spel een eigen editie) */
+#skin-brand { display: none; }
+html.touch.skin:not(.pad) #game {
+  --sk-bg: linear-gradient(165deg, #272c38 0%, #171a22 55%, #0e1016 100%);
+  --sk-btn: linear-gradient(180deg, #323744, #1b1e26);
+  --sk-btn-sh: #0a0c10;
+  --sk-txt: #eef0f5;
+  --sk-a: linear-gradient(180deg, #e8574a, #a8281d);
+  --sk-brand: rgba(255,255,255,.42);
+  --sk-bezel: #0d0f13;
+  background: var(--sk-bg);
+}
+html.touch.skin[data-skin="heartgold"]:not(.pad) #game {
+  --sk-bg: linear-gradient(160deg, #e7c56b 0%, #c8962e 48%, #855a11 100%);
+  --sk-btn: linear-gradient(180deg, #383026, #1a1510);
+  --sk-btn-sh: #0a0805;
+  --sk-txt: #f5de9a;
+  --sk-a: linear-gradient(180deg, #dc4c3e, #982419);
+  --sk-brand: rgba(48,29,4,.62);
+}
+html.touch.skin[data-skin="platinum"]:not(.pad) #game {
+  --sk-bg: linear-gradient(160deg, #545b6b 0%, #313642 48%, #1a1d26 100%);
+  --sk-btn: linear-gradient(180deg, #2b303c, #151820);
+  --sk-btn-sh: #090b0f;
+  --sk-txt: #dce6f7;
+  --sk-a: linear-gradient(180deg, #4b9ce8, #225e9e);
+  --sk-brand: rgba(220,234,255,.52);
+}
+html.touch.skin[data-skin="firered"]:not(.pad) #game {
+  --sk-bg: linear-gradient(160deg, #d94136 0%, #a8221b 48%, #6d100c 100%);
+  --sk-btn: linear-gradient(180deg, #2d2626, #161212);
+  --sk-btn-sh: #090606;
+  --sk-txt: #ffd8d4;
+  --sk-a: linear-gradient(180deg, #f2b84b, #b87c18);
+  --sk-brand: rgba(255,220,210,.58);
+}
+html.touch.skin[data-skin="emerald"]:not(.pad) #game {
+  --sk-bg: linear-gradient(160deg, #2aa86b 0%, #167a4c 48%, #0b4a2d 100%);
+  --sk-btn: linear-gradient(180deg, #1f2e27, #101915);
+  --sk-btn-sh: #060b08;
+  --sk-txt: #c9f7de;
+  --sk-a: linear-gradient(180deg, #f0c24d, #b58516);
+  --sk-brand: rgba(210,255,230,.58);
+}
+html.touch.skin:not(.pad) #screen-wrap {
+  background: var(--sk-bezel);
+  width: auto; flex: 1 1 auto;
+  margin: calc(env(safe-area-inset-top) + 6px) 10px 0;
+  padding: 8px;
+  border-radius: 16px;
+  box-shadow: inset 0 2px 10px rgba(0,0,0,.8), 0 2px 0 rgba(255,255,255,.22);
+}
+html.touch.skin:not(.pad) #skin-brand {
+  display: block; text-align: center; font-size: 11px; font-weight: 800;
+  letter-spacing: .22em; text-transform: uppercase; color: var(--sk-brand); margin: 0 0 2px;
+}
+html.touch.skin:not(.pad) .tb {
+  background: var(--sk-btn); color: var(--sk-txt);
+  box-shadow: 0 4px 0 var(--sk-btn-sh), inset 0 1px 0 rgba(255,255,255,.22);
+}
+html.touch.skin:not(.pad) .tb.pressed {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--sk-btn-sh), inset 0 1px 4px rgba(0,0,0,.45);
+}
+html.touch.skin:not(.pad) .ab .a { background: var(--sk-a); color: #fff; }
+html.touch.skin:not(.pad) .dpad .ul, html.touch.skin:not(.pad) .dpad .ur,
+html.touch.skin:not(.pad) .dpad .dl, html.touch.skin:not(.pad) .dpad .dr {
+  background: transparent; box-shadow: none; transform: none;
+}
+html.touch.skin:not(.pad) .pill {
+  background: rgba(15,17,22,.62); color: var(--sk-txt);
+  box-shadow: 0 2px 6px rgba(0,0,0,.35); opacity: .9;
+}
+@media (orientation: landscape) {
+  html.touch.skin:not(.pad) #screen-wrap { margin: 4px 172px; border-radius: 12px; padding: 6px; }
+  html.touch.skin:not(.pad) #skin-brand { display: none; }
+}
+
+/* Zijpaneel: Live Team & Gevechtshulp naast het scherm (alleen als er ruimte is) */
+#hud { width: 250px; flex: none; background: #14171f; border-left: 1px solid #262b36; padding: 64px 14px 14px;
+  display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+@media (max-width: 820px) { #hud { display: none !important; } }
+.hud-h { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+#hud-team { display: flex; flex-direction: column; gap: 7px; margin-bottom: 6px; }
+.hpoke { background: #1d222e; border-radius: 10px; padding: 7px 9px; display: flex; flex-direction: column; gap: 4px; }
+.hprow { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; }
+.hlvl { color: var(--muted); font-size: 12px; }
+.hbar { height: 5px; background: #2c3344; border-radius: 4px; overflow: hidden; }
+.hfill { height: 100%; background: #4cd97b; border-radius: 4px; }
+.hfill.mid { background: #f2c14e; } .hfill.low { background: #e8574a; }
+.hnum { font-size: 11px; color: var(--muted); }
+#hud-types { display: flex; flex-wrap: wrap; gap: 5px; }
+.tchip { appearance: none; border: 1px solid transparent; background: color-mix(in srgb, var(--tc) 28%, #1a1e28);
+  color: #f3f5f8; font: 600 11px/1.2 inherit; padding: 5px 8px; border-radius: 8px; cursor: pointer; }
+.tchip.on { background: var(--tc); color: #fff; border-color: rgba(255,255,255,.55); }
+#hud-match { background: #1b2230; border: 1px solid #2c3850; border-radius: 10px; padding: 9px 10px; font-size: 12px; line-height: 1.5; display: flex; flex-direction: column; gap: 6px; }
+.hm-ok { color: #6ee7a8; font-weight: 700; } .hm-no { color: #ff9c8f; font-weight: 700; }
+
+/* Cheats-schermpje */
+#cheats { position: absolute; inset: 0; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; z-index: 12; }
+#cheats .card { width: min(390px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; }
+#cheat-list { display: flex; flex-direction: column; gap: 8px; }
+.ch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #242832;
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; text-align: left; color: var(--text); font: inherit; }
+.ch-row.on { border-color: var(--ok); background: #1d2d25; }
+.ch-row .ch-d { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
+.ch-pill { flex: none; padding: 4px 10px; border-radius: 99px; font-size: 11px; font-weight: 800; background: #323744; color: #b5bcc9; }
+.ch-row.on .ch-pill { background: var(--ok); color: #0a1f13; }
+.ch-add { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.ch-add input, .ch-add textarea { font: inherit; font-size: 13px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line);
+  background: #14171c; color: var(--text); -webkit-user-select: text; user-select: text; }

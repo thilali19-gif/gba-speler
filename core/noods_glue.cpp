@@ -63,6 +63,12 @@ EMSCRIPTEN_KEEPALIVE void ds_set_hires(int on) {
 EMSCRIPTEN_KEEPALIVE int ds_fb_w(void) { return Settings::highRes3D ? 512 : 256; }
 EMSCRIPTEN_KEEPALIVE int ds_fb_h(void) { return Settings::highRes3D ? 768 : 384; }
 
+EMSCRIPTEN_KEEPALIVE int ds_cheats_reload(void) {
+    if (!core) return 0;
+    core->actionReplay.setPath("/g/spel.cht");
+    return core->actionReplay.loadCheats() ? 1 : 0;
+}
+
 // De app bewaart DS-saves als .dsv (DeSmuME: ruwe save + staartje van 122 bytes).
 // NooDS leest en schrijft de ruwe save (.sav). Deze twee functies vertalen dat.
 static const char DSV_COOKIE[] = "|-DESMUME SAVE-|";

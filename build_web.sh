@@ -2,7 +2,7 @@
 # Bouwt de mGBA-motor naar WebAssembly: docs/gba-core.js + docs/gba-core.wasm
 set -e
 ROOT="$(cd "$(dirname "$0")" && pwd)"; cd "$ROOT"
-EMSDK="${EMSDK_DIR:-$HOME/Documents/projects/.tools/emsdk}"
+EMSDK="${EMSDK_DIR:-$HOME/.cache/emsdk}"
 source "$EMSDK/emsdk_env.sh" >/dev/null 2>&1
 M=core/mgba; O=build/wasm-obj; mkdir -p "$O"
 S=()
@@ -20,5 +20,5 @@ for s in "${S[@]}"; do i=$((i+1)); o="$O/$i-$(basename "$s" .c).o"; OBJS+=("$o")
 done; wait
 emcc -O3 "${OBJS[@]}" -o docs/gba-core.js -sMODULARIZE=1 -sEXPORT_NAME=GbaCore -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB \
   -sENVIRONMENT=web,worker,node -sEXPORTED_RUNTIME_METHODS=HEAPU8,HEAP16,HEAPU32 \
-  -sEXPORTED_FUNCTIONS=_gs_alloc,_gs_free,_gs_load,_gs_set_joy,_gs_run,_gs_fb,_gs_audio,_gs_audio_frames,_gs_sav,_gs_sav_size,_gs_sav_cap,_gs_state_save,_gs_state_ptr,_gs_state_load,_malloc,_free
+  -sEXPORTED_FUNCTIONS=_gs_alloc,_gs_free,_gs_load,_gs_set_joy,_gs_run,_gs_fb,_gs_audio,_gs_audio_frames,_gs_sav,_gs_sav_size,_gs_sav_cap,_gs_state_save,_gs_state_ptr,_gs_state_load,_gs_cheat_reset,_gs_cheat_set,_malloc,_free
 ls -la docs/gba-core.*
