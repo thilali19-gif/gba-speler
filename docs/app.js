@@ -329,10 +329,16 @@ async function syncDown(signal) {
 }
 
 /* ---------- geluid ---------- */
-const APP_VERSIE = 11;
-let audioBufs = 0, audioMark = { t: 0, at: 0 };
+const APP_VERSIE = 12;
+let audioBufs = 0, audioMark = { t: 0, at: 0 }, geluidTestNr = 0;
 function startAudio(nieuw) {
-  // iPhone: ook geluid geven als de telefoon op stil staat (net als een video)
+  if (window.AudioFix) {
+    const prev = audioCtx;
+    audioCtx = window.AudioFix.unlock(!!nieuw);
+    if (audioCtx !== prev) audioT = 0;
+    return;
+  }
+  // Veilige fallback als AudioFix ontbreekt
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
   if (audioCtx && (nieuw || audioCtx.state === 'closed')) { audioCtx.close?.().catch?.(() => {}); audioCtx = null; }
   if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); audioT = 0; }
@@ -341,6 +347,7 @@ function startAudio(nieuw) {
 }
 // Op iPhone kan het geluid "aan" zeggen terwijl de klok stilstaat. Dan helpt alleen opnieuw beginnen.
 function audioVast() {
+  if (window.AudioFix) return window.AudioFix.isStuck();
   if (!audioCtx || audioCtx.state !== 'running') return true;
   const now = performance.now();
   if (audioCtx.currentTime > audioMark.t + 0.05) { audioMark = { t: audioCtx.currentTime, at: now }; return false; }
@@ -349,18 +356,32 @@ function audioVast() {
 // Geluidstest: 1 lage piep via de spel-route, daarna 2 hoge piepen via de video-route.
 function testGeluid() {
   startAudio(true);
-  const ctx = audioCtx, t = ctx.currentTime + 0.15, o = ctx.createOscillator(), g = ctx.createGain();
+  const ctx = audioCtx;
+  if (!ctx) { $('m-status').textContent = 'Geluid starten lukt niet in deze browser.'; return; }
+  const nr = ++geluidTestNr;
+  const t = ctx.currentTime + 0.15, o = ctx.createOscillator(), g = ctx.createGain();
   o.frequency.value = 440; g.gain.value = 0.4; o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 0.7);
   const hz = 22050, n = hz * 2.2 | 0, w = new DataView(new ArrayBuffer(44 + n * 2)), tekst = (p, x) => [...x].forEach((c, k) => w.setUint8(p + k, c.charCodeAt(0)));
   tekst(0, 'RIFF'); w.setUint32(4, 36 + n * 2, true); tekst(8, 'WAVEfmt '); w.setUint32(16, 16, true); w.setUint16(20, 1, true); w.setUint16(22, 1, true); w.setUint32(24, hz, true); w.setUint32(28, hz * 2, true); w.setUint16(32, 2, true); w.setUint16(34, 16, true); tekst(36, 'data'); w.setUint32(40, n * 2, true);
   for (let k = 0; k < n; k++) { const s = k / hz, aan = (s > 1.3 && s < 1.6) || (s > 1.8 && s < 2.1); w.setInt16(44 + k * 2, aan ? Math.sin(s * 880 * 6.2832) * 12000 : 0, true); }
-  const url = URL.createObjectURL(new Blob([w.buffer], { type: 'audio/wav' })), a = new Audio(url); let video = 'bezig';
+  const url = URL.createObjectURL(new Blob([w.buffer], { type: 'audio/wav' })), a = new Audio(url);
+  a.playsInline = true; a.setAttribute('playsinline', '');
+  let video = 'bezig';
   a.play().then(() => { video = 'goed'; }, e => { video = e.name; }); a.onended = () => URL.revokeObjectURL(url);
   $('m-status').textContent = 'Luister: 1 lage piep, dan 2 hoge piepen…';
   const c0 = ctx.currentTime;
-  setTimeout(() => { $('m-status').textContent = `Versie ${APP_VERSIE} · spel-route: ${ctx.state}, ${ctx.currentTime > c0 + 1 ? 'klok loopt' : 'klok staat stil'} · video-route: ${video} · stukjes geluid: ${audioBufs} · snel: ${fast ? 'AAN (dan geen geluid)' : 'uit'} · modus: ${navigator.audioSession?.type ?? 'onbekend'}`; }, 2500);
+  setTimeout(() => {
+    if (nr !== geluidTestNr || $('menu').hidden) return;
+    const st = window.AudioFix?.status?.() ?? { carrier: 'uit', session: navigator.audioSession?.type ?? 'onbekend' };
+    const loopt = ctx.currentTime > c0 + 1;
+    $('m-status').textContent = `Versie ${APP_VERSIE} · spel-route: ${ctx.state}, ${loopt ? 'klok loopt' : 'klok staat stil'} · iPhone-kanaal: ${st.carrier} · video-route: ${video} · stukjes geluid: ${audioBufs} · snel: ${fast ? 'AAN (dan geen geluid)' : 'uit'} · modus: ${st.session}`;
+  }, 2500);
 }
 function pushAudio(frames) {
+  if (window.AudioFix) {
+    const nextCtx = window.AudioFix.getContext();
+    if (nextCtx !== audioCtx) { audioCtx = nextCtx; audioT = 0; }
+  }
   if (!audioCtx || audioCtx.state !== 'running' || frames <= 0) return;
   const now = audioCtx.currentTime;
   if (audioT < now + 0.02 || audioT > now + 0.25) audioT = now + 0.06;
@@ -459,8 +480,23 @@ function touchUpdate() {
   }
 }
 function touchAt(e) { const el = document.elementFromPoint(e.clientX, e.clientY); return el?.closest?.('.tb') ?? null; }
+function ensureTouchAudio() {
+  if (!running || !$('menu').hidden) return;
+  if (window.AudioFix) {
+    if (!window.AudioFix.status().wanted) {
+      startAudio(false);
+    } else {
+      window.AudioFix.onGesture();
+      const nextCtx = window.AudioFix.getContext();
+      if (nextCtx !== audioCtx) { audioCtx = nextCtx; audioT = 0; }
+    }
+    return;
+  }
+  if (audioVast()) startAudio(false);
+}
 const touchRoot = $('touch');
-touchRoot.addEventListener('pointerdown', e => { e.preventDefault(); pointers.set(e.pointerId, touchAt(e)); touchUpdate(); navigator.vibrate?.(8); });
+touchRoot.addEventListener('touchstart', ensureTouchAudio, { passive: true });
+touchRoot.addEventListener('pointerdown', e => { ensureTouchAudio(); e.preventDefault(); pointers.set(e.pointerId, touchAt(e)); touchUpdate(); navigator.vibrate?.(8); });
 touchRoot.addEventListener('pointermove', e => { if (pointers.has(e.pointerId)) { const el = touchAt(e); if (el !== pointers.get(e.pointerId)) { pointers.set(e.pointerId, el); touchUpdate(); } } });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) touchRoot.addEventListener(ev, e => { pointers.delete(e.pointerId); touchUpdate(); });
 
@@ -495,35 +531,41 @@ function loop(now) {
 
 async function startGame() {
   startAudio();
-  // Eerst kijken of er ondertussen op een ander apparaat is gespeeld (maximaal 8 seconden; zonder internet meteen door)
-  if (cloud.on) { busy('Nieuwste stand ophalen…'); await syncDown(AbortSignal.timeout(8000)); }
-  lastInput = 0;
-  local = (await db.get('bundle:' + romInfo.id)) ?? null;
-  let fresh = false;
-  if (!E) { await bootCore(await currentRom(), local?.sav); fresh = true; }
-  if (local) await applyBundle(local, fresh);
-  document.documentElement.classList.toggle('ds', E.kind === 'ds');
-  show('game');
-  const lcd = $('lcd');
-  const ds = E.kind === 'ds';
-  $('lcd2-box').hidden = $('btn-layout').hidden = !ds;
-  lcd.width = E.W; lcd.height = ds ? 192 : E.H;
-  ctx2d = lcd.getContext('2d');
-  imageData = ctx2d.createImageData(E.W, lcd.height);
-  if (ds) { ctx2b = $('lcd2').getContext('2d'); imageData2 = ctx2b.createImageData(256, 192); }
-  else lcd.style.width = lcd.style.height = '';
-  layoutDs();
-  applySkin();
-  applyHud();
-  lookZet();
-  await loadAndApplyCheats();
-  E.run(); // eerste beeld meteen tonen, ook als het spel gepauzeerd start
-  drawFrame();
-  hudCtrl?.updateTeam(E, romInfo);
-  running = true; dirty = false;
-  t0 = performance.now(); ticks = 0; stats.frames = 0; stats.start = t0; lastLocal = lastCloud = t0;
-  requestAnimationFrame(loop);
-  if (local) toast(`Verder vanaf ${clock(local.savedAt)}`);
+  try {
+    // Eerst kijken of er ondertussen op een ander apparaat is gespeeld (maximaal 8 seconden; zonder internet meteen door)
+    if (cloud.on) { busy('Nieuwste stand ophalen…'); await syncDown(AbortSignal.timeout(8000)); }
+    lastInput = 0;
+    local = (await db.get('bundle:' + romInfo.id)) ?? null;
+    let fresh = false;
+    if (!E) { await bootCore(await currentRom(), local?.sav); fresh = true; }
+    if (local) await applyBundle(local, fresh);
+    document.documentElement.classList.toggle('ds', E.kind === 'ds');
+    show('game');
+    const lcd = $('lcd');
+    const ds = E.kind === 'ds';
+    $('lcd2-box').hidden = $('btn-layout').hidden = !ds;
+    lcd.width = E.W; lcd.height = ds ? 192 : E.H;
+    ctx2d = lcd.getContext('2d');
+    imageData = ctx2d.createImageData(E.W, lcd.height);
+    if (ds) { ctx2b = $('lcd2').getContext('2d'); imageData2 = ctx2b.createImageData(256, 192); }
+    else lcd.style.width = lcd.style.height = '';
+    layoutDs();
+    applySkin();
+    applyHud();
+    lookZet();
+    await loadAndApplyCheats();
+    E.run(); // eerste beeld meteen tonen, ook als het spel gepauzeerd start
+    drawFrame();
+    hudCtrl?.updateTeam(E, romInfo);
+    running = true; dirty = false;
+    t0 = performance.now(); ticks = 0; stats.frames = 0; stats.start = t0; lastLocal = lastCloud = t0;
+    window.AudioFix?.markClock();
+    requestAnimationFrame(loop);
+    if (local) toast(`Verder vanaf ${clock(local.savedAt)}`);
+  } catch (e) {
+    if (!running) window.AudioFix?.stop();
+    throw e;
+  }
 }
 
 /* ---------- luxe Pokémon-behuizing (iPhone) ---------- */
@@ -673,12 +715,13 @@ addEventListener('keydown', e => { if (running && E?.kind === 'ds' && e.code ===
     const r = lcd.getBoundingClientRect();
     E.touch(Math.max(0, Math.min(255, (e.clientX - r.left) / r.width * 256)), Math.max(0, Math.min(191, (e.clientY - r.top) / r.height * 192)), on);
   };
-  lcd.addEventListener('pointerdown', e => { e.preventDefault(); down = true; lcd.setPointerCapture?.(e.pointerId); send(e, true); });
+  lcd.addEventListener('pointerdown', e => { ensureTouchAudio(); e.preventDefault(); down = true; lcd.setPointerCapture?.(e.pointerId); send(e, true); });
   lcd.addEventListener('pointermove', e => { if (down) send(e, true); });
   for (const ev of ['pointerup', 'pointercancel']) lcd.addEventListener(ev, e => { if (down) { down = false; send(e, false); } });
 }
 
 async function stopGame() {
+  window.AudioFix?.stop();
   await saveLocal();
   running = false;
   mooi?.stop(); mooi = null; dsMooi?.stop(); dsMooi = null;
@@ -690,7 +733,13 @@ function toggleMenu() {
   if (!running) return;
   const m = $('menu');
   m.hidden = !m.hidden;
-  if (!m.hidden) { $('m-status').textContent = cloud.on ? $('cloud').textContent : 'Alleen op dit apparaat opgeslagen'; saveLocal().then(() => saveCloud()); }
+  if (!m.hidden) {
+    window.AudioFix?.pause(true, false);
+    $('m-status').textContent = cloud.on ? $('cloud').textContent : 'Alleen op dit apparaat opgeslagen';
+    saveLocal().then(() => saveCloud());
+  } else {
+    startAudio(false);
+  }
 }
 
 // Wegklikken of app wisselen: pauzeren en meteen opslaan.
@@ -700,6 +749,7 @@ async function goAway() {
   if (away || !romInfo) return;
   away = true;
   joyKeys = joyTouch = 0;
+  window.AudioFix?.pause(true);
   if (running) {
     if ($('menu').hidden) toggleMenu(); // pauze
     await saveLocal();
@@ -710,6 +760,7 @@ async function goAway() {
 async function comeBack() {
   if (!away || !romInfo) return;
   away = false;
+  if (running && $('menu').hidden) window.AudioFix?.recoverFromForeground();
   if (!cloud.on) return;
   try {
     const remote = await cloud.pull(romInfo.id);
@@ -718,8 +769,6 @@ async function comeBack() {
   if (!$('home').hidden) renderHome();
   if (running) $('m-status').textContent = 'Gepauzeerd. Druk op Doorspelen.';
 }
-// iOS zet geluid soms stil (telefoontje, andere app): bij de volgende tik of toets weer aan
-for (const ev of ['pointerup', 'touchend', 'keydown']) document.addEventListener(ev, () => { if (running && audioVast()) startAudio(audioCtx?.state === 'running'); }, { capture: true, passive: true });
 document.addEventListener('visibilitychange', () => (document.hidden ? goAway() : comeBack()));
 addEventListener('blur', goAway);
 addEventListener('focus', comeBack);
@@ -910,4 +959,4 @@ if ('serviceWorker' in navigator && !isLocal) navigator.serviceWorker.register('
 init();
 
 // Testhaak (alleen op deze computer)
-if (isLocal) window.GS = { get mooi() { return mooi; }, drawFrame, applyBundle, unpackBundle, get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; } };
+if (isLocal) window.GS = { get mooi() { return mooi; }, drawFrame, applyBundle, unpackBundle, get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; }, AudioFix: window.AudioFix, startAudio, testGeluid, get audioCtx() { return window.AudioFix ? window.AudioFix.getContext() : audioCtx; } };
