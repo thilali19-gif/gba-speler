@@ -25,6 +25,7 @@ const db = {
   async get(k) { const d = await this.open(); return new Promise((ok, err) => { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); }); },
   async set(k, v) { const d = await this.open(); return new Promise((ok, err) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(); t.onerror = () => err(t.error); }); },
   async del(k) { const d = await this.open(); return new Promise((ok, err) => { const t = d.transaction('kv', 'readwrite'); const store = t.objectStore('kv'); if (store.delete) store.delete(k); else store.put(null, k); t.oncomplete = () => ok(); t.onerror = () => err(t.error); }); },
+  async keys() { const d = await this.open(); return new Promise((ok, err) => { const r = d.transaction('kv').objectStore('kv').getAllKeys(); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); }); },
   // Grote bestanden (DS-spellen tot 512 MB) in stukken van 16 MB: één groot stuk loopt vast.
   async setBig(k, u8) {
     const n = Math.ceil(u8.length / BIG) || 1;
@@ -92,6 +93,20 @@ const cloud = {
     const b = await unpackBundle(bytes);
     this.sha = j.sha; // pas als alles binnen is: anders zou een halve download de nieuwere stand kunnen overschrijven
     return b;
+  },
+  async pullGame(game, signal) {
+    const r = await fetch(this.url(game), { headers: this.headers(), cache: 'no-store', signal });
+    if (r.status === 404) return { bundle: null, sha: null };
+    if (!r.ok) throw new Error('ophalen mislukt (' + r.status + ')');
+    const j = await r.json();
+    let bytes;
+    if (j.content) bytes = unb64(j.content);
+    else {
+      const raw = await fetch(this.url(game), { headers: { ...this.headers(), Accept: 'application/vnd.github.raw' }, cache: 'no-store', signal });
+      bytes = new Uint8Array(await raw.arrayBuffer());
+    }
+    const bundle = await unpackBundle(bytes);
+    return { bundle, sha: j.sha };
   },
   async listRoms() {
     const r = await fetch(`${this.api}/repos/${this.owner}/${this.repo}/contents/spel`, { headers: this.headers(), cache: 'no-store' });
@@ -188,6 +203,14 @@ const cloud = {
     if (!r.ok) throw new Error('opslaan mislukt (' + r.status + ')');
     this.sha = (await r.json()).content.sha;
     return 'ok';
+  },
+  async pushGame(bundle, sha) {
+    const body = { message: `Stand ${bundle.device} ${new Date(bundle.savedAt).toISOString()}`, content: b64(await packBundle(bundle)) };
+    if (sha) body.sha = sha;
+    const r = await fetch(this.url(bundle.game), { method: 'PUT', headers: { ...this.headers(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (r.status === 409 || r.status === 422) return { status: 'conflict', sha: null };
+    if (!r.ok) throw new Error('opslaan mislukt (' + r.status + ')');
+    return { status: 'ok', sha: (await r.json()).content.sha };
   },
 };
 
@@ -509,7 +532,7 @@ async function syncDown(signal) {
 }
 
 /* ---------- geluid ---------- */
-const APP_VERSIE = 16;
+const APP_VERSIE = 17;
 let audioBufs = 0, audioMark = { t: 0, at: 0 }, geluidTestNr = 0;
 function startAudio(nieuw) {
   if (window.AudioFix) {
@@ -645,7 +668,7 @@ function readPads() {
 // Controller-bediening op het startscherm (#home) en in het pauzemenu (#menu)
 let padMenuIdx = 0, padMenuAt = 0, padMenuPrevA = false, padMenuPrevB = false;
 function padMenuItems() {
-  if (!$('home').hidden) return [...document.querySelectorAll('#home #play:not([hidden]), #home #games .game-pick')];
+  if (!$('home').hidden) return [...document.querySelectorAll('#home #play:not([hidden]), #home #open-kluis:not([hidden]), #home #games .game-pick')];
   if (!$('game').hidden && !$('menu').hidden) return [...document.querySelectorAll('#menu button.btn:not([hidden])')];
   return [];
 }
@@ -1103,6 +1126,7 @@ async function switchGame(f) {
 }
 
 async function showHome() {
+  if (romInfo) local = (await db.get('bundle:' + romInfo.id)) ?? null;
   show('home');
   renderHome();
   renderGames();
@@ -1198,6 +1222,7 @@ function wire() {
   $('pair-done').addEventListener('click', showHome);
   $('open-pair').addEventListener('click', showPair);
   $('play').addEventListener('click', startGame);
+  $('open-kluis').addEventListener('click', () => window.Kluis?.open());
   $('open-settings').addEventListener('click', () => { $('token-input2').value = cloud.token ?? ''; show('settings'); });
   $('settings-back').addEventListener('click', showHome);
   $('rom-input2').addEventListener('change', async e => { try { await setRom(e.target.files[0]); toast('Spel gewijzigd: ' + romInfo.name); } catch (err) { toast(err.message); } });
@@ -1239,6 +1264,16 @@ async function init() {
   skinAan = (await db.get('skin')) ?? true;
   hudAan = (await db.get('hud')) ?? true;
   hudCtrl = window.Extra?.initHud($('hud')) ?? null;
+  window.Kluis?.init({
+    db, cloud, GAME_NAMES, deviceName, savHasData, show, showHome, toast, clock,
+    onBundleSaved: (id, b, sha) => {
+      if (romInfo?.id === id) {
+        local = b;
+        dirty = false;
+        if (sha !== undefined) cloud.sha = sha;
+      }
+    },
+  });
   layoutIdx = ((await db.get('layout')) ?? 0) % LAYOUTS.length;
   $('btn-layout').addEventListener('click', nextLayout);
   if (isLocal && params.get('testrom')) { // alleen voor tests op deze computer

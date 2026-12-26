@@ -61,6 +61,7 @@
     <div class="muted" id="game-info">—</div>
     <button id="play" class="btn primary big">Verder spelen</button>
     <div id="games" class="games" hidden></div>
+    <button id="open-kluis" class="btn">🏠 Pokémon verhuizen</button>
     <div class="row">
       <span id="cloud" class="cloud"></span>
       <button id="open-pair" class="link">Koppel iPhone</button>
@@ -79,6 +80,26 @@
     <button id="settings-save" class="btn primary">Opslaan</button>
     <button id="settings-back" class="link">Terug</button>
     <p class="muted small">Motoren: mGBA 0.10.5 (MPL-2.0, mgba.io) en NooDS (GPL-3.0, github.com/Hydr8gon/NooDS). Je spel en saves blijven privé.</p>
+  </div>
+</section>
+
+<!-- Pokémon Kluis -->
+<section id="kluis" class="screen" hidden>
+  <div class="card kluis-card">
+    <div class="row kluis-head">
+      <h2>🏠 Pokémon Kluis</h2>
+      <button id="kluis-back" class="link" type="button">Terug</button>
+    </div>
+    <p class="muted small kluis-intro">Kies een Pokémon uit FireRed of Emerald om te verhuizen. Er wordt eerst automatisch een reservekopie bewaard.</p>
+    <div id="kluis-grid" class="kluis-grid"></div>
+    <div id="kluis-action" class="kluis-action">
+      <button id="kluis-move" class="btn primary" type="button" disabled>Kies een Pokémon om te verhuizen</button>
+    </div>
+    <div id="kluis-msg" class="kluis-msg" hidden></div>
+    <div class="kluis-dl-sec">
+      <h3>Save downloaden (voor OpenHome / DS)</h3>
+      <div id="kluis-downloads" class="kluis-downloads"></div>
+    </div>
   </div>
 </section>
 
@@ -152,6 +173,7 @@
 <script src="gba-core.js"></script>
 <script src="look.js"></script>
 <script src="audio-fix.js"></script>
+<script src="kluis.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
