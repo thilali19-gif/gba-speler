@@ -213,4 +213,12 @@ EMSCRIPTEN_KEEPALIVE int ds_state_load(uint8_t *data, int len) {
     return ok;
 }
 
+EMSCRIPTEN_KEEPALIVE int ds_read_ram(uint32_t addr, uint8_t *dst, int len) {
+    if (!core || !dst || len <= 0 || len > 65536) return 0;
+    if (addr < 0x02000000u || addr >= 0x02400000u) return 0;
+    if ((uint32_t)len > 0x02400000u - addr) return 0;
+    for (int i = 0; i < len; i++) dst[i] = core->memory.read<uint8_t>(0, addr + (uint32_t)i);
+    return len;
+}
+
 }

@@ -665,12 +665,12 @@ await test('4b. GS.stopGame() ruimt E en M op naar null en toont #home', async (
   return 'E === null && M === null';
 });
 
-await test('4c. Versienummer: APP_VERSIE === 15 en docs/sw.js bevat gba-speler-v15', async () => {
+await test('4c. Versienummer: APP_VERSIE >= 15 en gelijk aan docs/sw.js', async () => {
   const sb = await createAppSandbox();
   const appVersie = vm.runInContext('APP_VERSIE', sb.ctx);
-  assert.equal(appVersie, 15, `APP_VERSIE moet 15 zijn, kreeg ${appVersie}`);
-  assert.ok(swSource.includes("'gba-speler-v15'"), "docs/sw.js moet 'gba-speler-v15' bevatten");
-  return 'APP_VERSIE=15, sw=gba-speler-v15';
+  assert.ok(appVersie >= 15, `APP_VERSIE moet >= 15 zijn, kreeg ${appVersie}`);
+  assert.ok(swSource.includes(`'gba-speler-v${appVersie}'`), `docs/sw.js moet 'gba-speler-v${appVersie}' bevatten`);
+  return `APP_VERSIE=${appVersie}, sw=gba-speler-v${appVersie}`;
 });
 
 console.log(`\nResultaat: ${passed} geslaagd, ${failed} gefaald`);

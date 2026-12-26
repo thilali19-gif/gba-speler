@@ -287,6 +287,15 @@ async function bootDs(data, sav) {
     getSav() { m._ds_sav_flush(); try { return m.FS.readFile('/g/spel.dsv'); } catch { return null; } },
     saveState() { const n = m._ds_state_save(); if (!n) throw new Error('stand bewaren mislukt'); return m.HEAPU8.slice(m._ds_state_ptr(), m._ds_state_ptr() + n); },
     loadState(st) { const p = m._ds_alloc(st.length); m.HEAPU8.set(st, p); const ok = m._ds_state_load(p, st.length) === 1; m._ds_free(p); return ok; },
+    readRam(addr, len) {
+      if (!m._ds_read_ram || len <= 0 || len > 65536) return null;
+      const p = m._ds_alloc(len);
+      if (!p) return null;
+      const n = m._ds_read_ram(addr >>> 0, p, len);
+      const out = n === len ? m.HEAPU8.slice(p, p + n) : null;
+      m._ds_free(p);
+      return out;
+    },
     applyCheats(list) {
       if (!m._ds_cheats_reload || !window.Extra) return;
       m.FS.writeFile('/g/spel.cht', window.Extra.buildNoodsCht(list));
@@ -500,7 +509,7 @@ async function syncDown(signal) {
 }
 
 /* ---------- geluid ---------- */
-const APP_VERSIE = 15;
+const APP_VERSIE = 16;
 let audioBufs = 0, audioMark = { t: 0, at: 0 }, geluidTestNr = 0;
 function startAudio(nieuw) {
   if (window.AudioFix) {

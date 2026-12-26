@@ -47,6 +47,149 @@ function readGbaParty(m, id) {
   } catch { return null; }
 }
 
+/* ---------- Gen 4 & Gen 5 (DS) team-decodering ---------- */
+const DS_PARTY = {
+  IPKE: { gen: 4, ptr: 0x0211186C, countOff: 0xD084, partyOff: 0xD088 },
+  CPUE: { gen: 4, ptr: 0x02101D2C, countOff: 0xD090, partyOff: 0xD094 },
+  IREO: { gen: 5, ptr: 0x02000024, countOff: 0x19724, partyOff: 0x19728 },
+  IRAJ: { gen: 5, count: 0x02234830, party: 0x02234834 },
+};
+
+const GEN4_CHARS = {
+  0x0001: ' ', 0x00EE: '♂', 0x00EF: '♀', 0x01DE: ' ',
+  0x01A8: ',', 0x01A9: '.', 0x01AA: '/', 0x01AB: '!', 0x01AC: '?', 0x01AD: ',', 0x01AE: '.', 0x01AF: '…',
+  0x01B0: '·', 0x01B1: '/', 0x01B2: "'", 0x01B3: "'", 0x01B4: '"', 0x01B5: '"', 0x01B6: '(', 0x01B7: ')',
+  0x01B8: '(', 0x01B9: ')', 0x01BA: "'", 0x01BB: '♂', 0x01BC: '♀', 0x01BD: '+', 0x01BE: '-', 0x01BF: '×',
+  0x01C0: '÷', 0x01C1: '=', 0x01C2: '~', 0x01C3: ':', 0x01C4: ';', 0x01C5: '.',
+};
+for (let i = 0; i < 10; i++) {
+  GEN4_CHARS[0x0121 + i] = String.fromCharCode(48 + i);
+  GEN4_CHARS[0x00A2 + i] = String.fromCharCode(48 + i);
+}
+for (let i = 0; i < 26; i++) {
+  GEN4_CHARS[0x012B + i] = String.fromCharCode(65 + i);
+  GEN4_CHARS[0x0145 + i] = String.fromCharCode(97 + i);
+  GEN4_CHARS[0x00AC + i] = String.fromCharCode(65 + i);
+  GEN4_CHARS[0x00C6 + i] = String.fromCharCode(97 + i);
+}
+
+function decodeGen4(bytes, off, len = 11) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset + off, len * 2);
+  let s = '';
+  for (let i = 0; i < len; i++) {
+    const c = dv.getUint16(i * 2, true);
+    if (c === 0xFFFF || c === 0x0000) break;
+    s += GEN4_CHARS[c] ?? '';
+  }
+  s = s.trim();
+  return s || 'Pokémon';
+}
+
+const GEN5_SPECIAL = { 0x246D: '♂', 0x246E: '♀', 0x246C: '…', 0x2467: '×', 0x2468: '÷' };
+
+function decodeGen5(bytes, off, len = 11) {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset + off, len * 2);
+  let s = '';
+  for (let i = 0; i < len; i++) {
+    const c = dv.getUint16(i * 2, true);
+    if (c === 0xFFFF || c === 0x0000) break;
+    if (GEN5_SPECIAL[c]) s += GEN5_SPECIAL[c];
+    else if (c >= 0x20) s += String.fromCharCode(c);
+  }
+  s = s.trim();
+  return s || 'Pokémon';
+}
+
+const DS_BLOCK_ORDER = [
+  'ABCD', 'ABDC', 'ACBD', 'ACDB', 'ADBC', 'ADCB',
+  'BACD', 'BADC', 'BCAD', 'BCDA', 'BDAC', 'BDCA',
+  'CABD', 'CADB', 'CBAD', 'CBDA', 'CDAB', 'CDBA',
+  'DABC', 'DACB', 'DBAC', 'DBCA', 'DCAB', 'DCBA',
+];
+
+function decryptDsMon(bytes, off, gen) {
+  const stride = gen === 4 ? 236 : 220;
+  if (!bytes || off < 0 || off + stride > bytes.length) return null;
+  const dv = new DataView(bytes.buffer, bytes.byteOffset + off, stride);
+  const pid = dv.getUint32(0x00, true);
+  const sanity = dv.getUint16(0x04, true);
+  const checksum = dv.getUint16(0x06, true);
+  if (sanity !== 0 || (pid === 0 && checksum === 0)) return null;
+
+  const dec = new Uint8Array(128);
+  const decDv = new DataView(dec.buffer);
+  let seed = checksum >>> 0;
+  let sum = 0;
+  for (let i = 0; i < 64; i++) {
+    seed = (Math.imul(0x41C64E6D, seed) + 0x6073) >>> 0;
+    const w = (dv.getUint16(8 + i * 2, true) ^ (seed >>> 16)) & 0xFFFF;
+    decDv.setUint16(i * 2, w, true);
+    sum = (sum + w) & 0xFFFF;
+  }
+  if (sum !== checksum) return null;
+
+  const order = DS_BLOCK_ORDER[((pid >>> 13) & 31) % 24];
+  const offA = order.indexOf('A') * 32;
+  const offC = order.indexOf('C') * 32;
+  const species = decDv.getUint16(offA, true);
+  const maxSpecies = gen === 4 ? 493 : 649;
+  if (species < 1 || species > maxSpecies) return null;
+
+  const bat = new Uint8Array(10);
+  const batDv = new DataView(bat.buffer);
+  seed = pid >>> 0;
+  for (let i = 0; i < 5; i++) {
+    seed = (Math.imul(0x41C64E6D, seed) + 0x6073) >>> 0;
+    const w = (dv.getUint16(0x88 + i * 2, true) ^ (seed >>> 16)) & 0xFFFF;
+    batDv.setUint16(i * 2, w, true);
+  }
+  const level = bat[4];
+  const hp = batDv.getUint16(6, true);
+  const maxhp = batDv.getUint16(8, true);
+  if (level < 1 || level > 100 || maxhp < 1 || maxhp > 999 || hp > maxhp) return null;
+
+  const name = gen === 4 ? decodeGen4(dec, offC, 11) : decodeGen5(dec, offC, 11);
+  return { name, level, hp, maxhp, species };
+}
+
+function readDsParty(readRam, id) {
+  const cfg = DS_PARTY[id];
+  if (!cfg || typeof readRam !== 'function') return null;
+  try {
+    let countAddr, partyAddr;
+    if (cfg.ptr) {
+      const pb = readRam(cfg.ptr, 4);
+      if (!pb || pb.length < 4) return null;
+      const base = new DataView(pb.buffer, pb.byteOffset, 4).getUint32(0, true);
+      if (base < 0x02000000 || base >= 0x023FF000) return [];
+      countAddr = (base + cfg.countOff) >>> 0;
+      partyAddr = (base + cfg.partyOff) >>> 0;
+    } else {
+      countAddr = cfg.count;
+      partyAddr = cfg.party;
+    }
+    if (countAddr < 0x02000004 || countAddr >= 0x023FF000) return [];
+    const hdr = readRam(countAddr - 4, 8);
+    if (!hdr || hdr.length < 8) return null;
+    const hdv = new DataView(hdr.buffer, hdr.byteOffset, 8);
+    const maxParty = hdv.getUint32(0, true);
+    const count = hdv.getUint32(4, true);
+    if (maxParty !== 6 || count === 0 || count > 6) return [];
+    const stride = cfg.gen === 4 ? 236 : 220;
+    if (partyAddr < 0x02000000 || partyAddr + count * stride > 0x02400000) return [];
+    const raw = readRam(partyAddr, count * stride);
+    if (!raw || raw.length < count * stride) return null;
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      const mon = decryptDsMon(raw, i * stride, cfg.gen);
+      if (mon) out.push(mon);
+    }
+    return out;
+  } catch { return null; }
+}
+
+const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 /* ---------- Gevechtshulp: Nederlandse type-tabel (Gen 3-5) ---------- */
 // [code, naam, kleur, sterkTegenDitType (2x), zwakTegenDitType (0.5x/0x)]
 const TYPES = [
@@ -96,17 +239,20 @@ function initHud(el) {
 
   return {
     updateTeam(E, romInfo) {
+      let list = null;
       if (E?.kind === 'gba' && GBA_PARTY[romInfo?.id]) {
-        const list = readGbaParty(E.m, romInfo.id);
-        if (list && list.length) {
-          teamSec.hidden = false;
-          teamBox.innerHTML = list.map(p => {
-            const pct = Math.max(0, Math.min(100, Math.round(p.hp / p.maxhp * 100)));
-            const cls = pct > 50 ? '' : pct > 20 ? ' mid' : ' low';
-            return `<div class="hpoke"><div class="hprow"><span>${p.name}</span><span class="hlvl">Lv ${p.level}</span></div><div class="hbar"><div class="hfill${cls}" style="width:${pct}%"></div></div><div class="hnum">${p.hp} / ${p.maxhp} HP</div></div>`;
-          }).join('');
-          return;
-        }
+        list = readGbaParty(E.m, romInfo.id);
+      } else if (E?.kind === 'ds' && E.readRam && DS_PARTY[romInfo?.id]) {
+        list = readDsParty(E.readRam, romInfo.id);
+      }
+      if (list && list.length) {
+        teamSec.hidden = false;
+        teamBox.innerHTML = list.map(p => {
+          const pct = Math.max(0, Math.min(100, Math.round(p.hp / p.maxhp * 100)));
+          const cls = pct > 50 ? '' : pct > 20 ? ' mid' : ' low';
+          return `<div class="hpoke"><div class="hprow"><span>${escHtml(p.name)}</span><span class="hlvl">Lv ${p.level}</span></div><div class="hbar"><div class="hfill${cls}" style="width:${pct}%"></div></div><div class="hnum">${p.hp} / ${p.maxhp} HP</div></div>`;
+        }).join('');
+        return;
       }
       teamSec.hidden = true;
     }
@@ -181,5 +327,5 @@ function buildNoodsCht(activeList) {
   return out;
 }
 
-root.Extra = { initHud, CHEAT_PRESETS, buildNoodsCht };
+root.Extra = { initHud, CHEAT_PRESETS, buildNoodsCht, DS_PARTY, readDsParty, decryptDsMon, decodeGen4, decodeGen5 };
 })(window);
