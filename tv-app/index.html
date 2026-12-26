@@ -150,6 +150,35 @@
     font-size: 28px; font-weight: 500; cursor: pointer; outline: none;
   }
   .pbtn.focused { background: #ffffff; color: #090c14; border-color: #ffffff; }
+  #cheats {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+    background: rgba(6, 8, 14, 0.92);
+    display: none; align-items: center; justify-content: center;
+  }
+  #cheats.on { display: flex; }
+  .cbox {
+    width: 1320px; padding: 38px 44px; border-radius: 30px;
+    background: #141826; border: 1px solid rgba(255,255,255,0.16);
+  }
+  .cbox h2 { margin: 0 0 24px; font-size: 40px; font-weight: 500; text-align: center; }
+  .cgrid { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .citem {
+    width: 48.8%; box-sizing: border-box; padding: 18px 22px; margin-bottom: 14px;
+    border-radius: 18px; border: 3px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.06); color: #fff; text-align: left;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 24px; cursor: pointer; outline: none;
+  }
+  .citem.on { border-color: rgba(74, 222, 128, 0.7); background: rgba(34, 197, 94, 0.14); }
+  .citem.focused { background: #ffffff; color: #090c14; border-color: #ffffff; }
+  .citem .cdesc { display: block; font-size: 17px; opacity: 0.72; margin-top: 4px; }
+  .cpill {
+    padding: 6px 16px; border-radius: 999px; font-size: 18px; font-weight: 700;
+    background: rgba(255,255,255,0.14); color: #ccc; margin-left: 14px; flex: none;
+  }
+  .citem.on .cpill { background: #4ade80; color: #062111; }
+  .citem.focused:not(.on) .cpill { background: #1c2230; color: #fff; }
+  .chint { text-align: center; margin-top: 14px; font-size: 20px; color: rgba(255,255,255,0.6); }
 </style>
 </head>
 <body>
@@ -217,8 +246,17 @@
       <button class="pbtn" data-act="tap" id="btnTap" style="display:none">Aanwijzer voor het onderste scherm</button>
       <button class="pbtn" data-act="layout" id="btnLayout" style="display:none">Schermen: Normaal</button>
       <button class="pbtn" data-act="visual" id="btnVisual">Beeld: Scherp + Kleur</button>
+      <button class="pbtn" data-act="cheats" id="btnCheats">🎁 Cheats</button>
       <button class="pbtn" data-act="save">Nu opslaan</button>
       <button class="pbtn" data-act="switch">Ander spel kiezen</button>
+    </div>
+  </div>
+
+  <div id="cheats">
+    <div class="cbox">
+      <h2 id="cheatsTitle">🎁 Cheats</h2>
+      <div class="cgrid" id="cheatGrid"></div>
+      <div class="chint">Pijltjes = kiezen · OK / A = aan of uit · Terug / B = klaar</div>
     </div>
   </div>
 
@@ -429,6 +467,7 @@
       }
       if (msg === 'PAUSE') {
         if (mode === 'play') openPause();
+        else if (mode === 'cheats') closeCheats();
         else if (mode === 'pause') resumeGame();
         return;
       }
@@ -487,6 +526,13 @@
         var vis = visiblePbtns();
         if (vis[pauseIdx]) runPauseAct(vis[pauseIdx].dataset.act);
       } else if (mask & bit('B')) { lastRemoteMenu = now + 350; resumeGame(); }
+    } else if (mode === 'cheats') {
+      if (mask & bit('UP')) { setCheatFocus(cheatIdx - 2); lastRemoteMenu = now; }
+      else if (mask & bit('DOWN')) { setCheatFocus(cheatIdx + 2); lastRemoteMenu = now; }
+      else if (mask & bit('LEFT')) { setCheatFocus(cheatIdx - 1); lastRemoteMenu = now; }
+      else if (mask & bit('RIGHT')) { setCheatFocus(cheatIdx + 1); lastRemoteMenu = now; }
+      else if (mask & (bit('A') | bit('START'))) { lastRemoteMenu = now + 300; toggleCheatAt(cheatIdx); }
+      else if (mask & bit('B')) { lastRemoteMenu = now + 350; closeCheats(); }
     }
   }
 
@@ -674,7 +720,18 @@
         audio: function () { var n = m._gs_audio_frames(); return n ? new Int16Array(m.HEAP16.buffer, m._gs_audio(), n * 2) : null; },
         getSav: function () { var sz = m._gs_sav_size(); return sz ? m.HEAPU8.slice(m._gs_sav(), m._gs_sav() + sz) : null; },
         saveState: function () { var sn = m._gs_state_save(); return sn ? m.HEAPU8.slice(m._gs_state_ptr(), m._gs_state_ptr() + sn) : null; },
-        loadState: function (st) { var sp = m._gs_alloc(st.length); m.HEAPU8.set(st, sp); m._gs_state_load(sp, st.length); m._gs_free(sp); }
+        loadState: function (st) { var sp = m._gs_alloc(st.length); m.HEAPU8.set(st, sp); m._gs_state_load(sp, st.length); m._gs_free(sp); },
+        applyCheats: function (list) {
+          if (!m._gs_cheat_reset || !m._gs_cheat_set) return;
+          m._gs_cheat_reset();
+          var enc = new TextEncoder(), idx = 0;
+          for (var i = 0; i < list.length; i++) {
+            var s = list[i].codes.join('+');
+            if (!s) continue;
+            var b = enc.encode(s + '\0'), cp = m._gs_alloc(b.length);
+            m.HEAPU8.set(b, cp); m._gs_cheat_set(idx++, 1, cp); m._gs_free(cp);
+          }
+        }
       };
       if (saved && (saved.sav || saved.state)) {
         if (saved.sav) m.HEAPU8.set(saved.sav.subarray(0, m._gs_sav_cap()), m._gs_sav());
@@ -734,7 +791,16 @@
         audio: function () { var n = m._ds_audio_frames(); return n ? new Int16Array(m.HEAP16.buffer, m._ds_audio(), n * 2) : null; },
         getSav: function () { m._ds_sav_flush(); try { return m.FS.readFile('/g/spel.dsv'); } catch (e) { return new Uint8Array(0); } },
         saveState: function () { var sn = m._ds_state_save(); return sn ? m.HEAPU8.slice(m._ds_state_ptr(), m._ds_state_ptr() + sn) : null; },
-        loadState: function (st) { var sp = m._ds_alloc(st.length); m.HEAPU8.set(st, sp); var ok = m._ds_state_load(sp, st.length) === 1; m._ds_free(sp); return ok; }
+        loadState: function (st) { var sp = m._ds_alloc(st.length); m.HEAPU8.set(st, sp); var ok = m._ds_state_load(sp, st.length) === 1; m._ds_free(sp); return ok; },
+        applyCheats: function (list) {
+          if (!m._ds_cheats_reload) return;
+          var txt = '';
+          for (var i = 0; i < list.length; i++) {
+            txt += '[' + list[i].label + ']+\n' + list[i].codes.join('\n') + '\n\n';
+          }
+          m.FS.writeFile('/g/spel.cht', txt);
+          m._ds_cheats_reload();
+        }
       };
       if (saved && saved.state && saved.state.length && !eng.loadState(saved.state)) toast('Gestart vanaf de save in het spel');
       return eng;
@@ -758,6 +824,7 @@
       return g.kind === 'ds' ? bootDs(wasmBinary, rom, saved) : bootGba(wasmBinary, rom, saved, g);
     }).then(function (eng) {
       E = eng;
+      applyTvCheats();
       var isDs = E.kind === 'ds';
       gbaWrap.classList.toggle('hide', isDs);
       dsWrap.classList.toggle('on', isDs);
@@ -896,8 +963,109 @@
     }
     else if (act === 'layout') { dsLay = (dsLay + 1) % DS_LAYOUTS.length; applyDsLayout(); }
     else if (act === 'visual') { visIdx = (visIdx + 1) % VISUALS.length; applyVisual(); }
+    else if (act === 'cheats') openCheats();
     else if (act === 'save') saveNow(true);
     else if (act === 'switch') backToPicker();
+  }
+
+  // ---------- Cheats-menu voor Samsung TV (FireRed, Emerald, HeartGold) ----------
+  var TV_CHEATS = {
+    BPRE: [
+      { id: 'fr_shiny',  label: '✨ Altijd Shiny Pokémon',    desc: 'Elke wilde Pokémon is Shiny',    codes: ['1670047D 04815C68', '18452A7D DDE55BCC'] },
+      { id: 'fr_mball',  label: '🟣 Master Balls in PC',      desc: 'Pak uit je eigen PC',            codes: ['82025840 0001'] },
+      { id: 'fr_catch',  label: '🎯 100% vangkans',           desc: 'Elke bal vangt meteen',          codes: ['87ACF659 707466DC', '8BB602F7 8CEB681A'] },
+      { id: 'fr_candy',  label: '🍬 Rare Candy in PC',        desc: 'Pak uit je eigen PC',            codes: ['82025840 0044'] },
+      { id: 'fr_xp',     label: '⚡ Veel sneller XP',          desc: 'Extra XP na elk gevecht',        codes: ['74000130 027D', '7300218C 0001', '82023D50 1388'] },
+      { id: 'fr_egg',    label: '🥚 Eieren komen meteen uit', desc: 'Na een paar stappen uit',        codes: ['82028E50 0001'] },
+      { id: 'fr_tms',    label: '🎁 Alle TM-aanvallen',       desc: 'Alle TMs in je tas',             codes: ['42025A2C 0121', '00010032 0004', '42025A2E 5212', '00000032 0004'] },
+      { id: 'fr_walk',   label: '🧱 Door muren lopen',        desc: 'Overal doorheen lopen',          codes: ['5091973D 542975F4', '78DA95DF 44018CB4', 'C472853A 022B2F9B', '8E883EFF 92E9660D'] },
+      { id: 'fr_nowild', label: '👻 Geen wilde gevechten',    desc: 'Rustig door gras lopen',         codes: ['D41DD0CA 33A629E5', '8E883EFF 92E9660D'] },
+      { id: 'fr_money',  label: '💰 Altijd maximaal geld',    desc: 'Volle portemonnee',              codes: ['82025838 423F', '8202583A 000F'] }
+    ],
+    BPEE: [
+      { id: 'em_shiny',  label: '✨ Altijd Shiny Pokémon',    desc: 'Elke wilde Pokémon is Shiny',    codes: ['F3A9A86D 4E262974', '18452A7D DDE55BCC'] },
+      { id: 'em_mball',  label: '🟣 Master Balls in winkel',  desc: '1e item in winkel = Master Ball',codes: ['82005274 0001'] },
+      { id: 'em_catch',  label: '🎯 100% vangkans',           desc: 'Elke bal vangt meteen',          codes: ['B6C5368A 08BE8FF4', 'B8D95CFE 06ED6EA1', 'E151C402 8A229A83', '8E883EFF 92E9660D'] },
+      { id: 'em_candy',  label: '🍬 Rare Candy in PC',        desc: 'Pak uit je eigen PC',            codes: ['BFF956FA 2F9EC50D'] },
+      { id: 'em_xp',     label: '⚡ Veel sneller XP',          desc: 'Extra XP na elk gevecht',        codes: ['43D8AC45 0D3B349A', '3DC869E3 D39C09B2'] },
+      { id: 'em_egg',    label: '🥚 Eieren komen meteen uit', desc: 'Na een paar stappen uit',        codes: ['F0DBE55D B58A9CE8', '5F559098 B4792671'] },
+      { id: 'em_tms',    label: '🎁 Alle TM-aanvallen',       desc: 'Alle TMs in je PC',              codes: ['C6511EC5 0F15C8E0', '4689920D 5CFF6FFE', '8631B929 014933DF', '10257B84 3365249C', 'AEA23F29 64EDD481', '166577A1 EB80A832'] },
+      { id: 'em_walk',   label: '🧱 Door muren lopen',        desc: 'Overal doorheen lopen',          codes: ['7881A409 E2026E0C', '8E883EFF 92E9660D'] },
+      { id: 'em_nowild', label: '👻 Geen wilde gevechten',    desc: 'Rustig door gras lopen',         codes: ['B505DB41 6E39EA4E'] },
+      { id: 'em_money',  label: '💰 Altijd maximaal geld',    desc: 'Volle portemonnee',              codes: ['C051CCF6 975E8DA1'] }
+    ],
+    IPKE: [
+      { id: 'hg_shiny',  label: '✨ Altijd Shiny Pokémon',    desc: 'Elke wilde Pokémon is Shiny',    codes: ['621D1584 00000000', '0206DEFC 47004800', '0206DF00 02000001', 'E2000000 0000003C', '6800480D 490B6840', '88011808 9C0D8842', '40510C24 20074061', '04244041 940D430C', '21001C28 F06EAA0D', '4801FEA3 46C04700', '0206DF05 000000DC', '021D1584 00000000', 'D2000000 00000000'] },
+      { id: 'hg_mball',  label: '🟣 Master Balls in tas',     desc: 'Druk L + R tegelijk',            codes: ['94000130 FCFF0000', '62111880 00000000', 'B2111880 00000000', '00000D14 01ED0001', 'D2000000 00000000'] },
+      { id: 'hg_catch',  label: '🎯 100% vangkans',           desc: 'Elke bal vangt meteen',          codes: ['92246B5A 00002801', '12246B5A 00004280', 'D2000000 00000000'] },
+      { id: 'hg_candy',  label: '🍬 Rare Candy in tas',       desc: 'Druk L + R en open je tas',      codes: ['94000130 FCFF0000', 'B2111880 00000000', 'E0000B74 000000A0', '03E70032 00000000', 'D2000000 00000000'] },
+      { id: 'hg_xp2',    label: '⚡ Dubbel zo snel XP',       desc: '2x XP na elk gevecht',           codes: ['52242274 28000001', '12242274 00002802', 'D2000000 00000000'] },
+      { id: 'hg_egg',    label: '🥚 Eieren komen meteen uit', desc: 'Na een paar stappen uit',        codes: ['12029318 000020FE'] },
+      { id: 'hg_tms',    label: '🎁 Elke TM kunnen leren',    desc: 'Elke Pokémon leert alle TMs',    codes: ['920722C6 0000D001', '120722C6 000046C0', 'D2000000 00000000'] },
+      { id: 'hg_walk',   label: '🧱 Door muren lopen',        desc: 'R + B = aan, L + B = uit',       codes: ['94000130 FCFD0200', '1205DAA2 00000200', 'D2000000 00000000', '94000130 FCFD0100', '1205DAA2 00001C20', 'D2000000 00000000'] },
+      { id: 'hg_nowild', label: '👻 Geen wilde gevechten',    desc: 'Houd L in om toch te vechten',   codes: ['52067C44 E0000000', '02067C44 E3A00000', '94000130 FDFF0000', '02067C44 E0000000', 'D2000000 00000000'] },
+      { id: 'hg_run',    label: '🏃 Sneller lopen',           desc: 'Altijd op ren-snelheid',         codes: ['52058D38 E1A00000', '02058D38 E3A00001', 'D2000000 00000000'] },
+      { id: 'hg_money',  label: '💰 Altijd maximaal geld',    desc: 'Druk SELECT voor 999.999 geld',  codes: ['94000130 FFFB0000', '62111880 00000000', 'B2111880 00000000', '00000088 000F423F', 'D2000000 00000000'] }
+    ]
+  };
+  var cheatsEl = document.getElementById('cheats');
+  var cheatGrid = document.getElementById('cheatGrid');
+  var cheatIdx = 0, cheatBtns = [];
+  function loadCheatMap(id) {
+    try { return JSON.parse(localStorage.getItem('tarik.tv.cheats.' + id) || '{}'); } catch (e) { return {}; }
+  }
+  function saveCheatMap(id, map) {
+    try { localStorage.setItem('tarik.tv.cheats.' + id, JSON.stringify(map)); } catch (e) {}
+  }
+  function applyTvCheats() {
+    if (!E || !curGame || !E.applyCheats) return;
+    var list = TV_CHEATS[curGame.id] || [], map = loadCheatMap(curGame.id), act = [];
+    for (var i = 0; i < list.length; i++) if (map[list[i].id]) act.push(list[i]);
+    E.applyCheats(act);
+  }
+  function renderTvCheats() {
+    var list = curGame ? (TV_CHEATS[curGame.id] || []) : [], map = curGame ? loadCheatMap(curGame.id) : {};
+    document.getElementById('cheatsTitle').textContent = '🎁 Cheats · ' + (curGame ? curGame.name : '');
+    cheatGrid.innerHTML = ''; cheatBtns = [];
+    for (var i = 0; i < list.length; i++) {
+      (function (idx, ch) {
+        var on = !!map[ch.id];
+        var b = document.createElement('button');
+        b.className = 'citem' + (on ? ' on' : '');
+        b.innerHTML = '<span><b>' + ch.label + '</b><span class="cdesc">' + ch.desc + '</span></span><span class="cpill">' + (on ? 'AAN' : 'UIT') + '</span>';
+        b.onclick = function () { setCheatFocus(idx); toggleCheatAt(idx); };
+        cheatGrid.appendChild(b);
+        cheatBtns.push(b);
+      })(i, list[i]);
+    }
+    setCheatFocus(cheatIdx);
+  }
+  function setCheatFocus(i) {
+    if (!cheatBtns.length) return;
+    cheatIdx = (i + cheatBtns.length) % cheatBtns.length;
+    for (var k = 0; k < cheatBtns.length; k++) cheatBtns[k].classList.toggle('focused', k === cheatIdx);
+  }
+  function toggleCheatAt(idx) {
+    if (!curGame) return;
+    var list = TV_CHEATS[curGame.id] || [];
+    if (!list[idx]) return;
+    var map = loadCheatMap(curGame.id);
+    map[list[idx].id] = !map[list[idx].id];
+    saveCheatMap(curGame.id, map);
+    applyTvCheats();
+    renderTvCheats();
+  }
+  function openCheats() {
+    cheatIdx = 0;
+    pauseEl.classList.remove('on');
+    cheatsEl.classList.add('on');
+    mode = 'cheats';
+    renderTvCheats();
+  }
+  function closeCheats() {
+    cheatsEl.classList.remove('on');
+    pauseEl.classList.add('on');
+    mode = 'pause';
   }
 
   var PLAY_KEYS = { 38: 'UP', 40: 'DOWN', 37: 'LEFT', 39: 'RIGHT', 13: 'A', 88: 'A', 90: 'B', 32: 'START', 65: 'L', 83: 'R', 68: 'X', 67: 'Y' };
@@ -928,6 +1096,17 @@
         var vis = visiblePbtns();
         if (vis[pauseIdx]) runPauseAct(vis[pauseIdx].dataset.act);
       } else if (k === 10009 || k === 27) resumeGame();
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (mode === 'cheats') {
+      if (k === 38) setCheatFocus(cheatIdx - 2);
+      else if (k === 40) setCheatFocus(cheatIdx + 2);
+      else if (k === 37) setCheatFocus(cheatIdx - 1);
+      else if (k === 39) setCheatFocus(cheatIdx + 1);
+      else if (k === 13) toggleCheatAt(cheatIdx);
+      else if (k === 10009 || k === 27) closeCheats();
       else return;
       e.preventDefault();
       return;

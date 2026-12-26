@@ -281,7 +281,7 @@
   });
 
   // 8BitDo / Bluetooth controller gekoppeld aan de iPhone -> stuur direct door naar Samsung TV!
-  var padConnected = false;
+  var padConnected = false, padTurboWas = false;
   function padLoop() {
     var pads = navigator.getGamepads ? navigator.getGamepads() : [];
     var p = null;
@@ -306,9 +306,20 @@
       if (down(13) || (ax[1] || 0) > 0.4) m |= bit('DOWN');
       if (down(14) || (ax[0] || 0) < -0.4) m |= bit('LEFT');
       if (down(15) || (ax[0] || 0) > 0.4) m |= bit('RIGHT');
+      if (ax.length >= 10 && ax[9] >= -1.1 && ax[9] <= 1.1) {
+        var hs = Math.round((ax[9] + 1) * 3.5);
+        if (hs === 0 || hs === 1 || hs === 7) m |= bit('UP');
+        if (hs === 1 || hs === 2 || hs === 3) m |= bit('RIGHT');
+        if (hs === 3 || hs === 4 || hs === 5) m |= bit('DOWN');
+        if (hs === 5 || hs === 6 || hs === 7) m |= bit('LEFT');
+      }
       padMask = m;
       var padTurbo = !!down(7);
-      if (padTurbo !== turbo && down(7)) { turbo = true; btnTurbo.classList.add('on'); }
+      if (padTurbo !== padTurboWas) {
+        padTurboWas = padTurbo;
+        turbo = padTurbo;
+        btnTurbo.classList.toggle('on', turbo);
+      }
       sendState();
     } else if (padMask !== 0) {
       padMask = 0; sendState();
