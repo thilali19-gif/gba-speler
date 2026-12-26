@@ -65,7 +65,7 @@ const unb64 = s => Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt
 
 /* ---------- online opslag: privé GitHub-repo ---------- */
 const cloud = {
-  token: null, owner: 'thilali19-gif', repo: 'gba-speler-saves', sha: null,
+  token: null, owner: 'thilali19-gif', repo: 'gba-speler-saves', sha: null, lastErr: null,
   api: isLocal && params.get('api') ? params.get('api') : 'https://api.github.com',
   get on() { return !!this.token; },
   path(game) { return `${game}.stand`; },
@@ -270,6 +270,20 @@ async function applyBundle(b, fresh) {
   return false;
 }
 
+function savHasData(sav) {
+  if (!sav || !sav.length) return false;
+  let end = sav.length;
+  if (end >= 122 && String.fromCharCode(...sav.slice(end - 16, end)) === '|-DESMUME SAVE-|') {
+    end -= 122;
+  }
+  let count = 0;
+  for (let i = 0; i < end; i++) {
+    const b = sav[i];
+    if (b !== 0x00 && b !== 0xFF && ++count >= 16) return true;
+  }
+  return false;
+}
+
 function captureBundle() {
   const state = E.saveState();
   const sav = E.getSav() ?? local?.sav ?? new Uint8Array(0);
@@ -278,7 +292,13 @@ function captureBundle() {
 
 async function saveLocal() {
   if (!E || !dirty) return local;
-  local = captureBundle();
+  const nieuw = captureBundle();
+  if (local && savHasData(local.sav) && !savHasData(nieuw.sav)) {
+    dirty = false;
+    lastLocal = performance.now();
+    return local;
+  }
+  local = nieuw;
   dirty = false;
   await db.set('bundle:' + romInfo.id, local);
   lastLocal = performance.now();
@@ -292,10 +312,23 @@ async function saveCloud(force) {
   pushing = (async () => {
     try {
       const b = local;
+      if (!savHasData(b.sav)) {
+        let hasRemote = !!cloud.sha;
+        let remote = null;
+        if (!hasRemote) {
+          remote = await cloud.pull(b.game);
+          hasRemote = !!(remote && savHasData(remote.sav));
+        }
+        if (hasRemote) {
+          setCloud('err', 'Leeg spel wordt niet over je oude save opgeslagen');
+          toast('Leeg spel wordt niet over je oude save opgeslagen');
+          return;
+        }
+      }
       let r = await cloud.push(b);
       if (r === 'conflict') {
         const remote = await cloud.pull(romInfo.id);
-        if (remote && remote.savedAt > Math.min(b.savedAt, lastInput + 20000)) { await adoptRemote(remote); return; }
+        if (remote && ((!savHasData(b.sav) && savHasData(remote.sav)) || remote.savedAt > Math.min(b.savedAt, lastInput + 20000))) { await adoptRemote(remote); return; }
         r = await cloud.push(b);
       }
       if (r === 'ok') { b.pushedAt = b.savedAt; await db.set('bundle:' + romInfo.id, b); setCloud('on', 'Online opgeslagen ' + clock(b.savedAt)); }
@@ -317,19 +350,20 @@ async function adoptRemote(remote) {
 async function syncDown(signal) {
   if (!cloud.on || !romInfo) return;
   try {
+    cloud.lastErr = null;
     const remote = await cloud.pull(romInfo.id, signal);
     setCloud('on', 'Gekoppeld');
-    if (remote && remote.game === romInfo.id && (!local || remote.savedAt > local.savedAt)) {
+    if (remote && remote.game === romInfo.id && (!local || (remote.savedAt > local.savedAt && (savHasData(remote.sav) || !savHasData(local.sav))))) {
       local = { ...remote, pushedAt: remote.savedAt };
       await db.set('bundle:' + romInfo.id, local);
       return true;
     }
-  } catch (e) { setCloud('err', e.message); }
+  } catch (e) { cloud.lastErr = e.message; setCloud('err', e.message); }
   return false;
 }
 
 /* ---------- geluid ---------- */
-const APP_VERSIE = 13;
+const APP_VERSIE = 14;
 let audioBufs = 0, audioMark = { t: 0, at: 0 }, geluidTestNr = 0;
 function startAudio(nieuw) {
   if (window.AudioFix) {
@@ -618,7 +652,12 @@ async function startGame() {
   startAudio();
   try {
     // Eerst kijken of er ondertussen op een ander apparaat is gespeeld (maximaal 8 seconden; zonder internet meteen door)
-    if (cloud.on) { busy('Nieuwste stand ophalen…'); await syncDown(AbortSignal.timeout(8000)); }
+    let syncFailed = false;
+    if (cloud.on) {
+      busy('Nieuwste stand ophalen…');
+      await syncDown(AbortSignal.timeout(8000));
+      syncFailed = !!cloud.lastErr;
+    }
     lastInput = 0;
     local = (await db.get('bundle:' + romInfo.id)) ?? null;
     let fresh = false;
@@ -646,7 +685,8 @@ async function startGame() {
     t0 = performance.now(); ticks = 0; stats.frames = 0; stats.start = t0; lastLocal = lastCloud = t0;
     window.AudioFix?.markClock();
     requestAnimationFrame(loop);
-    if (local) toast(`Verder vanaf ${clock(local.savedAt)}`);
+    if (syncFailed && (!local || !savHasData(local.sav))) toast('Let op: online save kon niet worden opgehaald');
+    else if (local) toast(`Verder vanaf ${clock(local.savedAt)}`);
   } catch (e) {
     if (!running) window.AudioFix?.stop();
     throw e;
@@ -849,7 +889,7 @@ async function comeBack() {
   if (!cloud.on) return;
   try {
     const remote = await cloud.pull(romInfo.id);
-    if (remote && remote.savedAt > (local?.savedAt ?? 0)) await adoptRemote(remote);
+    if (remote && remote.savedAt > (local?.savedAt ?? 0) && (savHasData(remote.sav) || !savHasData(local?.sav))) await adoptRemote(remote);
   } catch {}
   if (!$('home').hidden) renderHome();
   if (running) $('m-status').textContent = 'Gepauzeerd. Druk op Doorspelen.';
@@ -1045,4 +1085,4 @@ if ('serviceWorker' in navigator && !isLocal) navigator.serviceWorker.register('
 init();
 
 // Testhaak (alleen op deze computer)
-if (isLocal) window.GS = { get mooi() { return mooi; }, drawFrame, applyBundle, unpackBundle, get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; }, AudioFix: window.AudioFix, startAudio, testGeluid, get audioCtx() { return window.AudioFix ? window.AudioFix.getContext() : audioCtx; } };
+if (isLocal) window.GS = { get mooi() { return mooi; }, drawFrame, applyBundle, unpackBundle, savHasData, get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; }, AudioFix: window.AudioFix, startAudio, testGeluid, get audioCtx() { return window.AudioFix ? window.AudioFix.getContext() : audioCtx; } };
