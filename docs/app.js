@@ -24,6 +24,7 @@ const db = {
   },
   async get(k) { const d = await this.open(); return new Promise((ok, err) => { const r = d.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => err(r.error); }); },
   async set(k, v) { const d = await this.open(); return new Promise((ok, err) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => ok(); t.onerror = () => err(t.error); }); },
+  async del(k) { const d = await this.open(); return new Promise((ok, err) => { const t = d.transaction('kv', 'readwrite'); const store = t.objectStore('kv'); if (store.delete) store.delete(k); else store.put(null, k); t.oncomplete = () => ok(); t.onerror = () => err(t.error); }); },
   // Grote bestanden (DS-spellen tot 512 MB) in stukken van 16 MB: één groot stuk loopt vast.
   async setBig(k, u8) {
     const n = Math.ceil(u8.length / BIG) || 1;
@@ -134,6 +135,51 @@ const cloud = {
     }
     return out;
   },
+  async downloadRomToDb(f, key, onProgress) {
+    const base = `${this.api}/repos/${this.owner}/${this.repo}/contents/spel`;
+    const total = f.size;
+    await db.set(key, null);
+    const buf = new Uint8Array(BIG);
+    let idx = 0, fill = 0, got = 0;
+    try {
+      for (const part of f.parts) {
+        const res = await fetch(`${base}/${encodeURIComponent(part.name)}`, { headers: { ...this.headers(), Accept: 'application/vnd.github.raw' }, cache: 'no-store' });
+        if (!res.ok) throw new Error('downloaden mislukt (' + res.status + ')');
+        const rd = res.body.getReader();
+        let partGot = 0;
+        for (;;) {
+          const { done, value } = await rd.read();
+          if (done) break;
+          if (!value || !value.length) continue;
+          partGot += value.length;
+          got += value.length;
+          let off = 0;
+          while (off < value.length) {
+            const take = Math.min(value.length - off, BIG - fill);
+            buf.set(value.subarray(off, off + take), fill);
+            fill += take;
+            off += take;
+            if (fill === BIG) {
+              await db.set(`${key}#${idx++}`, buf);
+              fill = 0;
+            }
+          }
+          onProgress?.(total ? Math.min(100, Math.round(got / total * 100)) : 0);
+        }
+        if (partGot !== part.size) throw new Error('spel niet compleet binnengekomen');
+      }
+      if (fill > 0 || idx === 0) {
+        await db.set(`${key}#${idx++}`, fill === BIG ? buf : buf.slice(0, fill));
+      }
+      if (got !== f.size) throw new Error('spel niet compleet binnengekomen');
+      const meta = { big: true, n: idx, len: got };
+      await db.set(key, meta);
+      return meta;
+    } catch (e) {
+      for (let i = 0; i < idx; i++) { try { await db.del(`${key}#${i}`); } catch {} }
+      throw e;
+    }
+  },
   async push(bundle) {
     const body = { message: `Stand ${bundle.device} ${new Date(bundle.savedAt).toISOString()}`, content: b64(await packBundle(bundle)) };
     if (this.sha) body.sha = this.sha;
@@ -237,7 +283,7 @@ async function bootDs(data, sav) {
     fb() { const w = eng.fbW(), h = eng.fbH(); return new Uint8Array(m.HEAPU8.buffer, m._ds_fb(), w * h * 4); },
     audio() { const n = m._ds_audio_frames(); return n ? new Int16Array(m.HEAP16.buffer, m._ds_audio(), n * 2) : null; },
     // Een andere save in een lopend DS-spel: motor opnieuw starten met die save (veiliger dan overschrijven).
-    async applySav(s) { E = await bootDs(data, s); if (dsMooi) E.setHiRes(1); return E; },
+    async applySav(s) { const romData = data; E = null; M = null; E = await bootDs(romData, s); if (dsMooi) E.setHiRes(1); return E; },
     getSav() { m._ds_sav_flush(); try { return m.FS.readFile('/g/spel.dsv'); } catch { return null; } },
     saveState() { const n = m._ds_state_save(); if (!n) throw new Error('stand bewaren mislukt'); return m.HEAPU8.slice(m._ds_state_ptr(), m._ds_state_ptr() + n); },
     loadState(st) { const p = m._ds_alloc(st.length); m.HEAPU8.set(st, p); const ok = m._ds_state_load(p, st.length) === 1; m._ds_free(p); return ok; },
@@ -248,6 +294,97 @@ async function bootDs(data, sav) {
     },
   };
   return eng;
+}
+
+const DS_TRIM_MARGIN = 256 * 1024;
+const DS_MIN_SIZE = 0x4000;
+const DS_MAX_SIZE = 512 * 1024 * 1024;
+function dsTrimSize(head, maxLen) {
+  if (!head || head.length < 0x84) return 0;
+  const used = new DataView(head.buffer, head.byteOffset, head.byteLength).getUint32(0x80, true);
+  if (used < DS_MIN_SIZE || used > DS_MAX_SIZE) return 0;
+  const cap = Math.min(DS_MAX_SIZE, maxLen || DS_MAX_SIZE);
+  return Math.min(cap, used + DS_TRIM_MARGIN);
+}
+
+async function streamUnpackDs(key, isGz, onProgress) {
+  const k = key || (await db.get('rommeta'))?.key;
+  const h = k ? await db.get(k) : await db.get('rom');
+  if (!h) throw new Error('DS-spel niet gevonden op dit apparaat');
+  const isBig = !(h instanceof Uint8Array) && !!h.big;
+  const blockCount = isBig ? h.n : 1;
+  let idx = 0, cancelled = false;
+  const src = new ReadableStream({
+    async pull(controller) {
+      if (cancelled) return;
+      if (idx >= blockCount) { controller.close(); return; }
+      const chunk = isBig ? await db.get(`${k}#${idx++}`) : (idx++, h);
+      if (cancelled) return;
+      if (!chunk) { controller.error(new Error('DS-spel is incompleet')); return; }
+      controller.enqueue(chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk));
+    },
+    cancel() { cancelled = true; },
+  });
+  const stream = isGz ? src.pipeThrough(new DecompressionStream('gzip')) : src;
+  const reader = stream.getReader();
+  const head = new Uint8Array(0x200);
+  let headLen = 0, target = 0, out = null, pos = 0, fallback = null, fallbackLen = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value || !value.length) continue;
+    let off = 0;
+    if (headLen < 0x200) {
+      const take = Math.min(0x200 - headLen, value.length);
+      head.set(value.subarray(0, take), headLen);
+      headLen += take;
+      off = take;
+      if (headLen === 0x200) {
+        target = dsTrimSize(head, isGz ? DS_MAX_SIZE : (h instanceof Uint8Array ? h.byteLength : h.len));
+        if (target > 0) {
+          out = new Uint8Array(target);
+          out.set(head, 0);
+          pos = 0x200;
+          onProgress?.(Math.min(100, Math.round(pos / target * 100)));
+        } else {
+          fallback = [head];
+          fallbackLen = 0x200;
+        }
+      }
+    }
+    if (headLen === 0x200 && off < value.length) {
+      if (target > 0) {
+        const take = Math.min(value.length - off, target - pos);
+        if (take > 0) {
+          out.set(value.subarray(off, off + take), pos);
+          pos += take;
+          onProgress?.(Math.min(100, Math.round(pos / target * 100)));
+        }
+      } else {
+        const rest = off ? value.subarray(off) : value;
+        if (fallbackLen + rest.length > DS_MAX_SIZE) {
+          try { await reader.cancel(); } catch {}
+          throw new Error('DS-spel is te groot');
+        }
+        fallback.push(rest);
+        fallbackLen += rest.length;
+      }
+    }
+    if (target > 0 && pos >= target) {
+      try { await reader.cancel(); } catch {}
+      break;
+    }
+  }
+  if (headLen < 0x200) throw new Error('DS-spel is incompleet');
+  if (target > 0) {
+    if (pos < 0x200) throw new Error('DS-spel is incompleet');
+    if (pos === target) return out;
+    return pos < target * 0.9 ? out.slice(0, pos) : out.subarray(0, pos);
+  }
+  const res = new Uint8Array(fallbackLen);
+  let p = 0;
+  for (const c of fallback) { res.set(c, p); p += c.length; }
+  return res;
 }
 
 // Start de motor voor het huidige spel. sav: save die er meteen in moet (DS leest die bij het laden).
@@ -363,7 +500,7 @@ async function syncDown(signal) {
 }
 
 /* ---------- geluid ---------- */
-const APP_VERSIE = 14;
+const APP_VERSIE = 15;
 let audioBufs = 0, audioMark = { t: 0, at: 0 }, geluidTestNr = 0;
 function startAudio(nieuw) {
   if (window.AudioFix) {
@@ -661,7 +798,17 @@ async function startGame() {
     lastInput = 0;
     local = (await db.get('bundle:' + romInfo.id)) ?? null;
     let fresh = false;
-    if (!E) { await bootCore(await currentRom(), local?.sav); fresh = true; }
+    if (!E) {
+      if (romInfo?.kind === 'ds') {
+        busy('DS-spel uitpakken…');
+        const data = await streamUnpackDs(romInfo.key, !!romInfo.gz, pct => { $('busy-text').textContent = `DS-spel uitpakken… ${pct}%`; });
+        busy('DS-spel starten…');
+        E = await bootDs(data, local?.sav);
+      } else {
+        await bootCore(await currentRom(), local?.sav);
+      }
+      fresh = true;
+    }
     if (local) await applyBundle(local, fresh);
     document.documentElement.classList.toggle('ds', E.kind === 'ds');
     show('game');
@@ -687,9 +834,14 @@ async function startGame() {
     requestAnimationFrame(loop);
     if (syncFailed && (!local || !savHasData(local.sav))) toast('Let op: online save kon niet worden opgehaald');
     else if (local) toast(`Verder vanaf ${clock(local.savedAt)}`);
+    return true;
   } catch (e) {
-    if (!running) window.AudioFix?.stop();
-    throw e;
+    running = false; E = null; M = null; imageData = null; imageData2 = null; ctx2d = null; ctx2b = null;
+    mooi?.stop(); mooi = null; dsMooi?.stop(); dsMooi = null;
+    window.AudioFix?.stop();
+    toast('Spel starten lukt niet: ' + (e?.message || e));
+    show('home'); renderHome();
+    return false;
   }
 }
 
@@ -849,6 +1001,7 @@ async function stopGame() {
   window.AudioFix?.stop();
   await saveLocal();
   running = false;
+  E = null; M = null; imageData = null; imageData2 = null; ctx2d = null; ctx2b = null;
   mooi?.stop(); mooi = null; dsMooi?.stop(); dsMooi = null;
   saveCloud();
   await showHome();
@@ -929,14 +1082,13 @@ function renderGames() {
 }
 async function switchGame(f) {
   try {
+    E = null; M = null;
     busy('Spel wisselen…');
     const key = 'romfile:' + f.name;
-    let rom = await db.getBig(key);
-    if (!rom) {
-      rom = await cloud.downloadRom(f, pct => { $('busy-text').textContent = `${f.title} ophalen… ${pct}%`; });
-      await db.setBig(key, rom);
+    if (!(await db.get(key))) {
+      await cloud.downloadRomToDb(f, key, pct => { $('busy-text').textContent = `${f.title} ophalen… ${pct}%`; });
     }
-    await setRomBytes(rom, { id: f.id, name: f.title, kind: f.kind, gz: f.gz, key });
+    await setRomBytes(null, { id: f.id, name: f.title, kind: f.kind, gz: f.gz, key });
   } catch (e) { toast('Wisselen lukt niet: ' + e.message); }
   await showHome();
 }
@@ -966,9 +1118,22 @@ async function setRomBytes(rom, meta) {
 async function currentRom() { const m = await db.get('rommeta'); return m?.key ? db.getBig(m.key) : db.get('rom'); }
 async function hasRom() { const m = await db.get('rommeta'); return m?.key ? !!(await db.get(m.key)) : !!(await db.get('rom')); }
 async function setRom(file) {
+  if (/\.nds$/i.test(file.name)) {
+    const head = new Uint8Array(await file.slice(0, 0x200).arrayBuffer());
+    const meta = readDsInfo(head);
+    const key = 'romfile:eigen-' + meta.id;
+    await db.set(key, null);
+    const n = Math.ceil(file.size / BIG) || 1;
+    for (let i = 0; i < n; i++) {
+      const chunk = new Uint8Array(await file.slice(i * BIG, (i + 1) * BIG).arrayBuffer());
+      await db.set(`${key}#${i}`, chunk);
+    }
+    await db.set(key, { big: true, n, len: file.size });
+    await setRomBytes(null, { ...meta, key });
+    return;
+  }
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (/\.nds$/i.test(file.name)) await setRomBytes(bytes, readDsInfo(bytes));
-  else await setRomBytes(bytes);
+  await setRomBytes(bytes);
 }
 
 async function setToken(tok) {
@@ -993,10 +1158,9 @@ async function fetchRomFromCloud() {
   if (!roms.length) throw new Error('er staat geen spel in je kluis');
   const saved = await cloud.savedGames();   // liefst het spel waar al een save van is
   const f = roms.find(x => saved.has(x.id)) ?? roms[0];
-  const rom = await cloud.downloadRom(f, pct => { $('busy-text').textContent = `Spel ophalen… ${pct}%`; });
   const key = 'romfile:' + f.name;
-  await db.setBig(key, rom);
-  await setRomBytes(rom, { id: f.id, name: f.title, kind: f.kind, gz: f.gz, key });
+  await cloud.downloadRomToDb(f, key, pct => { $('busy-text').textContent = `Spel ophalen… ${pct}%`; });
+  await setRomBytes(null, { id: f.id, name: f.title, kind: f.kind, gz: f.gz, key });
 }
 
 function showPair() {
@@ -1085,4 +1249,4 @@ if ('serviceWorker' in navigator && !isLocal) navigator.serviceWorker.register('
 init();
 
 // Testhaak (alleen op deze computer)
-if (isLocal) window.GS = { get mooi() { return mooi; }, drawFrame, applyBundle, unpackBundle, savHasData, get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; }, AudioFix: window.AudioFix, startAudio, testGeluid, get audioCtx() { return window.AudioFix ? window.AudioFix.getContext() : audioCtx; } };
+if (isLocal) window.GS = { get mooi() { return mooi; }, drawFrame, applyBundle, unpackBundle, savHasData, streamUnpackDs, dsTrimSize, get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; }, AudioFix: window.AudioFix, startAudio, testGeluid, get audioCtx() { return window.AudioFix ? window.AudioFix.getContext() : audioCtx; } };
