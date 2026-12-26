@@ -329,7 +329,7 @@ async function syncDown(signal) {
 }
 
 /* ---------- geluid ---------- */
-const APP_VERSIE = 12;
+const APP_VERSIE = 13;
 let audioBufs = 0, audioMark = { t: 0, at: 0 }, geluidTestNr = 0;
 function startAudio(nieuw) {
   if (window.AudioFix) {
@@ -413,23 +413,94 @@ addEventListener('keyup', e => {
 const padMap = [[1, 'A'], [0, 'B'], [3, 'A'], [2, 'B'], [4, 'L'], [5, 'R'], [8, 'SELECT'], [9, 'START'], [12, 'UP'], [13, 'DOWN'], [14, 'LEFT'], [15, 'RIGHT']];
 // DS heeft ook X (boven) en Y (links)
 const padMapDs = [[1, 'A'], [0, 'B'], [3, 'X'], [2, 'Y'], [4, 'L'], [5, 'R'], [8, 'SELECT'], [9, 'START'], [12, 'UP'], [13, 'DOWN'], [14, 'LEFT'], [15, 'RIGHT']];
+// Alternatieve 8BitDo D-Input / non-standard indeling (Chrome op macOS bij oudere mappings)
+const padMapAlt = [[0, 'A'], [1, 'B'], [3, 'X'], [4, 'Y'], [6, 'L'], [7, 'R'], [10, 'SELECT'], [11, 'START']];
 let padFastWas = false;
+
+// Hat-switch (axis 9) omzetten naar richtingsknoppen (voor 8BitDo / Switch Pro zonder standard mapping)
+function readHat(v) {
+  if (typeof v !== 'number' || v < -1.1 || v > 1.1) return 0;
+  // Standaard HID hat: -1=N, -0.714=NE, -0.429=E, -0.143=SE, 0.143=S, 0.429=SW, 0.714=W, 1.0=NW, >1.1 of ~3.29=neutraal
+  const s = Math.round((v + 1) * 3.5); // 0..7
+  if (s < 0 || s > 7) return 0;
+  let m = 0;
+  if (s === 0 || s === 1 || s === 7) m |= bit('UP');
+  if (s === 1 || s === 2 || s === 3) m |= bit('RIGHT');
+  if (s === 3 || s === 4 || s === 5) m |= bit('DOWN');
+  if (s === 5 || s === 6 || s === 7) m |= bit('LEFT');
+  return m;
+}
+
+function readSinglePad(p, isDs) {
+  let m = 0;
+  const std = p.mapping === 'standard' || p.buttons.length >= 16;
+  const map = std ? (isDs ? padMapDs : padMap) : padMapAlt;
+  for (const [i, k] of map) if (p.buttons[i]?.pressed) m |= bit(k);
+  if (!std && !isDs) {
+    if (m & bit('X')) m |= bit('A');
+    if (m & bit('Y')) m |= bit('B');
+  }
+  const [x = 0, y = 0, rx = 0, ry = 0] = p.axes || [];
+  if (x < -0.5) m |= bit('LEFT'); if (x > 0.5) m |= bit('RIGHT');
+  if (y < -0.5) m |= bit('UP'); if (y > 0.5) m |= bit('DOWN');
+  if (p.axes?.length >= 10) m |= readHat(p.axes[9]);
+  return { m, rx, ry, fast: !!(std ? p.buttons[7]?.pressed : p.buttons[9]?.pressed), home: !!p.buttons[16]?.pressed };
+}
+
 function readPads() {
   joyPad = 0;
   let fastBtn = false;
   for (const p of navigator.getGamepads?.() ?? []) {
     if (!p) continue;
-    for (const [i, k] of (E?.kind === 'ds' ? padMapDs : padMap)) if (p.buttons[i]?.pressed) joyPad |= bit(k);
-    const [x = 0, y = 0, rx = 0, ry = 0] = p.axes;
-    if (x < -0.5) joyPad |= bit('LEFT'); if (x > 0.5) joyPad |= bit('RIGHT');
-    if (y < -0.5) joyPad |= bit('UP'); if (y > 0.5) joyPad |= bit('DOWN');
-    if (p.buttons[7]?.pressed) fastBtn = true;              // rechter trekker: snel
-    if (p.buttons[16]?.pressed && !padFastWas) toggleMenu(); // home-knop: menu
-    padFastWas = !!p.buttons[16]?.pressed;
-    if (E?.kind === 'ds') padPen(p, rx, ry);
+    const r = readSinglePad(p, E?.kind === 'ds');
+    joyPad |= r.m;
+    if (r.fast) fastBtn = true;
+    if (r.home && !padFastWas) toggleMenu(); // home-knop: menu
+    padFastWas = r.home;
+    if (E?.kind === 'ds' && $('menu').hidden) padPen(p, r.rx, r.ry);
   }
   return fastBtn;
 }
+
+// Controller-bediening op het startscherm (#home) en in het pauzemenu (#menu)
+let padMenuIdx = 0, padMenuAt = 0, padMenuPrevA = false, padMenuPrevB = false;
+function padMenuItems() {
+  if (!$('home').hidden) return [...document.querySelectorAll('#home #play:not([hidden]), #home #games .game-pick')];
+  if (!$('game').hidden && !$('menu').hidden) return [...document.querySelectorAll('#menu button.btn:not([hidden])')];
+  return [];
+}
+function padMenuFocus(items, idx) {
+  document.querySelectorAll('.pad-focus').forEach(el => el.classList.remove('pad-focus'));
+  if (!items.length) return;
+  padMenuIdx = ((idx % items.length) + items.length) % items.length;
+  items[padMenuIdx].classList.add('pad-focus');
+  items[padMenuIdx].scrollIntoView?.({ block: 'nearest' });
+}
+function padMenuTick(now) {
+  requestAnimationFrame(padMenuTick);
+  const pads = [...(navigator.getGamepads?.() ?? [])].filter(Boolean);
+  if (!pads.length) return;
+  const items = padMenuItems();
+  if (!items.length) { padMenuPrevA = padMenuPrevB = false; return; }
+  let m = 0;
+  for (const p of pads) m |= readSinglePad(p, false).m;
+  if (now - padMenuAt > 190) {
+    if (m & (bit('DOWN') | bit('RIGHT'))) { padMenuFocus(items, padMenuIdx + 1); padMenuAt = now; }
+    else if (m & (bit('UP') | bit('LEFT'))) { padMenuFocus(items, padMenuIdx - 1); padMenuAt = now; }
+  }
+  const aNow = !!(m & (bit('A') | bit('START')));
+  const bNow = !!(m & bit('B'));
+  if (aNow && !padMenuPrevA) {
+    if (!document.querySelector('.pad-focus')) padMenuFocus(items, 0);
+    items[padMenuIdx]?.click();
+    padMenuAt = now + 220;
+  } else if (bNow && !padMenuPrevB && !$('menu').hidden) {
+    toggleMenu();
+    padMenuAt = now + 220;
+  }
+  padMenuPrevA = aNow; padMenuPrevB = bNow;
+}
+requestAnimationFrame(padMenuTick);
 // DS-aanwijzer met een controller: rechter stick beweegt, stick indrukken tikt.
 // Geen rechter stick? Houd L2 (of L+R samen) vast: kruisje beweegt de aanwijzer, A tikt.
 const pen = { x: 128, y: 96, on: false, until: 0, layoutWas: false };
@@ -459,8 +530,22 @@ function movePen(dx, dy, tap, show) {
 
 // Controller in de hand: geen aanraakknoppen nodig, dus de schermen worden groter (ook fijn met AirPlay naar de tv).
 function padPresence() {
-  const has = [...(navigator.getGamepads?.() ?? [])].some(Boolean);
+  const pads = [...(navigator.getGamepads?.() ?? [])].filter(Boolean);
+  const has = pads.length > 0;
   document.documentElement.classList.toggle('pad', has);
+  const b = $('pad-badge');
+  if (b) {
+    if (has) {
+      const nm = pads[0].id.replace(/\(.*\)/, '').trim().slice(0, 32) || 'Controller';
+      b.hidden = false; b.className = 'pad-badge on';
+      b.textContent = `🎮 ${nm} verbonden — kies een spel met je controller`;
+    } else if (!isTouch) {
+      b.hidden = false; b.className = 'pad-badge';
+      b.textContent = '🎮 8BitDo gebruiken? Zet schuifje op BT en druk op een knop.';
+    } else {
+      b.hidden = true;
+    }
+  }
   layoutDs();
 }
 addEventListener('gamepadconnected', padPresence);
@@ -932,6 +1017,7 @@ function wire() {
 
 async function init() {
   if (isTouch) document.documentElement.classList.add('touch');
+  padPresence();
   wire();
   speedIdx = (await db.get('speed')) ?? 1;
   $('m-speed').textContent = `Snelheid: ${SPEEDS[speedIdx]}×`;

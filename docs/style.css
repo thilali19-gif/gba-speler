@@ -259,3 +259,6 @@ html.touch.skin:not(.pad) .pill {
 .ch-add { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .ch-add input, .ch-add textarea { font: inherit; font-size: 13px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line);
   background: #14171c; color: var(--text); -webkit-user-select: text; user-select: text; }
+.pad-badge { margin-top: 10px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.pad-badge.on { color: #6ee7a8; font-weight: 600; }
+.pad-focus { outline: 2px solid #ffd45c !important; outline-offset: 2px; }
