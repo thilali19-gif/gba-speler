@@ -459,6 +459,14 @@ function captureBundle() {
   return { savedAt: Date.now(), device: deviceName(), game: romInfo.id, sav, state };
 }
 
+function captureThumb() {
+  try {
+    const c = $('lcd');
+    if (!c || !c.width || !c.height) return null;
+    return c.toDataURL('image/jpeg', 0.82);
+  } catch { return null; }
+}
+
 async function saveLocal() {
   if (!E || !dirty) return local;
   const nieuw = captureBundle();
@@ -470,6 +478,8 @@ async function saveLocal() {
   local = nieuw;
   dirty = false;
   await db.set('bundle:' + romInfo.id, local);
+  const th = captureThumb();
+  if (th) db.set('thumb:' + romInfo.id, th).catch(() => {});
   lastLocal = performance.now();
   return local;
 }
@@ -532,7 +542,7 @@ async function syncDown(signal) {
 }
 
 /* ---------- geluid ---------- */
-const APP_VERSIE = 17;
+const APP_VERSIE = 18;
 let audioBufs = 0, audioMark = { t: 0, at: 0 }, geluidTestNr = 0;
 function startAudio(nieuw) {
   if (window.AudioFix) {
@@ -604,6 +614,7 @@ addEventListener('keydown', e => {
   if (!running) return;
   if (keymap[e.code]) { joyKeys |= bit(keymap[e.code]); e.preventDefault(); }
   if (e.code === 'Space') { setFast(true); e.preventDefault(); }
+  if (e.code === 'KeyR' && E?.kind === 'gba' && $('menu').hidden) { doRewind(2); e.preventDefault(); }
   if (e.code === 'Escape') toggleMenu();
 });
 addEventListener('keyup', e => {
@@ -668,7 +679,7 @@ function readPads() {
 // Controller-bediening op het startscherm (#home) en in het pauzemenu (#menu)
 let padMenuIdx = 0, padMenuAt = 0, padMenuPrevA = false, padMenuPrevB = false;
 function padMenuItems() {
-  if (!$('home').hidden) return [...document.querySelectorAll('#home #play:not([hidden]), #home #open-kluis:not([hidden]), #home #games .game-pick')];
+  if (!$('home').hidden) return [...document.querySelectorAll('#home #play:not([hidden]), #home #open-kluis:not([hidden]), #home #games .game-card')];
   if (!$('game').hidden && !$('menu').hidden) return [...document.querySelectorAll('#menu button.btn:not([hidden])')];
   return [];
 }
@@ -758,8 +769,15 @@ addEventListener('gamepaddisconnected', () => toast('Controller losgekoppeld'));
 
 // Aanraakknoppen met meerdere vingers tegelijk, schuiven tussen knoppen mag.
 const pointers = new Map();
+let holdB = false;
+function setHoldB(on) {
+  holdB = !!on;
+  const b = $('btn-hold-b');
+  if (b) b.classList.toggle('on', holdB);
+  touchUpdate();
+}
 function touchUpdate() {
-  joyTouch = 0;
+  joyTouch = holdB ? bit('B') : 0;
   document.querySelectorAll('.tb.pressed').forEach(el => el.classList.remove('pressed'));
   for (const el of pointers.values()) {
     if (!el) continue;
@@ -784,12 +802,86 @@ function ensureTouchAudio() {
 }
 const touchRoot = $('touch');
 touchRoot.addEventListener('touchstart', ensureTouchAudio, { passive: true });
-touchRoot.addEventListener('pointerdown', e => { ensureTouchAudio(); e.preventDefault(); pointers.set(e.pointerId, touchAt(e)); touchUpdate(); navigator.vibrate?.(8); });
+touchRoot.addEventListener('pointerdown', e => {
+  if (e.target.closest?.('#btn-hold-b')) return;
+  ensureTouchAudio(); e.preventDefault(); pointers.set(e.pointerId, touchAt(e)); touchUpdate(); navigator.vibrate?.(8);
+});
 touchRoot.addEventListener('pointermove', e => { if (pointers.has(e.pointerId)) { const el = touchAt(e); if (el !== pointers.get(e.pointerId)) { pointers.set(e.pointerId, el); touchUpdate(); } } });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) touchRoot.addEventListener(ev, e => { pointers.delete(e.pointerId); touchUpdate(); });
 
-/* ---------- spellus ---------- */
+/* ---------- spellus, SkyEmu Rewind (10s), Filters & 3 Save-Slots ---------- */
 function setFast(on) { fast = on; $('btn-fast').classList.toggle('on', on); }
+
+let rwBuf = [], lastRwSnap = 0;
+function doRewind(steps = 2) {
+  if (!E || E.kind !== 'gba') { toast('Terugspoelen is voor GBA-spellen'); return false; }
+  if (!rwBuf.length) { toast('Nog niets om terug te spoelen'); return false; }
+  let st = null;
+  for (let i = 0; i < steps && rwBuf.length; i++) st = rwBuf.pop();
+  if (!st) return false;
+  E.loadState(st);
+  drawFrame();
+  dirty = true;
+  toast('⏪ Teruggespoeld');
+  return true;
+}
+
+const FILTERS = [
+  ['crisp', 'Scherp'],
+  ['lcd', 'Retro LCD'],
+  ['warm', 'Warm (GBA)'],
+  ['smooth', 'Zacht HD'],
+];
+let filterIdx = 0;
+function applyFilter() {
+  const [id, label] = FILTERS[filterIdx % FILTERS.length];
+  const l1 = $('lcd'), l2 = $('lcd2'), gr = $('lcd-grid');
+  for (const el of [l1, l2]) {
+    if (!el) continue;
+    el.classList.toggle('flt-warm', id === 'warm');
+    el.classList.toggle('flt-smooth', id === 'smooth');
+  }
+  if (gr) gr.hidden = id !== 'lcd';
+  const btn = $('m-filter');
+  if (btn) btn.textContent = 'Filter: ' + label;
+}
+
+async function saveSlot(n) {
+  if (!E || !romInfo) return false;
+  const state = E.saveState();
+  const sav = E.getSav() ?? local?.sav ?? new Uint8Array(0);
+  const thumb = captureThumb();
+  await db.set(`slot:${romInfo.id}:${n}`, { savedAt: Date.now(), sav, state, thumb });
+  toast(`💾 Opgeslagen in Slot ${n}`);
+  await renderSlots();
+  return true;
+}
+async function loadSlot(n) {
+  if (!E || !romInfo) return false;
+  const s = await db.get(`slot:${romInfo.id}:${n}`);
+  if (!s) { toast(`Slot ${n} is nog leeg`); return false; }
+  await applyBundle({ sav: s.sav, state: s.state }, false);
+  drawFrame();
+  dirty = true;
+  toast(`▶ Slot ${n} geladen`);
+  if (!$('menu').hidden) toggleMenu();
+  return true;
+}
+async function renderSlots() {
+  const box = $('slot-strip');
+  if (!box || !romInfo) return;
+  box.innerHTML = '';
+  for (let i = 1; i <= 3; i++) {
+    const s = await db.get(`slot:${romInfo.id}:${i}`);
+    const el = document.createElement('div');
+    el.className = 'slot-box';
+    const th = s?.thumb ? `<img src="${s.thumb}" alt="Slot ${i}">` : `<span>Slot ${i}</span>`;
+    el.innerHTML = `<div class="slot-thumb">${th}</div><div class="slot-btns"><button type="button" class="sv">Bewaar</button><button type="button" class="ld"${s ? '' : ' disabled'}>Laad</button></div>`;
+    el.querySelector('.sv').addEventListener('click', () => saveSlot(i));
+    el.querySelector('.ld').addEventListener('click', () => loadSlot(i));
+    box.appendChild(el);
+  }
+}
 
 function loop(now) {
   if (!running) return;
@@ -811,6 +903,13 @@ function loop(now) {
     if (joyKeys | joyTouch | joyPad) lastInput = Date.now();
     if (Date.now() - lastInput < LOCAL_SAVE_MS * 1.5) dirty = true; // stilstaand apparaat bewaart niets en overschrijft dus nooit een ander
     drawFrame();
+    if (E.kind === 'gba' && now - lastRwSnap > 500) {
+      lastRwSnap = now;
+      try {
+        const snap = E.saveState();
+        if (snap?.length) { rwBuf.push(snap); if (rwBuf.length > 20) rwBuf.shift(); }
+      } catch {}
+    }
   }
   if (now - lastLocal > LOCAL_SAVE_MS) saveLocal();
   if (now - lastCloud > (E.kind === 'ds' ? CLOUD_SAVE_DS_MS : CLOUD_SAVE_MS)) { lastCloud = now; saveLocal().then(() => saveCloud()); }
@@ -847,6 +946,9 @@ async function startGame() {
     const lcd = $('lcd');
     const ds = E.kind === 'ds';
     $('lcd2-box').hidden = $('btn-layout').hidden = !ds;
+    $('btn-rewind').hidden = $('m-rewind').hidden = ds;
+    rwBuf = []; lastRwSnap = 0; setHoldB(false);
+    applyFilter();
     lcd.width = E.W; lcd.height = ds ? 192 : E.H;
     ctx2d = lcd.getContext('2d');
     imageData = ctx2d.createImageData(E.W, lcd.height);
@@ -1046,6 +1148,7 @@ function toggleMenu() {
   if (!m.hidden) {
     window.AudioFix?.pause(true, false);
     $('m-status').textContent = cloud.on ? $('cloud').textContent : 'Alleen op dit apparaat opgeslagen';
+    renderSlots();
     saveLocal().then(() => saveCloud());
   } else {
     startAudio(false);
@@ -1094,20 +1197,91 @@ function clock(ts) {
 }
 function setCloud(state, text) { const c = $('cloud'); c.className = 'cloud ' + state; c.textContent = text; }
 
-function renderHome() {
+/* ---------- visuele bibliotheek: thema's + SVG emblemen per Pokémon-spel ---------- */
+const GAME_THEMES = {
+  BPRE: { c1: '#5d1820', c2: '#ff8a7a', btn: '#d63e36', bt: '#ffffff', glow: 'rgba(232,87,74,.24)', sub: 'Kanto · GBA klassieker', icon: 'flame' },
+  BPGE: { c1: '#144c2e', c2: '#6ee7a8', btn: '#1f8a4c', bt: '#ffffff', glow: 'rgba(74,222,128,.22)', sub: 'Kanto · GBA klassieker', icon: 'leaf' },
+  BPEE: { c1: '#0f4730', c2: '#4ade80', btn: '#1c8549', bt: '#ffffff', glow: 'rgba(52,211,153,.24)', sub: 'Hoenn · GBA avontuur', icon: 'gem' },
+  IPKE: { c1: '#5e4110', c2: '#ffd45c', btn: '#f5c23b', bt: '#0b0d12', glow: 'rgba(255,212,92,.22)', sub: 'Johto & Kanto · Nintendo DS', icon: 'wing' },
+  IPGE: { c1: '#334155', c2: '#cbd5e1', btn: '#e2e8f0', bt: '#0b0d12', glow: 'rgba(148,163,184,.22)', sub: 'Johto & Kanto · Nintendo DS', icon: 'wing' },
+  CPUE: { c1: '#1d344c', c2: '#7dd3fc', btn: '#38bdf8', bt: '#08101c', glow: 'rgba(125,211,252,.22)', sub: 'Sinnoh · Nintendo DS', icon: 'prism' },
+  IREO: { c1: '#172546', c2: '#60a5fa', btn: '#2563eb', bt: '#ffffff', glow: 'rgba(96,165,250,.24)', sub: 'Unova · Nintendo DS', icon: 'bolt' },
+  IRAO: { c1: '#353945', c2: '#e2e8f0', btn: '#e2e8f0', bt: '#0b0d12', glow: 'rgba(226,232,240,.18)', sub: 'Unova · Nintendo DS', icon: 'star' },
+  IRAJ: { c1: '#353945', c2: '#e2e8f0', btn: '#e2e8f0', bt: '#0b0d12', glow: 'rgba(226,232,240,.18)', sub: 'Unova (Japans) · Nintendo DS', icon: 'star' },
+  ADAE: { c1: '#1c3557', c2: '#93c5fd', btn: '#3b82f6', bt: '#ffffff', glow: 'rgba(147,197,253,.22)', sub: 'Sinnoh · Nintendo DS', icon: 'gem' },
+  APAE: { c1: '#4a2146', c2: '#f0abfc', btn: '#c026d3', bt: '#ffffff', glow: 'rgba(240,171,252,.22)', sub: 'Sinnoh · Nintendo DS', icon: 'prism' },
+};
+const EMBLEMS = {
+  flame: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2c1.5 3.2 5 5.4 5 10a5 5 0 1 1-10 0c0-2.5 1.3-4.6 2.6-6.2.1 1.7 1 2.7 1.9 3.1C11 6.7 11.4 4.1 12 2Z"/></svg>',
+  gem: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2 4 9l8 13 8-13-8-7Z"/></svg>',
+  wing: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 17c4-1 7-4 9-9 2 2 5 3 9 3-2 4-5 7-10 8-3 .6-6 .2-8-2Z"/></svg>',
+  prism: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2 3 12l9 10 9-10L12 2Zm0 4.5L16.8 12 12 17.5 7.2 12 12 6.5Z"/></svg>',
+  bolt: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>',
+  star: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 2 2.9 6.6L22 9.3l-5.4 4.7 1.6 7-6.2-3.7L5.8 21l1.6-7L2 9.3l7.1-.7L12 2Z"/></svg>',
+  leaf: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 4C11 4 5 9 5 18c0 .6.4 1 1 1 9 0 14-6 14-14a1 1 0 0 0-1-1Z"/></svg>',
+};
+const themeFor = id => GAME_THEMES[id] || { c1: '#262b38', c2: '#ffd45c', glow: 'rgba(255,212,92,.18)', sub: 'Pokémon', icon: 'star' };
+
+async function renderHome() {
+  const id = romInfo?.id || 'BPRE';
+  const th = themeFor(id);
+  const home = $('home');
+  if (home) {
+    home.style.setProperty('--hero-bg1', th.c1);
+    home.style.setProperty('--hero-accent', th.c2);
+    home.style.setProperty('--hero-btn', th.btn || '#d63e36');
+    home.style.setProperty('--hero-btn-txt', th.bt || '#ffffff');
+    home.style.setProperty('--hero-glow', th.glow);
+  }
   $('game-title').textContent = romInfo?.name ?? 'Spel';
-  $('game-info').textContent = local ? `Laatst opgeslagen ${clock(local.savedAt)} op ${local.device}` : 'Nog niet gespeeld op dit apparaat';
-  $('play').textContent = local ? 'Verder spelen' : 'Spelen';
+  $('game-info').textContent = local ? `Laatst opgeslagen ${clock(local.savedAt)} op ${local.device}` : 'Klaar om te starten op dit apparaat';
+  $('play').textContent = local ? '▶ Verder spelen' : '▶ Spelen';
+  const badge = $('hero-badge');
+  if (badge) badge.textContent = romInfo?.kind === 'ds' ? 'NINTENDO DS' : 'GAME BOY ADVANCE';
+  const tags = $('hero-tags');
+  if (tags) {
+    tags.innerHTML = romInfo?.kind === 'ds'
+      ? '<span class="htag">✨ 2× HD 3D</span><span class="htag">💾 3 Save-slots</span><span class="htag">🎮 8BitDo klaar</span>'
+      : '<span class="htag">⏪ 10s Terugspoelen</span><span class="htag">💾 3 Save-slots</span><span class="htag">✨ Moderne look</span>';
+  }
+  const img = $('hero-thumb'), ph = $('hero-placeholder');
+  const thumb = romInfo ? await db.get('thumb:' + romInfo.id) : null;
+  if (img && ph) {
+    if (thumb) {
+      img.src = thumb; img.hidden = false; ph.hidden = true;
+    } else {
+      img.hidden = true; ph.hidden = false;
+      ph.innerHTML = `${EMBLEMS[th.icon] || EMBLEMS.star}<span>${romInfo?.name || 'Pokémon'}</span>`;
+    }
+  }
 }
 
-let vaultRoms = [];
+let vaultRoms = [], savedIds = new Set();
 function renderGames() {
   const box = $('games'); box.innerHTML = '';
   const others = vaultRoms.filter(f => f.id !== romInfo?.id);
+  const sec = $('lib-sec');
+  if (sec) sec.hidden = !others.length;
   box.hidden = !others.length;
+  const cnt = $('lib-count');
+  if (cnt) cnt.textContent = others.length ? `${others.length} spellen in je kluis` : '';
   for (const f of others) {
+    const th = themeFor(f.id);
+    const hasSave = savedIds.has(f.id);
     const b = document.createElement('button');
-    b.className = 'btn game-pick'; b.textContent = f.title + (f.kind === 'ds' ? ' (DS)' : '');
+    b.type = 'button';
+    b.className = 'game-card';
+    b.style.setProperty('--c1', th.c1);
+    b.style.setProperty('--c2', th.c2);
+    b.innerHTML = `
+      <div class="gc-top">
+        <span class="gc-plat">${f.kind === 'ds' ? 'Nintendo DS' : 'GBA'}</span>
+        <span class="gc-emblem" aria-hidden="true">${EMBLEMS[th.icon] || EMBLEMS.star}</span>
+      </div>
+      <div>
+        <div class="gc-name">${f.title}</div>
+        <div class="gc-sub">${hasSave ? '<span class="gc-save-dot"></span>Save klaar' : th.sub}</div>
+      </div>`;
     b.addEventListener('click', () => switchGame(f));
     box.appendChild(b);
   }
@@ -1130,7 +1304,11 @@ async function showHome() {
   show('home');
   renderHome();
   renderGames();
-  if (cloud.on) cloud.listRoms().then(l => { vaultRoms = l; renderGames(); }).catch(() => {});
+  if (cloud.on) {
+    Promise.all([cloud.listRoms(), cloud.savedGames()])
+      .then(([l, s]) => { vaultRoms = l; savedIds = s; renderGames(); })
+      .catch(() => {});
+  }
   if (!cloud.on) setCloud('', 'Alleen op dit apparaat');
   else { setCloud('', 'Bezig met controleren…'); await syncDown(); renderHome(); }
 }
@@ -1229,8 +1407,12 @@ function wire() {
   $('settings-save').addEventListener('click', async () => { if (await setToken($('token-input2').value)) { toast(cloud.on ? 'Gekoppeld' : 'Ontkoppeld'); showHome(); } else toast('Sleutel werkt niet'); });
   $('btn-menu').addEventListener('click', toggleMenu);
   $('btn-fast').addEventListener('click', () => setFast(!fast));
+  $('btn-rewind').addEventListener('click', () => doRewind(2));
+  $('btn-hold-b')?.addEventListener('click', e => { e.stopPropagation(); setHoldB(!holdB); navigator.vibrate?.(10); });
   $('m-resume').addEventListener('click', toggleMenu);
   $('m-save').addEventListener('click', async () => { dirty = true; await saveLocal(); await saveCloud(true); toast(cloud.on ? 'Opgeslagen (ook online)' : 'Opgeslagen'); toggleMenu(); });
+  $('m-rewind').addEventListener('click', () => { if (doRewind(4)) toggleMenu(); });
+  $('m-filter').addEventListener('click', async () => { filterIdx = (filterIdx + 1) % FILTERS.length; applyFilter(); await db.set('filter', filterIdx); });
   $('m-speed').addEventListener('click', async () => { speedIdx = (speedIdx + 1) % SPEEDS.length; $('m-speed').textContent = `Snelheid: ${SPEEDS[speedIdx]}×`; await db.set('speed', speedIdx); });
   $('m-geluid').addEventListener('click', testGeluid);
   $('m-look').addEventListener('click', async () => { lookAan = !lookAan; lookZet(); if (E?.kind === 'ds') E.run(); drawFrame(); await db.set('look', lookAan); });
@@ -1259,6 +1441,8 @@ async function init() {
   wire();
   speedIdx = (await db.get('speed')) ?? 1;
   $('m-speed').textContent = `Snelheid: ${SPEEDS[speedIdx]}×`;
+  filterIdx = (await db.get('filter')) ?? 0;
+  applyFilter();
   lookAan = (await db.get('look')) ?? true;
   lookLicht = (await db.get('licht')) ?? 'klok';
   skinAan = (await db.get('skin')) ?? true;
@@ -1293,4 +1477,4 @@ if ('serviceWorker' in navigator && !isLocal) navigator.serviceWorker.register('
 init();
 
 // Testhaak (alleen op deze computer)
-if (isLocal) window.GS = { get mooi() { return mooi; }, drawFrame, applyBundle, unpackBundle, savHasData, streamUnpackDs, dsTrimSize, get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; }, AudioFix: window.AudioFix, startAudio, testGeluid, get audioCtx() { return window.AudioFix ? window.AudioFix.getContext() : audioCtx; } };
+if (isLocal) window.GS = { get mooi() { return mooi; }, drawFrame, applyBundle, unpackBundle, savHasData, streamUnpackDs, dsTrimSize, get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, doRewind, saveSlot, loadSlot, applyFilter, setHoldB, get holdB() { return holdB; }, get rwBuf() { return rwBuf; }, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; }, AudioFix: window.AudioFix, startAudio, testGeluid, get audioCtx() { return window.AudioFix ? window.AudioFix.getContext() : audioCtx; } };

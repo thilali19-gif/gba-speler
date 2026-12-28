@@ -54,19 +54,58 @@
   </div>
 </section>
 
-<!-- Startscherm -->
-<section id="home" class="screen" hidden>
-  <div class="card">
-    <div class="game-title" id="game-title">—</div>
-    <div class="muted" id="game-info">—</div>
-    <button id="play" class="btn primary big">Verder spelen</button>
-    <div id="games" class="games" hidden></div>
-    <button id="open-kluis" class="btn">🏠 Pokémon verhuizen</button>
-    <div class="row">
-      <span id="cloud" class="cloud"></span>
-      <button id="open-pair" class="link">Koppel iPhone</button>
-      <button id="open-settings" class="link">Instellingen</button>
+<!-- Startscherm (Mac + iPhone bibliotheek: Delta / SkyEmu / Pegasus stijl) -->
+<section id="home" class="screen home-screen" hidden>
+  <div class="home-ambient" id="home-ambient" aria-hidden="true"></div>
+  <div class="home-shell">
+    <header class="home-head">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 36" width="22" height="28"><rect x="1" y="1" width="26" height="34" rx="5" fill="#0d1017" stroke="rgba(255,255,255,.22)" stroke-width="1.5"/><rect x="5" y="5" width="18" height="12" rx="2" fill="#8eb76f"/><rect x="7.5" y="21" width="3" height="8" rx="1" fill="#d8dce3"/><rect x="5" y="23.5" width="8" height="3" rx="1" fill="#d8dce3"/><circle cx="19" cy="26.5" r="2" fill="#e8574a"/><circle cx="22.5" cy="23.5" r="2" fill="#e8574a"/></svg>
+        </span>
+        <div>
+          <div class="brand-title">Pokémon Games</div>
+          <div class="brand-sub"><span id="cloud" class="cloud"></span></div>
+        </div>
+      </div>
+      <div class="head-actions">
+        <button id="open-kluis" class="chip-btn" type="button" aria-label="Pokémon verhuizen" title="Pokémon verhuizen">🏠<span class="chip-lbl"> Verhuizen</span></button>
+        <button id="open-pair" class="chip-btn" type="button" aria-label="Koppel iPhone" title="Koppel iPhone">📱<span class="chip-lbl"> Koppel iPhone</span></button>
+        <button id="open-settings" class="chip-btn" type="button" aria-label="Instellingen" title="Instellingen">⚙<span class="chip-lbl"> Instellingen</span></button>
+      </div>
+    </header>
+
+    <div class="hero-card" id="hero-card">
+      <div class="hero-art">
+        <div class="hero-screen" id="hero-screen">
+          <img id="hero-thumb" alt="" hidden>
+          <div id="hero-placeholder" class="hero-placeholder"></div>
+          <span class="plat-pill" id="hero-badge">GBA</span>
+        </div>
+      </div>
+      <div class="hero-body">
+        <div class="hero-kicker">Laatst gespeeld</div>
+        <div class="game-title" id="game-title">—</div>
+        <div class="muted hero-info" id="game-info">—</div>
+        <div class="hero-tags" id="hero-tags">
+          <span class="htag">⏪ Terugspoelen</span>
+          <span class="htag">💾 3 Save-slots</span>
+          <span class="htag">✨ Beeldfilters</span>
+        </div>
+        <div class="hero-cta">
+          <button id="play" class="btn primary big hero-play">▶ Verder spelen</button>
+        </div>
+      </div>
     </div>
+
+    <div class="lib-sec" id="lib-sec">
+      <div class="lib-head">
+        <span class="lib-title">Jouw bibliotheek</span>
+        <span class="lib-count muted small" id="lib-count"></span>
+      </div>
+      <div id="games" class="games" hidden></div>
+    </div>
+
     <div id="pad-badge" class="pad-badge" hidden></div>
   </div>
 </section>
@@ -106,7 +145,7 @@
 <!-- Spelen -->
 <section id="game" class="screen" hidden>
   <div id="play-area">
-    <div id="screen-wrap"><canvas id="lcd" width="240" height="160"></canvas><div id="lcd2-box" hidden><canvas id="lcd2" width="256" height="192"></canvas><div id="pen" hidden></div></div></div>
+    <div id="screen-wrap"><div class="lcd-box"><canvas id="lcd" width="240" height="160"></canvas><div id="lcd-grid" hidden></div></div><div id="lcd2-box" hidden><canvas id="lcd2" width="256" height="192"></canvas><div id="pen" hidden></div></div></div>
     <aside id="hud" hidden>
       <div id="hud-team-sec" hidden>
         <div class="hud-h">Jouw team</div>
@@ -118,13 +157,14 @@
     </aside>
   </div>
   <div id="topbar">
+    <button id="btn-rewind" class="pill" aria-label="Terugspoelen" title="Terugspoelen (R)" hidden>⏪</button>
     <button id="btn-layout" class="pill" aria-label="Schermen wisselen" title="Schermen (Tab)" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="12" height="14" rx="2"/><rect x="17" y="9" width="5" height="7" rx="1.5"/></svg></button>
     <button id="btn-fast" class="pill" aria-label="Snel">⏩</button>
     <button id="btn-menu" class="pill" aria-label="Menu">⏸</button>
   </div>
   <div id="touch" aria-hidden="true">
     <div id="skin-brand"></div>
-    <div class="shoulders"><div class="tb" data-k="L">L</div><div class="tb" data-k="R">R</div></div>
+    <div class="shoulders"><div class="tb" data-k="L">L</div><button id="btn-hold-b" class="hold-b" type="button" aria-label="Rennen vasthouden">🔒 B</button><div class="tb" data-k="R">R</div></div>
     <div class="pads">
       <div class="dpad">
         <div class="tb up" data-k="UP"></div><div class="tb left" data-k="LEFT"></div>
@@ -137,17 +177,25 @@
     <div class="ss"><div class="tb sm" data-k="SELECT">SELECT</div><div class="tb sm" data-k="START">START</div></div>
   </div>
   <div id="menu" hidden>
-    <div class="card">
+    <div class="card menu-card">
       <button id="m-resume" class="btn primary">Doorspelen</button>
-      <button id="m-save" class="btn">Nu opslaan</button>
-      <button id="m-speed" class="btn">Snelheid: 4×</button>
-      <button id="m-geluid" class="btn">Geluid testen</button>
-      <button id="m-look" class="btn" hidden>Beeld: modern</button>
-      <button id="m-licht" class="btn" hidden>Licht: vanzelf</button>
-      <button id="m-skin" class="btn">Behuizing: luxe</button>
-      <button id="m-hud" class="btn">Hulp naast scherm: aan</button>
-      <button id="m-cheats" class="btn">🎁 Cheats</button>
-      <button id="m-home" class="btn">Stoppen</button>
+      <div class="slot-sec">
+        <div class="slot-label">Snelle save-slots (met plaatje)</div>
+        <div id="slot-strip" class="slot-strip"></div>
+      </div>
+      <div class="menu-grid">
+        <button id="m-save" class="btn">☁️ Opslaan</button>
+        <button id="m-rewind" class="btn" hidden>⏪ Terug (2s)</button>
+        <button id="m-speed" class="btn">Snelheid: 4×</button>
+        <button id="m-filter" class="btn">Filter: Scherp</button>
+        <button id="m-look" class="btn" hidden>Beeld: modern</button>
+        <button id="m-licht" class="btn" hidden>Licht: vanzelf</button>
+        <button id="m-geluid" class="btn">Geluid testen</button>
+        <button id="m-skin" class="btn">Behuizing: luxe</button>
+        <button id="m-hud" class="btn">Hulp: aan</button>
+        <button id="m-cheats" class="btn">🎁 Cheats</button>
+      </div>
+      <button id="m-home" class="btn danger-soft">Stoppen &amp; terug naar spellen</button>
       <p class="muted small" id="m-status"></p>
     </div>
   </div>
