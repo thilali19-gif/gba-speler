@@ -1,6 +1,6 @@
 // Offline werken: app-bestanden bewaren. Saves gaan nooit via deze cache.
-const VERSION = 'gba-speler-v21';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'audio-fix.js', 'controller.js', 'look.js', 'extra.js', 'kluis.js', 'qr.js', 'gba-core.js', 'gba-core.wasm', 'noods-core.js', 'noods-core.wasm', 'covers/HTRK.jpg', 'covers/HTFR.jpg', 'covers/HTHG.jpg', 'covers/HTB2.jpg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'gba-speler-v22';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'audio-fix.js', 'controller.js', 'look.js', 'extra.js', 'kluis.js', './gids.js', 'qr.js', 'gba-core.js', 'gba-core.wasm', 'noods-core.js', 'noods-core.wasm', 'covers/HTRK.jpg', 'covers/HTFR.jpg', 'covers/HTHG.jpg', 'covers/HTB2.jpg', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {

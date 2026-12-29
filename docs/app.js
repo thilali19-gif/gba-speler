@@ -571,7 +571,7 @@ async function syncDown(signal) {
 }
 
 /* ---------- geluid ---------- */
-const APP_VERSIE = 21;
+const APP_VERSIE = 22;
 let audioBufs = 0, audioMark = { t: 0, at: 0 }, geluidTestNr = 0;
 function startAudio(nieuw) {
   if (window.AudioFix) {
@@ -641,6 +641,13 @@ function pushAudio(frames) {
 const keymap = { ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', KeyX: 'A', KeyZ: 'B', KeyD: 'X', KeyC: 'Y', Enter: 'START', Backspace: 'SELECT', ShiftRight: 'SELECT', KeyA: 'L', KeyS: 'R' };
 addEventListener('keydown', e => {
   if (!running) return;
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || !!e.target?.isContentEditable;
+  if (!typing && e.code === 'KeyT' && !e.metaKey && !e.ctrlKey && !e.altKey && $('menu').hidden && $('cheats').hidden && gidsBeschikbaar()) {
+    gidsToggle();
+    e.preventDefault();
+    return;
+  }
+  if (typing) return;
   if (keymap[e.code]) { joyKeys |= bit(keymap[e.code]); e.preventDefault(); }
   if (e.code === 'Space') { setFast(true); e.preventDefault(); }
   if (e.code === 'KeyR' && E?.kind === 'gba' && $('menu').hidden) { doRewind(2); e.preventDefault(); }
@@ -905,6 +912,7 @@ function loop(now) {
   if (now - lastLocal > LOCAL_SAVE_MS) saveLocal();
   if (now - lastCloud > (E.kind === 'ds' ? CLOUD_SAVE_DS_MS : CLOUD_SAVE_MS)) { lastCloud = now; saveLocal().then(() => saveCloud()); }
   if (hudAan && hudCtrl && now - lastHud > 1200) { lastHud = now; hudCtrl.updateTeam(E, romInfo); }
+  if (now - lastGids >= 500) { lastGids = now; gidsVervers(false); }
 }
 
 async function startGame() {
@@ -948,6 +956,11 @@ async function startGame() {
     layoutDs();
     applySkin();
     applyHud();
+    gidsOpenState = false;
+    lastGidsSig = '';
+    lastGids = 0;
+    gidsVervers(true);
+    layoutDs();
     lookZet();
     await loadAndApplyCheats();
     E.run(); // eerste beeld meteen tonen, ook als het spel gepauzeerd start
@@ -997,6 +1010,199 @@ function applyHud() {
   const btn = $('m-hud'); if (btn) btn.textContent = 'Hulp naast scherm: ' + (hudAan ? 'aan' : 'uit');
   layoutDs();
 }
+
+/* ---------- Variant 3: Slimme Mix (Missie-Gids & Auto-Tracker) ---------- */
+let gidsOpenState = false, gidsBalkAan = true, lastGids = 0, lastGidsSig = '', lastGidsData = null;
+try { gidsBalkAan = localStorage.getItem('gba-gids-balk-aan') !== '0'; } catch {}
+
+const gidsEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const gidsCode = () => gameCode(romInfo?.id);
+function gidsBeschikbaar() {
+  const code = gidsCode();
+  if (!code || !window.Gids || typeof window.Gids.heeftGids !== 'function') return false;
+  try { return !!window.Gids.heeftGids(code); } catch { return false; }
+}
+function gidsReset() {
+  gidsOpenState = false; lastGidsSig = ''; lastGidsData = null; lastGids = 0;
+  const g = $('game'), balk = $('gids-balk'), pan = $('gids-paneel'), btn = $('btn-gids');
+  if (g) { g.classList.remove('gids-balk-aan', 'gids-open'); }
+  if (balk) { balk.hidden = true; balk.classList.remove('verborgen-gevecht'); balk.removeAttribute?.('aria-hidden'); }
+  if (pan) pan.hidden = true;
+  if (btn) { btn.hidden = true; btn.classList.remove('on'); }
+}
+function gidsZetHandmatig(code, missieId, gedaan) {
+  if (!window.Gids || typeof window.Gids.zetHandmatig !== 'function') return;
+  try { window.Gids.zetHandmatig(code, missieId, !!gedaan); } catch {}
+  gidsVervers(true);
+}
+function gidsVervers(force = false) {
+  if (!gidsBeschikbaar() || typeof window.Gids?.leesVoortgang !== 'function') {
+    if (lastGidsSig !== 'uit') { gidsReset(); lastGidsSig = 'uit'; }
+    return null;
+  }
+  const code = gidsCode();
+  let v = null;
+  try {
+    v = window.Gids.leesVoortgang({
+      code,
+      isDS: E?.kind === 'ds' || romInfo?.kind === 'ds',
+      emu: E,
+      teamData: null,
+    });
+  } catch { return null; }
+  if (!v) return null;
+
+  const isDesk = matchMedia('(min-width: 900px)').matches;
+  const sig = JSON.stringify([
+    code, v.percentage, v.badges, v.maxBadges, !!v.inGevecht,
+    v.kaart?.naam || '', v.actief?.id || '', v.actief?.kortHint || '', v.actief?.uitleg || '',
+    v.actief?.pijl?.teken || '', v.actief?.pijl?.stappen ?? '', v.actief?.pijl?.label || '',
+    (v.daarna || []).map(x => `${x.id}:${x.status}`).join(','),
+    (v.klaar || []).map(x => `${x.id}:${x.label}`).join(','),
+    gidsOpenState ? 1 : 0, gidsBalkAan ? 1 : 0, isDesk ? 1 : 0,
+  ]);
+  lastGidsData = v;
+  if (!force && sig === lastGidsSig) return v;
+  lastGidsSig = sig;
+
+  const g = $('game'), balk = $('gids-balk'), pan = $('gids-paneel'), btn = $('btn-gids');
+  if (g) {
+    g.classList.toggle('gids-balk-aan', gidsBalkAan);
+    g.classList.toggle('gids-open', gidsOpenState);
+  }
+  if (btn) {
+    btn.hidden = false;
+    btn.classList.toggle('on', gidsOpenState);
+    btn.setAttribute('aria-pressed', String(gidsOpenState));
+  }
+  if (balk) {
+    balk.hidden = !gidsBalkAan;
+    const inBat = !!v.inGevecht;
+    balk.classList.toggle('verborgen-gevecht', inBat);
+    if (inBat) balk.setAttribute('aria-hidden', 'true');
+    else balk.removeAttribute?.('aria-hidden');
+
+    const pijlEl = $('gids-pijl'), hintEl = $('gids-hint'), stapEl = $('gids-stappen'), ctaEl = $('gids-balk-cta');
+    if (pijlEl) pijlEl.textContent = v.actief?.pijl?.teken || (v.actief ? '→' : '✓');
+    if (hintEl) hintEl.textContent = v.actief?.kortHint || v.actief?.titel || 'Alle doelen behaald!';
+    if (stapEl) {
+      const st = v.actief?.pijl?.stappen;
+      if (typeof st === 'number' && st > 0) { stapEl.textContent = `${st} st.`; stapEl.hidden = false; }
+      else { stapEl.hidden = true; }
+    }
+    if (ctaEl) ctaEl.textContent = isDesk ? 'Toets T' : 'Gids';
+  }
+  if (pan) {
+    pan.hidden = !gidsOpenState;
+    if (gidsOpenState || force) {
+      const pct = Math.max(0, Math.min(100, Math.round(Number(v.percentage) || 0)));
+      const metaEl = $('gids-spel-meta');
+      if (metaEl) metaEl.textContent = [v.spelNaam, v.trainerNaam].filter(Boolean).join(' · ');
+      const pctEl = $('gids-pct');
+      if (pctEl) pctEl.textContent = `${pct}% compleet`;
+      const locSub = v.kaart?.naam || v.actief?.locatie || '';
+      const badEl = $('gids-badges');
+      if (badEl) badEl.textContent = `${v.badges ?? 0}/${v.maxBadges ?? 8} Badges${locSub ? ' · ' + locSub : ''}`;
+      const fillEl = $('gids-bar-fill');
+      if (fillEl) fillEl.style.width = `${pct}%`;
+
+      const actiefBox = $('gids-actief');
+      if (actiefBox) {
+        if (v.actief) {
+          const a = v.actief;
+          const p = a.pijl;
+          const pijlInfo = p && (p.label || (typeof p.stappen === 'number' && p.stappen > 0))
+            ? `<div class="gids-actief-pijl"><span class="gids-pijl-badge">${gidsEsc(p.teken || '→')}</span><span>${gidsEsc(p.label || '')}${typeof p.stappen === 'number' && p.stappen > 0 ? (p.label ? ' · ' : '') + p.stappen + ' stappen' : ''}</span></div>`
+            : '';
+          const handBtn = a.automatisch === false
+            ? `<button type="button" class="gids-actief-check" data-gids-check="${gidsEsc(a.id)}">✓ Afvinken</button>`
+            : '';
+          actiefBox.innerHTML = `<div class="gids-actief-card">
+            <div class="gids-actief-head">
+              <span class="gids-now-tag"><span class="gids-now-dot"></span>Nu bezig</span>
+              <span class="gids-step-loc">${gidsEsc(a.locatie || v.kaart?.naam || '')}</span>
+            </div>
+            <p class="gids-actief-titel">${gidsEsc(a.titel || '')}</p>
+            <p class="gids-actief-body">${gidsEsc(a.uitleg || a.kortHint || '')}</p>
+            ${pijlInfo}${handBtn}
+          </div>`;
+          const chk = actiefBox.querySelector('[data-gids-check]');
+          if (chk) chk.addEventListener('click', () => gidsZetHandmatig(code, a.id, true));
+        } else {
+          actiefBox.innerHTML = '<div class="gids-klaar-alles">✓ Alle doelen in deze gids zijn behaald!</div>';
+        }
+      }
+
+      const daarnaSec = $('gids-daarna-sec'), daarnaBox = $('gids-daarna');
+      const daarnaList = (v.daarna || []).slice(0, 3);
+      if (daarnaSec && daarnaBox) {
+        daarnaSec.hidden = !daarnaList.length;
+        daarnaBox.innerHTML = '';
+        daarnaList.forEach((m, idx) => {
+          const hand = m.automatisch === false;
+          const el = document.createElement(hand ? 'button' : 'div');
+          if (hand) el.type = 'button';
+          el.className = 'gids-next-item' + (hand ? ' klikbaar' : '');
+          const sub = m.kortHint && m.kortHint !== m.titel ? ` — ${m.kortHint}` : '';
+          el.innerHTML = `<span class="gids-next-num">${idx + 1}</span><p class="gids-next-text"><strong>${gidsEsc(m.titel || '')}</strong>${gidsEsc(sub)}</p>${hand ? '<span class="gids-next-chk" aria-hidden="true">✓</span>' : ''}`;
+          if (hand) el.addEventListener('click', () => gidsZetHandmatig(code, m.id, true));
+          daarnaBox.appendChild(el);
+        });
+      }
+
+      const klaarSec = $('gids-klaar-sec'), klaarBox = $('gids-klaar');
+      const klaarList = v.klaar || [];
+      if (klaarSec && klaarBox) {
+        klaarSec.hidden = !klaarList.length;
+        klaarBox.innerHTML = '';
+        const manualById = new Map((v.missies || []).filter(m => m.automatisch === false).map(m => [m.id, m]));
+        for (const k of klaarList) {
+          const isMan = manualById.has(k.id);
+          const chip = document.createElement(isMan ? 'button' : 'span');
+          if (isMan) { chip.type = 'button'; chip.title = 'Tik om weer open te zetten'; }
+          chip.className = 'gids-done-chip' + (isMan ? ' klikbaar' : '');
+          chip.textContent = `✓ ${k.label}`;
+          if (isMan) chip.addEventListener('click', () => gidsZetHandmatig(code, k.id, false));
+          klaarBox.appendChild(chip);
+        }
+      }
+
+      const togBtn = $('gids-balk-toggle'), togSt = $('gids-balk-state');
+      if (togBtn) togBtn.setAttribute('aria-pressed', String(gidsBalkAan));
+      if (togSt) togSt.textContent = gidsBalkAan ? 'Aan' : 'Uit';
+    }
+  }
+  return v;
+}
+function gidsOpen() {
+  if (!gidsBeschikbaar()) return false;
+  gidsOpenState = true;
+  gidsVervers(true);
+  layoutDs();
+  return true;
+}
+function gidsSluit() {
+  gidsOpenState = false;
+  gidsVervers(true);
+  layoutDs();
+  return true;
+}
+function gidsToggle() {
+  return gidsOpenState ? gidsSluit() : gidsOpen();
+}
+function gidsToggleBalk() {
+  gidsBalkAan = !gidsBalkAan;
+  try { localStorage.setItem('gba-gids-balk-aan', gidsBalkAan ? '1' : '0'); } catch {}
+  gidsVervers(true);
+  layoutDs();
+}
+window.__gidsUI = {
+  ververs: () => gidsVervers(true),
+  open: gidsOpen,
+  sluit: gidsSluit,
+  toggle: gidsToggle,
+  staat: () => ({ beschikbaar: gidsBeschikbaar(), open: gidsOpenState, balkAan: gidsBalkAan, code: gidsCode(), voortgang: lastGidsData }),
+};
 
 /* ---------- cheats-menu (GBA en DS · voor ALLE spellen, voor én tijdens spelen) ---------- */
 let cheatState = { enabled: {}, custom: [] };
@@ -1163,7 +1369,7 @@ async function nextLayout() {
   toast('Schermen: ' + LAYOUTS[layoutIdx][1]);
   await db.set('layout', layoutIdx);
 }
-addEventListener('resize', layoutDs);
+addEventListener('resize', () => { layoutDs(); if (running) gidsVervers(false); });
 addEventListener('orientationchange', () => setTimeout(layoutDs, 250));
 addEventListener('keydown', e => { if (running && E?.kind === 'ds' && e.code === 'Tab') { e.preventDefault(); nextLayout(); } });
 
@@ -1185,6 +1391,7 @@ async function stopGame() {
   window.AudioFix?.stop();
   await saveLocal();
   running = false;
+  gidsReset();
   E = null; M = null; imageData = null; imageData2 = null; ctx2d = null; ctx2b = null;
   mooi?.stop(); mooi = null; dsMooi?.stop(); dsMooi = null;
   saveCloud();
@@ -1477,6 +1684,10 @@ function wire() {
   $('btn-menu').addEventListener('click', toggleMenu);
   $('btn-fast').addEventListener('click', () => setFast(!fast));
   $('btn-rewind').addEventListener('click', () => doRewind(2));
+  $('btn-gids')?.addEventListener('click', gidsToggle);
+  $('gids-balk')?.addEventListener('click', gidsToggle);
+  $('gids-sluit')?.addEventListener('click', gidsSluit);
+  $('gids-balk-toggle')?.addEventListener('click', gidsToggleBalk);
   $('btn-hold-b')?.addEventListener('click', e => { e.stopPropagation(); setHoldB(!holdB); navigator.vibrate?.(10); });
   $('m-resume').addEventListener('click', toggleMenu);
   $('m-save').addEventListener('click', async () => { dirty = true; await saveLocal(); await saveCloud(true); toast(cloud.on ? 'Opgeslagen (ook online)' : 'Opgeslagen'); toggleMenu(); });

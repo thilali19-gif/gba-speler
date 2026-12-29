@@ -217,7 +217,54 @@
 <!-- Spelen -->
 <section id="game" class="screen" hidden>
   <div id="play-area">
-    <div id="screen-wrap"><div class="lcd-box"><canvas id="lcd" width="240" height="160"></canvas><div id="lcd-grid" hidden></div></div><div id="lcd2-box" hidden><canvas id="lcd2" width="256" height="192"></canvas><div id="pen" hidden></div></div></div>
+    <div id="stage-col">
+      <button id="gids-balk" class="gids-balk" type="button" hidden aria-label="Open Slimme Auto-Tracker">
+        <span class="gids-balk-links">
+          <span id="gids-pijl" class="gids-pijl-badge" aria-hidden="true">→</span>
+          <span id="gids-hint" class="gids-balk-tekst">Laden…</span>
+          <span id="gids-stappen" class="gids-stappen" hidden></span>
+        </span>
+        <span id="gids-balk-cta" class="gids-balk-cta">Gids</span>
+      </button>
+      <div id="screen-wrap"><div class="lcd-box"><canvas id="lcd" width="240" height="160"></canvas><div id="lcd-grid" hidden></div></div><div id="lcd2-box" hidden><canvas id="lcd2" width="256" height="192"></canvas><div id="pen" hidden></div></div></div>
+    </div>
+    <aside id="gids-paneel" class="gids-paneel" aria-label="Slimme Auto-Tracker" hidden>
+      <div class="gids-sheet-handle" aria-hidden="true"></div>
+      <div class="gids-p-head">
+        <div class="gids-p-title-wrap">
+          <span class="gids-p-title">Slimme Auto-Tracker</span>
+          <span id="gids-spel-meta" class="gids-p-sub"></span>
+        </div>
+        <button id="gids-sluit" class="gids-sluit-btn" type="button" aria-label="Sluiten">
+          <span class="gids-sluit-lbl">Sluiten</span>
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+      <div class="gids-p-body">
+        <div class="gids-progress-wrap">
+          <div class="gids-progress-meta">
+            <span id="gids-pct" class="gids-progress-pct">0% compleet</span>
+            <span id="gids-badges" class="gids-progress-sub">0/8 Badges</span>
+          </div>
+          <div class="gids-progress-track"><div id="gids-bar-fill" class="gids-progress-fill"></div></div>
+        </div>
+        <div id="gids-actief" class="gids-actief-wrap"></div>
+        <div id="gids-daarna-sec" class="gids-sec" hidden>
+          <div class="gids-sec-lbl">Daarna</div>
+          <div id="gids-daarna" class="gids-next-list"></div>
+        </div>
+        <div id="gids-klaar-sec" class="gids-sec" hidden>
+          <div class="gids-sec-lbl">Klaar</div>
+          <div id="gids-klaar" class="gids-done-row"></div>
+        </div>
+      </div>
+      <div class="gids-p-foot">
+        <button id="gids-balk-toggle" class="gids-toggle-btn" type="button" aria-pressed="true">
+          <span>Hintbalk boven spel</span>
+          <span id="gids-balk-state" class="gids-toggle-pill">Aan</span>
+        </button>
+      </div>
+    </aside>
     <aside id="hud" hidden>
       <div id="hud-team-sec" hidden>
         <div class="hud-h">Jouw team</div>
@@ -229,6 +276,7 @@
     </aside>
   </div>
   <div id="topbar">
+    <button id="btn-gids" class="pill pill-gids" type="button" aria-label="Missie-Gids" title="Missie-Gids (T)" hidden><span class="pill-gids-dot" aria-hidden="true"></span><span class="pill-gids-lbl">Missie-Gids (T)</span><span class="pill-gids-ico" aria-hidden="true">★</span></button>
     <button id="btn-rewind" class="pill" aria-label="Terugspoelen" title="Terugspoelen (R)" hidden>⏪</button>
     <button id="btn-layout" class="pill" aria-label="Schermen wisselen" title="Schermen (Tab)" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="12" height="14" rx="2"/><rect x="17" y="9" width="5" height="7" rx="1.5"/></svg></button>
     <button id="btn-fast" class="pill" aria-label="Snel">⏩</button>
@@ -388,6 +436,7 @@
 <script src="audio-fix.js"></script>
 <script src="controller.js"></script>
 <script src="kluis.js"></script>
+<script src="gids.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

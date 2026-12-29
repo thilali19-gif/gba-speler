@@ -684,3 +684,243 @@ html.touch.skin:not(.pad) .pill {
   background: rgba(255,255,255,.14); color: #f4f6fb;
   font: 700 10.5px/1 inherit;
 }
+
+/* ========== v22 Variant 3: Slimme Mix (Missie-Gids & Auto-Tracker) ========== */
+#stage-col {
+  flex: 1 1 auto; display: flex; flex-direction: column; align-items: stretch; justify-content: center;
+  min-width: 0; min-height: 0;
+}
+
+/* Hintbalk boven het spelscherm */
+.gids-balk {
+  appearance: none; font: inherit; color: #ededed; text-align: left; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: #212124; border: 1px solid rgba(237, 237, 237, 0.17); border-radius: 10px;
+  padding: 5px 10px; min-height: 38px; max-width: 100%; flex: none;
+  transition: opacity .2s ease, visibility .2s ease, border-color .15s ease, background-color .15s ease;
+}
+.gids-balk:hover { border-color: rgba(245, 197, 66, 0.48); background: #28282c; }
+.gids-balk:focus-visible { outline: 2px solid #f5c542; outline-offset: 2px; }
+.gids-balk.verborgen-gevecht { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.gids-balk-links {
+  display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto;
+}
+.gids-pijl-badge {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: rgba(245, 197, 66, 0.14); border: 1px solid rgba(245, 197, 66, 0.48);
+  color: #f5c542; font-size: 13px; font-weight: 800; line-height: 1;
+}
+.gids-balk-tekst {
+  font-size: 12.5px; font-weight: 500; color: #ededed;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.gids-stappen {
+  flex: none; font-size: 11px; font-weight: 600; color: #a9a9b0;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+  padding: 2px 6px; border-radius: 999px; background: rgba(237, 237, 237, 0.07);
+}
+.gids-balk-cta {
+  flex: none; font-size: 11px; font-weight: 600; color: #f5c542;
+  background: rgba(245, 197, 66, 0.14); border: 1px solid rgba(245, 197, 66, 0.34);
+  padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+}
+
+/* Topbar Missie-Gids knop */
+.pill-gids {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border: 1px solid rgba(237, 237, 237, 0.17); background: rgba(33, 33, 36, 0.9);
+  color: #ededed; opacity: .92;
+}
+.pill-gids.on {
+  background: rgba(245, 197, 66, 0.16); border-color: rgba(245, 197, 66, 0.55); color: #fde69a;
+}
+.pill-gids-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: #7f7f87; flex: none;
+}
+.pill-gids.on .pill-gids-dot { background: #f5c542; }
+.pill-gids-ico { display: none; font-size: 15px; color: #f5c542; }
+
+/* Slimme Auto-Tracker paneel (gedeelde typografie & kaarten uit Variant 3) */
+.gids-paneel {
+  background: #19191b; color: #ededed;
+  display: flex; flex-direction: column; gap: 10px; min-height: 0;
+}
+.gids-sheet-handle {
+  width: 38px; height: 4px; border-radius: 999px;
+  background: rgba(237, 237, 237, 0.24); margin: 0 auto; flex: none;
+}
+.gids-p-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none;
+}
+.gids-p-title-wrap { display: flex; flex-direction: column; min-width: 0; }
+.gids-p-title { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; color: #ededed; }
+.gids-p-sub {
+  font-size: 11px; color: #a9a9b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.gids-sluit-btn {
+  appearance: none; font: 600 12px/1 inherit; color: #a9a9b0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: #212124; border: 1px solid rgba(237, 237, 237, 0.17); border-radius: 8px;
+  min-width: 32px; height: 32px; padding: 0 10px; flex: none;
+}
+.gids-sluit-btn:hover { background: #28282c; color: #ededed; }
+
+.gids-p-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 11px; padding-right: 2px;
+}
+.gids-progress-wrap { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.gids-progress-meta {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 11.5px; font-variant-numeric: tabular-nums;
+}
+.gids-progress-pct { color: #ededed; font-weight: 600; }
+.gids-progress-sub { color: #a9a9b0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gids-progress-track {
+  width: 100%; height: 6px; border-radius: 999px; background: rgba(237, 237, 237, 0.10); overflow: hidden;
+}
+.gids-progress-fill {
+  width: 0%; height: 100%; border-radius: 999px; background: #f5c542; transition: width .25s ease;
+}
+
+.gids-actief-card {
+  background: rgba(245, 197, 66, 0.08); border: 1px solid rgba(245, 197, 66, 0.48);
+  border-radius: 10px; padding: 10px 11px; display: flex; flex-direction: column; gap: 6px;
+}
+.gids-actief-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.gids-now-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 10.5px; font-weight: 700; color: #f5c542; letter-spacing: .03em; text-transform: uppercase;
+}
+.gids-now-dot { width: 6px; height: 6px; border-radius: 50%; background: #f5c542; flex: none; }
+.gids-step-loc {
+  font-size: 11px; color: #a9a9b0; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.gids-actief-titel { margin: 0; font-size: 13px; font-weight: 650; color: #ededed; line-height: 1.3; }
+.gids-actief-body { margin: 0; font-size: 12px; line-height: 1.4; color: #d6d6dc; }
+.gids-actief-pijl {
+  display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: #fde69a;
+  font-variant-numeric: tabular-nums; padding-top: 2px;
+}
+.gids-actief-check {
+  appearance: none; align-self: flex-start; margin-top: 2px;
+  background: rgba(76, 195, 138, 0.14); border: 1px solid rgba(76, 195, 138, 0.38);
+  color: #9ae4be; border-radius: 8px; padding: 6px 11px; font: 600 12px/1 inherit; cursor: pointer;
+}
+.gids-actief-check:hover { background: rgba(76, 195, 138, 0.24); }
+
+.gids-klaar-alles {
+  background: rgba(76, 195, 138, 0.11); border: 1px solid rgba(76, 195, 138, 0.38);
+  border-radius: 10px; padding: 11px 12px; font-size: 12.5px; color: #9ae4be; font-weight: 600;
+}
+
+.gids-sec { display: flex; flex-direction: column; gap: 6px; }
+.gids-sec-lbl {
+  font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #7f7f87;
+}
+.gids-next-list { display: flex; flex-direction: column; gap: 6px; }
+.gids-next-item {
+  display: flex; align-items: flex-start; gap: 8px; width: 100%; text-align: left;
+  background: #212124; border: 1px solid rgba(237, 237, 237, 0.09); border-radius: 8px;
+  padding: 8px 9px; color: #ededed; font: inherit;
+}
+.gids-next-item.klikbaar { cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+.gids-next-item.klikbaar:hover { background: #28282c; border-color: rgba(245, 197, 66, 0.42); }
+.gids-next-num {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 20px; height: 20px; border-radius: 5px; margin-top: 1px;
+  background: #28282c; border: 1px solid rgba(237, 237, 237, 0.17);
+  font-size: 11px; font-weight: 700; color: #a9a9b0;
+}
+.gids-next-text { margin: 0; font-size: 12px; line-height: 1.35; color: #a9a9b0; flex: 1 1 auto; min-width: 0; }
+.gids-next-text strong { color: #ededed; font-weight: 600; }
+.gids-next-chk {
+  flex: none; font-size: 11px; color: #7f7f87; border: 1px solid rgba(237, 237, 237, 0.18);
+  border-radius: 5px; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center;
+  margin-top: 1px;
+}
+
+.gids-done-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.gids-done-chip {
+  appearance: none; display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 8px; border-radius: 6px; font: 500 11px/1.2 inherit;
+  background: rgba(76, 195, 138, 0.13); border: 1px solid rgba(76, 195, 138, 0.34);
+  color: #9ae4be; white-space: nowrap;
+}
+.gids-done-chip.klikbaar { cursor: pointer; }
+.gids-done-chip.klikbaar:hover { background: rgba(76, 195, 138, 0.22); }
+
+.gids-p-foot {
+  flex: none; padding-top: 8px; border-top: 1px solid rgba(237, 237, 237, 0.09);
+}
+.gids-toggle-btn {
+  appearance: none; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: #212124; border: 1px solid rgba(237, 237, 237, 0.12); border-radius: 8px;
+  padding: 8px 10px; color: #a9a9b0; font: 500 12px/1 inherit; cursor: pointer;
+}
+.gids-toggle-btn:hover { background: #28282c; color: #ededed; }
+.gids-toggle-pill {
+  font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+  background: rgba(245, 197, 66, 0.16); color: #f5c542;
+}
+.gids-toggle-btn[aria-pressed="false"] .gids-toggle-pill {
+  background: rgba(237, 237, 237, 0.08); color: #7f7f87;
+}
+
+/* Desktop / Mac (min-width: 900px): zijbalk rechts naast spel, 100% vrije pixels */
+@media (min-width: 900px) {
+  .pill-gids { width: auto; padding: 0 14px; font-size: 13px; font-weight: 600; }
+  .gids-balk { width: min(520px, calc(100% - 24px)); margin: 10px auto 4px; }
+  #game:not(.gids-open) .gids-balk { max-width: min(520px, calc(100% - 330px)); }
+  html:not(.touch):not(.ds) #game.gids-balk-aan .lcd-box,
+  html:not(.touch):not(.ds) #game.gids-balk-aan #mooi canvas {
+    width: min(calc(100% - 24px), calc((100dvh - 84px) * 1.5));
+  }
+  html:not(.touch):not(.ds) #game.gids-balk-aan #lcd {
+    width: 100%; height: auto;
+  }
+  .gids-paneel {
+    width: 320px; flex: none;
+    border-left: 1px solid rgba(237, 237, 237, 0.12);
+    padding: 60px 14px 14px;
+  }
+  #game.gids-open #hud { display: none; }
+  .gids-sheet-handle, .gids-sluit-lbl { display: none; }
+}
+@media (min-width: 900px) and (max-width: 1220px) {
+  #game:not(.gids-open) .gids-balk { margin-left: 14px; margin-right: auto; }
+}
+
+/* iPhone / Portrait (max-width: 899px): compacte hintbalk + bottom-sheet met >= 44px tikvlakken */
+@media (max-width: 899px) {
+  .pill-gids-lbl, .pill-gids-dot { display: none; }
+  .pill-gids-ico { display: inline; }
+  #game.gids-balk-aan #btn-gids { display: none; }
+
+  .gids-balk {
+    width: calc(100% - 20px); margin: 6px 10px 4px;
+    padding: 4px 8px; min-height: 36px; max-height: 40px;
+  }
+  .gids-balk-tekst { font-size: 12px; }
+
+  .touch #game.gids-balk-aan #stage-col { padding-top: calc(env(safe-area-inset-top) + 52px); }
+  .touch.ds #game.gids-balk-aan #stage-col { padding-top: calc(env(safe-area-inset-top) + 4px); }
+  .touch #game.gids-balk-aan #screen-wrap { padding-top: 0; margin-top: 2px; }
+  html.touch.skin:not(.pad) #game.gids-balk-aan #screen-wrap { margin-top: 2px; }
+
+  .gids-paneel {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+    max-height: min(62dvh, 520px);
+    border-top: 1px solid rgba(237, 237, 237, 0.17);
+    border-radius: 20px 20px 0 0;
+    padding: 8px 14px calc(env(safe-area-inset-bottom) + 14px);
+    box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.65);
+  }
+  .gids-sluit-btn { min-height: 44px; min-width: 44px; padding: 0 14px; font-size: 13px; }
+  .gids-next-item.klikbaar, .gids-toggle-btn, .gids-actief-check { min-height: 44px; }
+}
