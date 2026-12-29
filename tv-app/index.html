@@ -33,102 +33,140 @@
   }
   /* 10-foot Cinema Spotlight Hero (Pegasus / Apple TV stijl) */
   .spotlight {
-    margin: 14px 0 18px; padding: 26px 30px; border-radius: 26px;
-    background: linear-gradient(135deg, rgba(255,255,255,0.09), rgba(16,20,32,0.92));
-    border: 1px solid rgba(255,255,255,0.16);
-    box-shadow: 0 24px 60px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.12);
-    display: flex; align-items: center; justify-content: space-between; gap: 28px;
+    position: relative; overflow: hidden;
+    margin: 16px 0 22px; padding: 34px 36px; min-height: 336px;
+    box-sizing: border-box; border-radius: 28px;
+    background: linear-gradient(135deg, #163b2a, #0e121e);
+    border: 1px solid rgba(255,255,255,0.2);
+    box-shadow: 0 26px 64px rgba(0,0,0,0.62), inset 0 1px 0 rgba(255,255,255,0.16);
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 28px;
   }
-  .spot-info { flex: 1; min-width: 0; }
+  #spotBg {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: center 22%;
+    display: block; z-index: 0;
+  }
+  .spot-scrim {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+    pointer-events: none; z-index: 1;
+    background:
+      linear-gradient(90deg, rgba(6, 8, 14, 0.94) 0%, rgba(6, 8, 14, 0.86) 44%, rgba(6, 8, 14, 0.42) 74%, rgba(6, 8, 14, 0.18) 100%),
+      linear-gradient(0deg, rgba(6, 8, 14, 0.86) 0%, rgba(6, 8, 14, 0.22) 48%, rgba(6, 8, 14, 0.30) 100%);
+  }
+  .spot-info { position: relative; z-index: 2; flex: 1; min-width: 0; max-width: 780px; }
   .spot-tag {
-    display: inline-block; padding: 5px 14px; border-radius: 999px;
-    background: rgba(255,212,92,0.18); border: 1px solid rgba(255,212,92,0.42);
+    display: inline-block; padding: 6px 15px; border-radius: 999px;
+    background: rgba(10, 14, 24, 0.78); border: 1px solid rgba(255, 212, 92, 0.55);
     color: #ffd45c; font-size: 15px; font-weight: 700; letter-spacing: 0.05em;
   }
   .spot-title {
-    margin: 12px 0 6px; font-size: 46px; font-weight: 600; letter-spacing: -0.025em;
-    line-height: 1.08; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin: 14px 0 8px; font-size: 50px; font-weight: 700; letter-spacing: -0.025em;
+    line-height: 1.06; color: #ffffff;
+    text-shadow: 0 3px 16px rgba(0, 0, 0, 0.65);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .spot-sub { font-size: 21px; color: rgba(255,255,255,0.74); margin-bottom: 16px; }
+  .spot-sub {
+    font-size: 22px; color: rgba(255, 255, 255, 0.88); margin-bottom: 20px;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+  }
   .spot-pills { display: flex; flex-wrap: wrap; gap: 10px; }
   .spot-pill {
-    padding: 7px 14px; border-radius: 999px;
-    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
-    font-size: 16px; font-weight: 600; color: rgba(255,255,255,0.88);
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(10, 14, 24, 0.78); border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 16px; font-weight: 600; color: #ffffff;
   }
   .spot-pill.cta { background: #ffffff; color: #090c14; border-color: #ffffff; font-weight: 700; }
   .spot-preview {
-    width: 312px; height: 208px; flex: none; border-radius: 18px; overflow: hidden;
-    position: relative; background: #0a0d16;
-    border: 2px solid rgba(255,255,255,0.2);
-    box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+    position: relative; z-index: 2;
+    width: 240px; height: 150px; flex: none; border-radius: 16px; overflow: hidden;
+    background: #0a0d16; display: none;
+    border: 2px solid rgba(255, 255, 255, 0.34);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
   }
-  #spotImg { width: 100%; height: 100%; object-fit: cover; display: none; image-rendering: pixelated; }
-  #spotArt {
-    width: 100%; height: 100%; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; text-align: center; padding: 18px; box-sizing: border-box;
-    background: linear-gradient(145deg, #4b1218, #0e121e);
+  .spot-preview.on { display: block; }
+  #spotImg { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated; }
+  .spot-preview-lbl {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 5px 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.04em;
+    background: rgba(6, 8, 14, 0.82); color: #ffd45c; text-align: center;
   }
-  .spot-art-badge { font-size: 15px; font-weight: 800; letter-spacing: 0.14em; color: #ffd45c; opacity: 0.9; text-transform: uppercase; }
-  .spot-art-name { font-size: 26px; font-weight: 700; margin-top: 8px; line-height: 1.15; }
   .grid-label {
-    font-size: 17px; font-weight: 600; color: rgba(255,255,255,0.62);
-    margin: 0 0 8px 10px; display: flex; justify-content: space-between;
+    font-size: 18px; font-weight: 600; color: rgba(255,255,255,0.74);
+    margin: 4px 10px 14px; display: flex; justify-content: space-between;
   }
   .cards {
-    display: flex; flex-wrap: wrap;
-    overflow-y: auto; flex: 1; max-height: 550px;
-    padding: 8px 10px 12px 10px;
+    display: flex; flex-wrap: nowrap;
+    overflow: visible;
+    padding: 10px 10px 14px 10px;
     box-sizing: border-box;
   }
-  .cards::-webkit-scrollbar { width: 8px; }
-  .cards::-webkit-scrollbar-track { background: transparent; }
-  .cards::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 999px; }
   .card {
-    width: calc((100% - 36px) / 3); height: 122px;
-    margin: 0 18px 14px 0;
-    border-radius: 20px; border: 3px solid rgba(255,255,255,0.11);
-    box-sizing: border-box; padding: 14px 20px;
-    display: flex; flex-direction: column; justify-content: space-between;
-    background: #141826; color: #fff; text-align: left;
-    cursor: pointer; outline: none; opacity: 0.78;
-    position: relative;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.10);
+    width: calc((100% - 48px) / 3); height: 264px;
+    margin: 0 24px 0 0; padding: 0;
+    border-radius: 22px; border: 3px solid rgba(255,255,255,0.16);
+    box-sizing: border-box;
+    background: #141826; color: #ffffff; text-align: left;
+    cursor: pointer; outline: none; opacity: 0.86;
+    position: relative; overflow: hidden;
+    box-shadow: 0 14px 34px rgba(0,0,0,0.45);
+    transition: transform 0.16s ease, border-color 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease;
   }
-  .card:nth-child(3n) { margin-right: 0; }
-  .card.fr  { background: linear-gradient(145deg, #5c161f, #141826); }
-  .card.em  { background: linear-gradient(145deg, #0e4a2e, #141826); }
-  .card.hg  { background: linear-gradient(145deg, #6b460e, #141826); }
-  .card.leg { background: linear-gradient(145deg, #134d40, #141826); }
-  .card.mod { background: linear-gradient(145deg, #104556, #141826); }
-  .card.elt { background: linear-gradient(145deg, #352766, #141826); }
-  .card.hns { background: linear-gradient(145deg, #5d3a14, #141826); }
-  .card.crd { background: linear-gradient(145deg, #1d3c66, #141826); }
-  .card.rgm { background: linear-gradient(145deg, #541f40, #141826); }
-  .card.rck { background: linear-gradient(145deg, #4a1c22, #141826); }
-  .card.rei { background: linear-gradient(145deg, #632817, #141826); }
-  .card.azo { background: linear-gradient(145deg, #243d5a, #141826); }
-  .card.chs { background: linear-gradient(145deg, #5b1d2b, #141826); }
+  .card:last-child { margin-right: 0; }
+  .card.trk { background: linear-gradient(145deg, #155c3a, #42310b 62%, #131826); border-color: rgba(255, 212, 92, 0.34); }
+  .card.tfr { background: linear-gradient(145deg, #6e1c24, #4d2f0c 62%, #131826); border-color: rgba(255, 180, 92, 0.34); }
+  .card.thg { background: linear-gradient(145deg, #734c0e, #24304d 64%, #131826); border-color: rgba(255, 212, 92, 0.34); }
   .card.focused {
-    opacity: 1; border-color: #ffffff; transform: scale(1.035); z-index: 2;
-    box-shadow: 0 16px 38px rgba(0,0,0,0.6), 0 0 0 2px rgba(255,255,255,0.25);
+    opacity: 1; border-color: #ffffff; transform: scale(1.04); z-index: 2;
+    box-shadow: 0 24px 52px rgba(0,0,0,0.74), 0 0 0 4px rgba(255,212,92,0.68);
+  }
+  .card-cover {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: center 20%; display: block; z-index: 0;
+    transition: transform 0.22s ease;
+  }
+  .card.focused .card-cover { transform: scale(1.04); }
+  .card-scrim {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+    pointer-events: none; z-index: 1;
+    background: linear-gradient(180deg, rgba(6, 8, 14, 0.62) 0%, rgba(6, 8, 14, 0.10) 34%, rgba(6, 8, 14, 0.56) 62%, rgba(6, 8, 14, 0.95) 100%);
+  }
+  .card-content {
+    position: relative; z-index: 2; height: 100%; box-sizing: border-box;
+    padding: 16px 20px 18px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .card-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
   .tag {
-    display: inline-block; padding: 4px 12px; border-radius: 999px;
-    background: rgba(0,0,0,0.34); border: 1px solid rgba(255,255,255,0.14);
-    font-size: 13px; font-weight: 700; align-self: flex-start;
+    display: inline-block; padding: 5px 12px; border-radius: 999px;
+    background: rgba(6, 8, 14, 0.76); border: 1px solid rgba(255, 212, 92, 0.45);
+    font-size: 14px; font-weight: 700; color: #ffd45c;
+  }
+  .card-meta {
+    display: inline-block; padding: 5px 12px; border-radius: 999px;
+    background: rgba(6, 8, 14, 0.80); border: 1px solid rgba(255, 255, 255, 0.28);
+    font-size: 14px; font-weight: 700; color: #ffffff;
+    letter-spacing: 0.05em;
   }
   .card-body { min-width: 0; }
   .cname {
-    font-size: 23px; font-weight: 650; line-height: 1.15; margin-top: 6px;
+    font-size: 25px; font-weight: 700; line-height: 1.16; margin-top: 8px;
+    letter-spacing: -0.015em; color: #ffffff;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .csub {
-    font-size: 15px; line-height: 1.25; color: rgba(255,255,255,0.72); margin-top: 3px;
+    font-size: 16px; line-height: 1.32; color: rgba(255, 255, 255, 0.86); margin-top: 5px;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  .tv-note {
+    margin: 14px 10px 0; font-size: 16px; color: rgba(255,255,255,0.52);
+  }
+  .tv-note b { color: rgba(255,255,255,0.78); font-weight: 600; }
   .hint {
-    margin-top: 10px; font-size: 18px; color: rgba(255,255,255,0.58);
+    margin: 10px 10px 0; font-size: 18px; color: rgba(255,255,255,0.62);
   }
   .hint b { color: #ffd45c; font-weight: 600; }
 
@@ -276,12 +314,14 @@
   <div id="picker">
     <div id="tvAmbient"></div>
     <div class="left">
-      <div class="eyebrow">Pokémon Games · Samsung Q80B</div>
+      <div class="eyebrow">Tarik Editions · Samsung Q80B</div>
       <div class="spotlight" id="spotlight">
+        <img id="spotBg" src="covers/HTRK.jpg" alt="">
+        <div class="spot-scrim"></div>
         <div class="spot-info">
-          <span class="spot-tag" id="spotTag">GBA · Jouw save</span>
-          <div class="spot-title" id="spotTitle">Pokémon FireRed</div>
-          <div class="spot-sub" id="spotSub">Verder spelen waar je gebleven was</div>
+          <span class="spot-tag" id="spotTag">Tarik Edition · GBA</span>
+          <div class="spot-title" id="spotTitle">Emerald: Tarik Edition</div>
+          <div class="spot-sub" id="spotSub">Hoenn · Eigen starters, moderne balans &amp; uitdagend</div>
           <div class="spot-pills">
             <span class="spot-pill cta">▶ OK / A om te spelen</span>
             <span class="spot-pill">⏪ 10s Terugspoelen</span>
@@ -289,108 +329,57 @@
             <span class="spot-pill">☁️ Cloud-sync</span>
           </div>
         </div>
-        <div class="spot-preview">
+        <div class="spot-preview" id="spotPreview">
           <img id="spotImg" alt="">
-          <div id="spotArt">
-            <div class="spot-art-badge" id="spotArtBadge">GAME BOY ADVANCE</div>
-            <div class="spot-art-name" id="spotArtName">Pokémon FireRed</div>
-          </div>
+          <div class="spot-preview-lbl">Laatst gespeeld</div>
         </div>
       </div>
-      <div class="grid-label"><span>Alle spellen (13)</span><span>Pijltjes om te kiezen</span></div>
+      <div class="grid-label"><span>Jouw collectie (3 spellen)</span><span>Pijltjes om te kiezen · OK / A om te starten</span></div>
       <div class="cards" id="cards">
-        <button class="card fr focused" data-game="BPRE">
-          <span class="tag">GBA · Jouw save</span>
-          <div class="card-body">
-            <div class="cname">Pokémon FireRed</div>
-            <div class="csub">Verder spelen waar je gebleven was</div>
+        <button class="card trk focused" data-game="HTRK">
+          <img class="card-cover" src="covers/HTRK.jpg" alt="">
+          <div class="card-scrim"></div>
+          <div class="card-content">
+            <div class="card-top">
+              <span class="tag">Tarik Edition</span>
+              <span class="card-meta">GBA</span>
+            </div>
+            <div class="card-body">
+              <div class="cname">Emerald: Tarik Edition</div>
+              <div class="csub">Hoenn · Eigen starters, moderne balans &amp; uitdagend</div>
+            </div>
           </div>
         </button>
-        <button class="card em" data-game="BPEE">
-          <span class="tag">GBA</span>
-          <div class="card-body">
-            <div class="cname">Pokémon Emerald</div>
-            <div class="csub">Start of speel verder</div>
+        <button class="card tfr" data-game="HTFR">
+          <img class="card-cover" src="covers/HTFR.jpg" alt="">
+          <div class="card-scrim"></div>
+          <div class="card-content">
+            <div class="card-top">
+              <span class="tag">Tarik Edition</span>
+              <span class="card-meta">GBA</span>
+            </div>
+            <div class="card-body">
+              <div class="cname">FireRed: Tarik Edition</div>
+              <div class="csub">Kanto · Eigen starters, moderne gevechten &amp; QOL</div>
+            </div>
           </div>
         </button>
-        <button class="card hg" data-game="IPKE">
-          <span class="tag">Nintendo DS</span>
-          <div class="card-body">
-            <div class="cname">Pokémon HeartGold</div>
-            <div class="csub">Op tv trager · vloeiend via AirPlay</div>
-          </div>
-        </button>
-        <button class="card leg" data-game="HLEG">
-          <span class="tag">GBA · Upgrade</span>
-          <div class="card-body">
-            <div class="cname">Pokémon Emerald Legacy</div>
-            <div class="csub">Verbeterde Emerald</div>
-          </div>
-        </button>
-        <button class="card mod" data-game="HMOD">
-          <span class="tag">GBA · Upgrade</span>
-          <div class="card-body">
-            <div class="cname">Pokémon Modern Emerald</div>
-            <div class="csub">Meelopende Pokémon</div>
-          </div>
-        </button>
-        <button class="card elt" data-game="HELT">
-          <span class="tag">GBA · Upgrade</span>
-          <div class="card-body">
-            <div class="cname">Pokémon Elite Redux</div>
-            <div class="csub">4 vaardigheden tegelijk</div>
-          </div>
-        </button>
-        <button class="card hns" data-game="HHNS">
-          <span class="tag">GBA · Upgrade</span>
-          <div class="card-body">
-            <div class="cname">Pokémon Heart &amp; Soul</div>
-            <div class="csub">Johto &amp; Kanto remake</div>
-          </div>
-        </button>
-        <button class="card crd" data-game="HCRD">
-          <span class="tag">GBA · Upgrade</span>
-          <div class="card-body">
-            <div class="cname">Pokémon Crossroads</div>
-            <div class="csub">Kanto, Johto &amp; Hoenn</div>
-          </div>
-        </button>
-        <button class="card rgm" data-game="HRGM">
-          <span class="tag">GBA · Upgrade</span>
-          <div class="card-body">
-            <div class="cname">Roguémon</div>
-            <div class="csub">Roguelike avontuur</div>
-          </div>
-        </button>
-        <button class="card rck" data-game="HRCK">
-          <span class="tag">GBA · Upgrade</span>
-          <div class="card-body">
-            <div class="cname">FireRed: Rocket Edition</div>
-            <div class="csub">Speel als Team Rocket</div>
-          </div>
-        </button>
-        <button class="card rei" data-game="HREI">
-          <span class="tag">GBA · Upgrade</span>
-          <div class="card-body">
-            <div class="cname">FireRed Reignited</div>
-            <div class="csub">Moderne FireRed</div>
-          </div>
-        </button>
-        <button class="card azo" data-game="HAZO">
-          <span class="tag">GBA · Upgrade</span>
-          <div class="card-body">
-            <div class="cname">Pokémon Azoth</div>
-            <div class="csub">Nieuw verhaal &amp; menu</div>
-          </div>
-        </button>
-        <button class="card chs" data-game="HCHS">
-          <span class="tag">GBA · Upgrade</span>
-          <div class="card-body">
-            <div class="cname">Pokémon Chosen Red</div>
-            <div class="csub">Moderne gevechten</div>
+        <button class="card thg" data-game="HTHG">
+          <img class="card-cover" src="covers/HTHG.jpg" alt="">
+          <div class="card-scrim"></div>
+          <div class="card-content">
+            <div class="card-top">
+              <span class="tag">Tarik Edition</span>
+              <span class="card-meta">DS</span>
+            </div>
+            <div class="card-body">
+              <div class="cname">HeartGold: Tarik Edition</div>
+              <div class="csub">Johto &amp; Kanto · Op tv trager, vloeiend via Mac/iPhone</div>
+            </div>
           </div>
         </button>
       </div>
+      <div class="tv-note"><b>Black 2: Tarik Edition</b> (275 MB) speel je op Mac &amp; iPhone — te groot voor het TV-geheugen.</div>
       <div class="hint" id="padHint">Bedien met je <b>iPhone</b> (scan QR), <b>8BitDo via iPhone</b> of <b>afstandsbediening</b></div>
     </div>
 
@@ -452,19 +441,9 @@
 (function () {
   'use strict';
   var GAMES = {
-    BPRE: { id: 'BPRE', kind: 'gba', name: 'Pokémon FireRed', rom: 'roms/BPRE.gba', seedSav: 'roms/BPRE.sav', seedState: 'roms/BPRE.state' },
-    BPEE: { id: 'BPEE', kind: 'gba', name: 'Pokémon Emerald', rom: 'roms/BPEE.gba' },
-    IPKE: { id: 'IPKE', kind: 'ds',  name: 'Pokémon HeartGold', rom: 'roms/IPKE.nds' },
-    HLEG: { id: 'HLEG', kind: 'gba', name: 'Pokémon Emerald Legacy', rom: 'roms/HLEG.gba' },
-    HMOD: { id: 'HMOD', kind: 'gba', name: 'Pokémon Modern Emerald', rom: 'roms/HMOD.gba' },
-    HELT: { id: 'HELT', kind: 'gba', name: 'Pokémon Elite Redux', rom: 'roms/HELT.gba' },
-    HHNS: { id: 'HHNS', kind: 'gba', name: 'Pokémon Heart & Soul', rom: 'roms/HHNS.gba' },
-    HCRD: { id: 'HCRD', kind: 'gba', name: 'Pokémon Crossroads', rom: 'roms/HCRD.gba' },
-    HRGM: { id: 'HRGM', kind: 'gba', name: 'Roguémon', rom: 'roms/HRGM.gba' },
-    HRCK: { id: 'HRCK', kind: 'gba', name: 'FireRed: Rocket Edition', rom: 'roms/HRCK.gba' },
-    HREI: { id: 'HREI', kind: 'gba', name: 'FireRed Reignited', rom: 'roms/HREI.gba' },
-    HAZO: { id: 'HAZO', kind: 'gba', name: 'Pokémon Azoth', rom: 'roms/HAZO.gba' },
-    HCHS: { id: 'HCHS', kind: 'gba', name: 'Pokémon Chosen Red', rom: 'roms/HCHS.gba' }
+    HTRK: { id: 'HTRK', kind: 'gba', name: 'Emerald: Tarik Edition',   rom: 'roms/HTRK.gba', cover: 'covers/HTRK.jpg' },
+    HTFR: { id: 'HTFR', kind: 'gba', name: 'FireRed: Tarik Edition',   rom: 'roms/HTFR.gba', cover: 'covers/HTFR.jpg' },
+    HTHG: { id: 'HTHG', kind: 'ds',  name: 'HeartGold: Tarik Edition', rom: 'roms/HTHG.nds', cover: 'covers/HTHG.jpg' }
   };
   var PICK_COLS = 3;
   var BITS = { B: 0, Y: 1, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, A: 8, X: 9, L: 10, R: 11 };
@@ -642,7 +621,7 @@
     },
     onMessage: function (t, msg) {
       if (t === 'tarik-tv-bench/cmd') { // meetopdrachten vanaf de Mac
-        if (msg === 'START:IPKE') startGame('IPKE');
+        if (msg === 'START:HTHG' || msg === 'START:IPKE') startGame('HTHG');
         else if (msg.indexOf('FS:') === 0 && E && E.setFs) {
           E.setFs(parseInt(msg.slice(3), 10) || 0);
           toast('DS frameskip = ' + msg.slice(3));
@@ -1139,19 +1118,9 @@
     updateSpotlight(cards[pickIdx]);
   }
   var SPOT_GLOW = {
-    BPRE: ['rgba(232,87,74,0.32)', 'linear-gradient(145deg,#5c161f,#0e121e)'],
-    BPEE: ['rgba(52,211,153,0.28)', 'linear-gradient(145deg,#0e4a2e,#0e121e)'],
-    IPKE: ['rgba(255,212,92,0.28)', 'linear-gradient(145deg,#6b460e,#0e121e)'],
-    HLEG: ['rgba(45,212,191,0.26)', 'linear-gradient(145deg,#134d40,#0e121e)'],
-    HMOD: ['rgba(56,189,248,0.26)', 'linear-gradient(145deg,#104556,#0e121e)'],
-    HELT: ['rgba(167,139,250,0.28)', 'linear-gradient(145deg,#352766,#0e121e)'],
-    HHNS: ['rgba(251,191,36,0.26)', 'linear-gradient(145deg,#5d3a14,#0e121e)'],
-    HCRD: ['rgba(96,165,250,0.26)', 'linear-gradient(145deg,#1d3c66,#0e121e)'],
-    HRGM: ['rgba(244,114,182,0.26)', 'linear-gradient(145deg,#541f40,#0e121e)'],
-    HRCK: ['rgba(239,68,68,0.26)', 'linear-gradient(145deg,#4a1c22,#0e121e)'],
-    HREI: ['rgba(249,115,22,0.28)', 'linear-gradient(145deg,#632817,#0e121e)'],
-    HAZO: ['rgba(125,211,252,0.26)', 'linear-gradient(145deg,#243d5a,#0e121e)'],
-    HCHS: ['rgba(244,63,94,0.28)', 'linear-gradient(145deg,#5b1d2b,#0e121e)']
+    HTRK: ['rgba(52,211,153,0.34)', 'linear-gradient(145deg,#155c3a,#3d2b0a)'],
+    HTFR: ['rgba(249,115,22,0.34)', 'linear-gradient(145deg,#6e1c24,#42290a)'],
+    HTHG: ['rgba(255,212,92,0.34)', 'linear-gradient(145deg,#734c0e,#1b2845)']
   };
   function updateSpotlight(card) {
     if (!card) return;
@@ -1160,28 +1129,27 @@
     var tagEl = card.querySelector('.tag');
     var nameEl = card.querySelector('.cname');
     var subEl = card.querySelector('.csub');
+    var spotEl = document.getElementById('spotlight');
+    var spotBg = document.getElementById('spotBg');
     var st = document.getElementById('spotTag');
     var sn = document.getElementById('spotTitle');
     var ss = document.getElementById('spotSub');
     var amb = document.getElementById('tvAmbient');
+    var sPrev = document.getElementById('spotPreview');
     var sImg = document.getElementById('spotImg');
-    var sArt = document.getElementById('spotArt');
-    var sBadge = document.getElementById('spotArtBadge');
-    var sName = document.getElementById('spotArtName');
-    var col = SPOT_GLOW[id] || ['rgba(232,87,74,0.28)', 'linear-gradient(145deg,#333b52,#0e121e)'];
-    if (st && tagEl) st.textContent = tagEl.textContent;
+    var col = SPOT_GLOW[id] || ['rgba(52,211,153,0.30)', 'linear-gradient(145deg,#333b52,#0e121e)'];
+    if (st && tagEl) st.textContent = tagEl.textContent + ' · ' + (g.kind === 'ds' ? 'DS' : 'GBA');
     if (sn && nameEl) sn.textContent = nameEl.textContent;
     if (ss && subEl) ss.textContent = subEl.textContent;
     if (amb) amb.style.background = 'radial-gradient(ellipse at 28% 22%, ' + col[0] + ', transparent 65%)';
-    if (sArt) sArt.style.background = col[1];
-    if (sBadge) sBadge.textContent = g.kind === 'ds' ? 'NINTENDO DS' : 'GAME BOY ADVANCE';
-    if (sName && nameEl) sName.textContent = nameEl.textContent;
-    if (sImg && sArt) {
+    if (spotEl) spotEl.style.background = col[1];
+    if (spotBg && g.cover) spotBg.src = g.cover;
+    if (sPrev && sImg) {
       dbGet('thumb:' + id).then(function (th) {
         if (cards[pickIdx] && cards[pickIdx].dataset.game !== id) return;
-        if (th) { sImg.src = th; sImg.style.display = 'block'; sArt.style.display = 'none'; }
-        else { sImg.style.display = 'none'; sArt.style.display = 'flex'; }
-      }).catch(function () { sImg.style.display = 'none'; sArt.style.display = 'flex'; });
+        if (th) { sImg.src = th; sPrev.classList.add('on'); }
+        else { sPrev.classList.remove('on'); }
+      }).catch(function () { sPrev.classList.remove('on'); });
     }
   }
   function setPickFocus(i) {
@@ -1251,33 +1219,9 @@
     else if (act === 'switch') backToPicker();
   }
 
-  // ---------- Cheats-menu voor Samsung TV (FireRed, Emerald, HeartGold) ----------
+  // ---------- Cheats-menu voor Samsung TV (Tarik Editions) ----------
   var TV_CHEATS = {
-    BPRE: [
-      { id: 'fr_shiny',  label: '✨ Altijd Shiny Pokémon',    desc: 'Elke wilde Pokémon is Shiny',    codes: ['1670047D 04815C68', '18452A7D DDE55BCC'] },
-      { id: 'fr_mball',  label: '🟣 Master Balls in PC',      desc: 'Pak uit je eigen PC',            codes: ['82025840 0001'] },
-      { id: 'fr_catch',  label: '🎯 100% vangkans',           desc: 'Elke bal vangt meteen',          codes: ['87ACF659 707466DC', '8BB602F7 8CEB681A'] },
-      { id: 'fr_candy',  label: '🍬 Rare Candy in PC',        desc: 'Pak uit je eigen PC',            codes: ['82025840 0044'] },
-      { id: 'fr_xp',     label: '⚡ Veel sneller XP',          desc: 'Extra XP na elk gevecht',        codes: ['74000130 027D', '7300218C 0001', '82023D50 1388'] },
-      { id: 'fr_egg',    label: '🥚 Eieren komen meteen uit', desc: 'Na een paar stappen uit',        codes: ['82028E50 0001'] },
-      { id: 'fr_tms',    label: '🎁 Alle TM-aanvallen',       desc: 'Alle TMs in je tas',             codes: ['42025A2C 0121', '00010032 0004', '42025A2E 5212', '00000032 0004'] },
-      { id: 'fr_walk',   label: '🧱 Door muren lopen',        desc: 'Overal doorheen lopen',          codes: ['5091973D 542975F4', '78DA95DF 44018CB4', 'C472853A 022B2F9B', '8E883EFF 92E9660D'] },
-      { id: 'fr_nowild', label: '👻 Geen wilde gevechten',    desc: 'Rustig door gras lopen',         codes: ['D41DD0CA 33A629E5', '8E883EFF 92E9660D'] },
-      { id: 'fr_money',  label: '💰 Altijd maximaal geld',    desc: 'Volle portemonnee',              codes: ['82025838 423F', '8202583A 000F'] }
-    ],
-    BPEE: [
-      { id: 'em_shiny',  label: '✨ Altijd Shiny Pokémon',    desc: 'Elke wilde Pokémon is Shiny',    codes: ['F3A9A86D 4E262974', '18452A7D DDE55BCC'] },
-      { id: 'em_mball',  label: '🟣 Master Balls in winkel',  desc: '1e item in winkel = Master Ball',codes: ['82005274 0001'] },
-      { id: 'em_catch',  label: '🎯 100% vangkans',           desc: 'Elke bal vangt meteen',          codes: ['B6C5368A 08BE8FF4', 'B8D95CFE 06ED6EA1', 'E151C402 8A229A83', '8E883EFF 92E9660D'] },
-      { id: 'em_candy',  label: '🍬 Rare Candy in PC',        desc: 'Pak uit je eigen PC',            codes: ['BFF956FA 2F9EC50D'] },
-      { id: 'em_xp',     label: '⚡ Veel sneller XP',          desc: 'Extra XP na elk gevecht',        codes: ['43D8AC45 0D3B349A', '3DC869E3 D39C09B2'] },
-      { id: 'em_egg',    label: '🥚 Eieren komen meteen uit', desc: 'Na een paar stappen uit',        codes: ['F0DBE55D B58A9CE8', '5F559098 B4792671'] },
-      { id: 'em_tms',    label: '🎁 Alle TM-aanvallen',       desc: 'Alle TMs in je PC',              codes: ['C6511EC5 0F15C8E0', '4689920D 5CFF6FFE', '8631B929 014933DF', '10257B84 3365249C', 'AEA23F29 64EDD481', '166577A1 EB80A832'] },
-      { id: 'em_walk',   label: '🧱 Door muren lopen',        desc: 'Overal doorheen lopen',          codes: ['7881A409 E2026E0C', '8E883EFF 92E9660D'] },
-      { id: 'em_nowild', label: '👻 Geen wilde gevechten',    desc: 'Rustig door gras lopen',         codes: ['B505DB41 6E39EA4E'] },
-      { id: 'em_money',  label: '💰 Altijd maximaal geld',    desc: 'Volle portemonnee',              codes: ['C051CCF6 975E8DA1'] }
-    ],
-    IPKE: [
+    HTHG: [
       { id: 'hg_shiny',  label: '✨ Altijd Shiny Pokémon',    desc: 'Elke wilde Pokémon is Shiny',    codes: ['621D1584 00000000', '0206DEFC 47004800', '0206DF00 02000001', 'E2000000 0000003C', '6800480D 490B6840', '88011808 9C0D8842', '40510C24 20074061', '04244041 940D430C', '21001C28 F06EAA0D', '4801FEA3 46C04700', '0206DF05 000000DC', '021D1584 00000000', 'D2000000 00000000'] },
       { id: 'hg_mball',  label: '🟣 Master Balls in tas',     desc: 'Druk L + R tegelijk',            codes: ['94000130 FCFF0000', '62111880 00000000', 'B2111880 00000000', '00000D14 01ED0001', 'D2000000 00000000'] },
       { id: 'hg_catch',  label: '🎯 100% vangkans',           desc: 'Elke bal vangt meteen',          codes: ['92246B5A 00002801', '12246B5A 00004280', 'D2000000 00000000'] },
@@ -1427,6 +1371,105 @@
       pbtns[idx].onclick = function () { runPauseAct(pbtns[idx].dataset.act); };
     })(j);
   }
+
+  // ---------- Rechtstreekse Bluetooth / USB Gamepad-ondersteuning op Samsung TV ----------
+  // Werkt met Xbox Wireless, PS5 DualSense, PS4 DualShock, 8BitDo (BT/USB 2.4G) en generieke Tizen-controllers!
+  var tvPadConnected = false, tvPadHomeWas = false, tvPadRwAt = 0;
+  function readTvHat9(v) {
+    if (typeof v !== 'number' || v < -1.1 || v > 1.1) return 0;
+    var s = Math.round((v + 1) * 3.5), m = 0;
+    if (s < 0 || s > 7) return 0;
+    if (s === 0 || s === 1 || s === 7) m |= bit('UP');
+    if (s === 1 || s === 2 || s === 3) m |= bit('RIGHT');
+    if (s === 3 || s === 4 || s === 5) m |= bit('DOWN');
+    if (s === 5 || s === 6 || s === 7) m |= bit('LEFT');
+    return m;
+  }
+  function pollTvGamepads() {
+    var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    var m = 0, anyPad = null, padTurbo = false, padRw = false, padHome = false;
+    for (var i = 0; i < pads.length; i++) {
+      var p = pads[i];
+      if (!p) continue;
+      if (!anyPad) anyPad = p;
+      var b = p.buttons || [], ax = p.axes || [];
+      var down = function (idx) { return !!(b[idx] && b[idx].pressed); };
+      var std = p.mapping === 'standard' || b.length >= 16;
+      if (std) {
+        if (down(1)) m |= bit('A');
+        if (down(0)) m |= bit('B');
+        if (down(3)) m |= bit('X');
+        if (down(2)) m |= bit('Y');
+        if (down(4)) m |= bit('L');
+        if (down(5)) m |= bit('R');
+        if (down(8)) m |= bit('SELECT');
+        if (down(9)) m |= bit('START');
+        if (down(12)) m |= bit('UP');
+        if (down(13)) m |= bit('DOWN');
+        if (down(14)) m |= bit('LEFT');
+        if (down(15)) m |= bit('RIGHT');
+        if (down(7)) padTurbo = true;
+        if (down(6)) padRw = true;
+        if (down(16)) padHome = true;
+      } else {
+        // Non-standard 8BitDo / Tizen Linux D-Input mapping
+        if (down(0)) m |= bit('A');
+        if (down(1)) m |= bit('B');
+        if (down(3)) m |= bit('X');
+        if (down(4)) m |= bit('Y');
+        if (down(6)) m |= bit('L');
+        if (down(7)) m |= bit('R');
+        if (down(10)) m |= bit('SELECT');
+        if (down(11)) m |= bit('START');
+        if (down(9)) padTurbo = true;
+        if (down(8)) padRw = true;
+      }
+      if ((ax[0] || 0) < -0.45) m |= bit('LEFT');
+      if ((ax[0] || 0) > 0.45) m |= bit('RIGHT');
+      if ((ax[1] || 0) < -0.45) m |= bit('UP');
+      if ((ax[1] || 0) > 0.45) m |= bit('DOWN');
+      if (ax.length >= 10) m |= readTvHat9(ax[9]);
+      if (p.mapping !== 'standard' && ax.length >= 8) {
+        if (ax[6] < -0.45) m |= bit('LEFT');
+        if (ax[6] > 0.45) m |= bit('RIGHT');
+        if (ax[7] < -0.45) m |= bit('UP');
+        if (ax[7] > 0.45) m |= bit('DOWN');
+      }
+    }
+    if (anyPad && !tvPadConnected) {
+      tvPadConnected = true;
+      var nm = (anyPad.id || 'Controller').replace(/\(.*\)/, '').trim().slice(0, 26);
+      toast('🎮 Controller op tv verbonden: ' + nm);
+      if (qrBadge && qrBadge.className.indexOf('ok') < 0) {
+        qrBadge.textContent = '🎮 ' + nm;
+        qrBadge.className = 'qr-badge ok';
+      }
+    } else if (!anyPad && tvPadConnected) {
+      tvPadConnected = false;
+      toast('Controller losgekoppeld');
+    }
+    joyPad = m;
+    fast = padTurbo;
+    var comboPause = (m & bit('L')) && (m & bit('R')) && (m & bit('START'));
+    var wantPause = padHome || comboPause;
+    if (wantPause && !tvPadHomeWas) {
+      if (mode === 'play') openPause();
+      else if (mode === 'pause') resumeGame();
+      else if (mode === 'cheats') closeCheats();
+    }
+    tvPadHomeWas = wantPause;
+    if (padRw && mode === 'play' && E && E.kind === 'gba') {
+      var now = performance.now();
+      if (now - tvPadRwAt > 260) { tvPadRwAt = now; doRewind(1); }
+    }
+    if (mode !== 'play' && m) handleRemoteMenu(m);
+    requestAnimationFrame(pollTvGamepads);
+  }
+  window.addEventListener('gamepadconnected', function (e) {
+    var nm = (e.gamepad && e.gamepad.id || 'Controller').replace(/\(.*\)/, '').trim().slice(0, 26);
+    toast('🎮 Controller verbonden: ' + nm);
+  });
+  requestAnimationFrame(pollTvGamepads);
 })();
 </script>
 </body>

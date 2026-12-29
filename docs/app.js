@@ -233,12 +233,41 @@ const GAME_NAMES = {
   BPRE: 'Pokémon FireRed', BPGE: 'Pokémon LeafGreen', BPEE: 'Pokémon Emerald', AXVE: 'Pokémon Ruby', AXPE: 'Pokémon Sapphire',
   IPKE: 'Pokémon HeartGold', IPGE: 'Pokémon SoulSilver', CPUE: 'Pokémon Platinum', ADAE: 'Pokémon Diamond', APAE: 'Pokémon Pearl',
   IRBO: 'Pokémon Black', IRAO: 'Pokémon White', IREO: 'Pokémon Black 2', IRDO: 'Pokémon White 2', IRAJ: 'Pokémon White (Japans)', IRBJ: 'Pokémon Black (Japans)',
+  HTRK: 'Emerald: Tarik Edition',
+  HTFR: 'FireRed: Tarik Edition',
+  HTHG: 'HeartGold: Tarik Edition',
+  HTB2: 'Black 2: Tarik Edition',
 };
-// Info uit een bestandsnaam in de kluis, bv. BPRE.gba of IPKE.nds.gz
+const GAME_COVERS = {
+  HTRK: 'covers/HTRK.jpg',
+  HTFR: 'covers/HTFR.jpg',
+  HTHG: 'covers/HTHG.jpg',
+  HTB2: 'covers/HTB2.jpg',
+};
+function gameCode(idOrName) {
+  const raw = String(idOrName || '').trim().split('/').pop();
+  if (!raw) return '';
+  const up = raw.toUpperCase();
+  if (GAME_NAMES[up] || GAME_COVERS[up]) return up;
+  const prefix = up.replace(/\.(GBA|NDS)(\.GZ)?(\.\d+)?$/i, '').split(/[_\-\s]/)[0];
+  if (GAME_NAMES[prefix] || GAME_COVERS[prefix]) return prefix;
+  return up.slice(0, 4);
+}
+function gameName(idOrName, fallback) {
+  const code = gameCode(idOrName);
+  return GAME_NAMES[code] || fallback || code;
+}
+function gameCover(idOrName) {
+  const code = gameCode(idOrName);
+  return GAME_COVERS[code] || null;
+}
+// Info uit een bestandsnaam in de kluis, bv. BPRE.gba, IPKE.nds.gz of HTRK_Emerald_Tarik.gba
 function fileInfo(name) {
-  const kind = /\.nds/i.test(name) ? 'ds' : 'gba', id = name.slice(0, 4).toUpperCase();
-  const stem = name.replace(/\.(gba|nds)(\.gz)?$/i, '');
-  return { name, id, kind, gz: /\.gz$/i.test(name), title: GAME_NAMES[id] || stem.replace(/[_-]+/g, ' ') };
+  const base = String(name || '').replace(/\.\d+$/, '');
+  const kind = /\.nds/i.test(base) ? 'ds' : 'gba';
+  const id = gameCode(base);
+  const stem = base.replace(/\.(gba|nds)(\.gz)?$/i, '');
+  return { name: base, id, kind, gz: /\.gz$/i.test(base), title: gameName(id, stem.replace(/[_-]+/g, ' ')), cover: gameCover(id) };
 }
 const txtAt = (rom, a, b) => String.fromCharCode(...rom.subarray(a, b)).replace(/\0/g, '').trim();
 function readRomInfo(rom) { // GBA-kop
@@ -542,7 +571,7 @@ async function syncDown(signal) {
 }
 
 /* ---------- geluid ---------- */
-const APP_VERSIE = 18;
+const APP_VERSIE = 19;
 let audioBufs = 0, audioMark = { t: 0, at: 0 }, geluidTestNr = 0;
 function startAudio(nieuw) {
   if (window.AudioFix) {
@@ -622,64 +651,27 @@ addEventListener('keyup', e => {
   if (e.code === 'Space') setFast(false);
 });
 
-// Standaard-indeling (8BitDo, Xbox, PlayStation): knoppen op positie.
-// GBA A = rechter knop, GBA B = onderste knop (zoals de letters op een 8BitDo).
-const padMap = [[1, 'A'], [0, 'B'], [3, 'A'], [2, 'B'], [4, 'L'], [5, 'R'], [8, 'SELECT'], [9, 'START'], [12, 'UP'], [13, 'DOWN'], [14, 'LEFT'], [15, 'RIGHT']];
-// DS heeft ook X (boven) en Y (links)
-const padMapDs = [[1, 'A'], [0, 'B'], [3, 'X'], [2, 'Y'], [4, 'L'], [5, 'R'], [8, 'SELECT'], [9, 'START'], [12, 'UP'], [13, 'DOWN'], [14, 'LEFT'], [15, 'RIGHT']];
-// Alternatieve 8BitDo D-Input / non-standard indeling (Chrome op macOS bij oudere mappings)
-const padMapAlt = [[0, 'A'], [1, 'B'], [3, 'X'], [4, 'Y'], [6, 'L'], [7, 'R'], [10, 'SELECT'], [11, 'START']];
-let padFastWas = false;
-
-// Hat-switch (axis 9) omzetten naar richtingsknoppen (voor 8BitDo / Switch Pro zonder standard mapping)
-function readHat(v) {
-  if (typeof v !== 'number' || v < -1.1 || v > 1.1) return 0;
-  // Standaard HID hat: -1=N, -0.714=NE, -0.429=E, -0.143=SE, 0.143=S, 0.429=SW, 0.714=W, 1.0=NW, >1.1 of ~3.29=neutraal
-  const s = Math.round((v + 1) * 3.5); // 0..7
-  if (s < 0 || s > 7) return 0;
-  let m = 0;
-  if (s === 0 || s === 1 || s === 7) m |= bit('UP');
-  if (s === 1 || s === 2 || s === 3) m |= bit('RIGHT');
-  if (s === 3 || s === 4 || s === 5) m |= bit('DOWN');
-  if (s === 5 || s === 6 || s === 7) m |= bit('LEFT');
-  return m;
-}
-
-function readSinglePad(p, isDs) {
-  let m = 0;
-  const std = p.mapping === 'standard' || p.buttons.length >= 16;
-  const map = std ? (isDs ? padMapDs : padMap) : padMapAlt;
-  for (const [i, k] of map) if (p.buttons[i]?.pressed) m |= bit(k);
-  if (!std && !isDs) {
-    if (m & bit('X')) m |= bit('A');
-    if (m & bit('Y')) m |= bit('B');
-  }
-  const [x = 0, y = 0, rx = 0, ry = 0] = p.axes || [];
-  if (x < -0.5) m |= bit('LEFT'); if (x > 0.5) m |= bit('RIGHT');
-  if (y < -0.5) m |= bit('UP'); if (y > 0.5) m |= bit('DOWN');
-  if (p.axes?.length >= 10) m |= readHat(p.axes[9]);
-  return { m, rx, ry, fast: !!(std ? p.buttons[7]?.pressed : p.buttons[9]?.pressed), home: !!p.buttons[16]?.pressed };
-}
-
+let padHomeWas = false, padRwAt = 0;
 function readPads() {
   joyPad = 0;
-  let fastBtn = false;
-  for (const p of navigator.getGamepads?.() ?? []) {
-    if (!p) continue;
-    const r = readSinglePad(p, E?.kind === 'ds');
-    joyPad |= r.m;
-    if (r.fast) fastBtn = true;
-    if (r.home && !padFastWas) toggleMenu(); // home-knop: menu
-    padFastWas = r.home;
-    if (E?.kind === 'ds' && $('menu').hidden) padPen(p, r.rx, r.ry);
+  if (!window.Controller) return false;
+  const s = window.Controller.poll(E?.kind === 'ds');
+  joyPad = s.mask;
+  if (s.home && !padHomeWas) toggleMenu();
+  padHomeWas = s.home;
+  if (s.rewind && E?.kind === 'gba' && $('menu').hidden) {
+    const now = performance.now();
+    if (now - padRwAt > 260) { padRwAt = now; doRewind(1); }
   }
-  return fastBtn;
+  if (E?.kind === 'ds' && $('menu').hidden) padPen(s);
+  return s.fast;
 }
 
 // Controller-bediening op het startscherm (#home) en in het pauzemenu (#menu)
 let padMenuIdx = 0, padMenuAt = 0, padMenuPrevA = false, padMenuPrevB = false;
 function padMenuItems() {
-  if (!$('home').hidden) return [...document.querySelectorAll('#home #play:not([hidden]), #home #open-kluis:not([hidden]), #home #games .game-card')];
+  if (!$('ctrl-modal')?.hidden) return [];
+  if (!$('home').hidden) return [...document.querySelectorAll('#home #play:not([hidden]), #home #open-ctrl:not([hidden]), #home #open-kluis:not([hidden]), #home #games .game-card')];
   if (!$('game').hidden && !$('menu').hidden) return [...document.querySelectorAll('#menu button.btn:not([hidden])')];
   return [];
 }
@@ -692,12 +684,12 @@ function padMenuFocus(items, idx) {
 }
 function padMenuTick(now) {
   requestAnimationFrame(padMenuTick);
-  const pads = [...(navigator.getGamepads?.() ?? [])].filter(Boolean);
-  if (!pads.length) return;
+  if (!window.Controller) return;
+  const s = window.Controller.poll(false);
+  if (!s.connected) return;
   const items = padMenuItems();
   if (!items.length) { padMenuPrevA = padMenuPrevB = false; return; }
-  let m = 0;
-  for (const p of pads) m |= readSinglePad(p, false).m;
+  const m = s.mask;
   if (now - padMenuAt > 190) {
     if (m & (bit('DOWN') | bit('RIGHT'))) { padMenuFocus(items, padMenuIdx + 1); padMenuAt = now; }
     else if (m & (bit('UP') | bit('LEFT'))) { padMenuFocus(items, padMenuIdx - 1); padMenuAt = now; }
@@ -718,10 +710,10 @@ requestAnimationFrame(padMenuTick);
 // DS-aanwijzer met een controller: rechter stick beweegt, stick indrukken tikt.
 // Geen rechter stick? Houd L2 (of L+R samen) vast: kruisje beweegt de aanwijzer, A tikt.
 const pen = { x: 128, y: 96, on: false, until: 0, layoutWas: false };
-function padPen(p, rx, ry) {
+function padPen(s) {
   const dz = v => (Math.abs(v) < 0.25 ? 0 : v);
-  let dx = dz(rx), dy = dz(ry), tap = !!p.buttons[11]?.pressed;
-  const hold = !!p.buttons[6]?.pressed || (joyPad & bit('L') && joyPad & bit('R'));
+  let dx = dz(s.rx), dy = dz(s.ry), tap = !!s.rClick;
+  const hold = !!s.rewind || (joyPad & bit('L') && joyPad & bit('R'));
   if (hold) {
     dx += (joyPad & bit('RIGHT') ? 1 : 0) - (joyPad & bit('LEFT') ? 1 : 0);
     dy += (joyPad & bit('DOWN') ? 1 : 0) - (joyPad & bit('UP') ? 1 : 0);
@@ -729,7 +721,7 @@ function padPen(p, rx, ry) {
     joyPad = 0;
   }
   movePen(dx * 2.4, dy * 2.4, tap, hold);
-  const lay = !!p.buttons[10]?.pressed; // linker stick indrukken: andere schermindeling
+  const lay = !!s.lClick; // linker stick indrukken: andere schermindeling
   if (lay && !pen.layoutWas) nextLayout();
   pen.layoutWas = lay;
 }
@@ -744,18 +736,17 @@ function movePen(dx, dy, tap, show) {
 
 // Controller in de hand: geen aanraakknoppen nodig, dus de schermen worden groter (ook fijn met AirPlay naar de tv).
 function padPresence() {
-  const pads = [...(navigator.getGamepads?.() ?? [])].filter(Boolean);
-  const has = pads.length > 0;
+  const s = window.Controller ? window.Controller.poll(false) : { connected: false, name: '', webhidCount: 0 };
+  const has = s.connected;
   document.documentElement.classList.toggle('pad', has);
   const b = $('pad-badge');
   if (b) {
     if (has) {
-      const nm = pads[0].id.replace(/\(.*\)/, '').trim().slice(0, 32) || 'Controller';
       b.hidden = false; b.className = 'pad-badge on';
-      b.textContent = `🎮 ${nm} verbonden — kies een spel met je controller`;
+      b.textContent = `🎮 ${s.name}${s.webhidCount ? ' (WebHID)' : ''} verbonden — bestuur alles met je controller`;
     } else if (!isTouch) {
       b.hidden = false; b.className = 'pad-badge';
-      b.textContent = '🎮 8BitDo gebruiken? Zet schuifje op BT en druk op een knop.';
+      b.innerHTML = '🎮 8BitDo koppelen? Klik bovenaan op <b>🎮 8BitDo</b> om hem rechtstreeks te koppelen &amp; testen.';
     } else {
       b.hidden = true;
     }
@@ -985,6 +976,10 @@ const SKINS = {
   IPKE: ['heartgold', 'HEARTGOLD EDITION'], IPGE: ['heartgold', 'SOULSILVER EDITION'],
   CPUE: ['platinum', 'PLATINUM EDITION'], BPRE: ['firered', 'FIRERED EDITION'],
   BPEE: ['emerald', 'EMERALD EDITION'], IREO: ['platinum', 'BLACK 2 EDITION'], IRAJ: ['platinum', 'WHITE EDITION'],
+  HTRK: ['emerald', 'EMERALD · TARIK EDITION'],
+  HTFR: ['firered', 'FIRERED · TARIK EDITION'],
+  HTHG: ['heartgold', 'HEARTGOLD · TARIK EDITION'],
+  HTB2: ['platinum', 'BLACK 2 · TARIK EDITION'],
 };
 function applySkin() {
   const [sk, label] = SKINS[romInfo?.id] || ['platinum', 'POKÉMON EDITION'];
@@ -1210,6 +1205,10 @@ const GAME_THEMES = {
   IRAJ: { c1: '#353945', c2: '#e2e8f0', btn: '#e2e8f0', bt: '#0b0d12', glow: 'rgba(226,232,240,.18)', sub: 'Unova (Japans) · Nintendo DS', icon: 'star' },
   ADAE: { c1: '#1c3557', c2: '#93c5fd', btn: '#3b82f6', bt: '#ffffff', glow: 'rgba(147,197,253,.22)', sub: 'Sinnoh · Nintendo DS', icon: 'gem' },
   APAE: { c1: '#4a2146', c2: '#f0abfc', btn: '#c026d3', bt: '#ffffff', glow: 'rgba(240,171,252,.22)', sub: 'Sinnoh · Nintendo DS', icon: 'prism' },
+  HTRK: { c1: '#0f4730', c2: '#4ade80', btn: '#1c8549', bt: '#ffffff', glow: 'rgba(52,211,153,.26)', sub: 'Hoenn · Tarik Edition', icon: 'gem', tarik: true },
+  HTFR: { c1: '#5d1820', c2: '#ff8a7a', btn: '#d63e36', bt: '#ffffff', glow: 'rgba(232,87,74,.26)', sub: 'Kanto · Tarik Edition', icon: 'flame', tarik: true },
+  HTHG: { c1: '#5e4110', c2: '#ffd45c', btn: '#f5c23b', bt: '#0b0d12', glow: 'rgba(255,212,92,.24)', sub: 'Johto & Kanto · Tarik Edition', icon: 'wing', tarik: true },
+  HTB2: { c1: '#172546', c2: '#60a5fa', btn: '#2563eb', bt: '#ffffff', glow: 'rgba(96,165,250,.26)', sub: 'Unova · Tarik Edition', icon: 'bolt', tarik: true },
 };
 const EMBLEMS = {
   flame: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 2c1.5 3.2 5 5.4 5 10a5 5 0 1 1-10 0c0-2.5 1.3-4.6 2.6-6.2.1 1.7 1 2.7 1.9 3.1C11 6.7 11.4 4.1 12 2Z"/></svg>',
@@ -1220,13 +1219,13 @@ const EMBLEMS = {
   star: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="m12 2 2.9 6.6L22 9.3l-5.4 4.7 1.6 7-6.2-3.7L5.8 21l1.6-7L2 9.3l7.1-.7L12 2Z"/></svg>',
   leaf: '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 4C11 4 5 9 5 18c0 .6.4 1 1 1 9 0 14-6 14-14a1 1 0 0 0-1-1Z"/></svg>',
 };
-const themeFor = id => GAME_THEMES[id] || { c1: '#262b38', c2: '#ffd45c', glow: 'rgba(255,212,92,.18)', sub: 'Pokémon', icon: 'star' };
+const themeFor = id => GAME_THEMES[gameCode(id)] || { c1: '#262b38', c2: '#ffd45c', glow: 'rgba(255,212,92,.18)', sub: 'Pokémon', icon: 'star' };
 
 async function renderHome() {
   const id = romInfo?.id || 'BPRE';
   const th = themeFor(id);
   const home = $('home');
-  if (home) {
+  if (home?.style?.setProperty) {
     home.style.setProperty('--hero-bg1', th.c1);
     home.style.setProperty('--hero-accent', th.c2);
     home.style.setProperty('--hero-btn', th.btn || '#d63e36');
@@ -1246,12 +1245,23 @@ async function renderHome() {
   }
   const img = $('hero-thumb'), ph = $('hero-placeholder');
   const thumb = romInfo ? await db.get('thumb:' + romInfo.id) : null;
+  const cover = romInfo ? gameCover(romInfo.id) : null;
   if (img && ph) {
-    if (thumb) {
-      img.src = thumb; img.hidden = false; ph.hidden = true;
-    } else {
-      img.hidden = true; ph.hidden = false;
+    const showPlaceholder = () => {
+      img.hidden = true;
+      img.classList.remove('is-cover');
+      ph.hidden = false;
       ph.innerHTML = `${EMBLEMS[th.icon] || EMBLEMS.star}<span>${romInfo?.name || 'Pokémon'}</span>`;
+    };
+    if (thumb) {
+      img.onerror = showPlaceholder;
+      img.src = thumb; img.classList.remove('is-cover'); img.hidden = false; ph.hidden = true;
+    } else if (cover) {
+      img.onerror = showPlaceholder;
+      img.src = cover; img.classList.add('is-cover'); img.hidden = false; ph.hidden = true;
+    } else {
+      img.onerror = null;
+      showPlaceholder();
     }
   }
 }
@@ -1268,20 +1278,33 @@ function renderGames() {
   for (const f of others) {
     const th = themeFor(f.id);
     const hasSave = savedIds.has(f.id);
+    const cover = f.cover || gameCover(f.id) || gameCover(f.name);
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'game-card';
-    b.style.setProperty('--c1', th.c1);
-    b.style.setProperty('--c2', th.c2);
+    b.className = 'game-card' + (cover ? ' has-cover' : '');
+    b.style?.setProperty?.('--c1', th.c1);
+    b.style?.setProperty?.('--c2', th.c2);
+    const rightBadge = th.tarik
+      ? '<span class="gc-edition">★ Tarik</span>'
+      : `<span class="gc-emblem" aria-hidden="true">${EMBLEMS[th.icon] || EMBLEMS.star}</span>`;
     b.innerHTML = `
+      ${cover ? `<img class="gc-cover" src="${cover}" alt="" loading="lazy" decoding="async"><span class="gc-scrim" aria-hidden="true"></span>` : ''}
       <div class="gc-top">
         <span class="gc-plat">${f.kind === 'ds' ? 'Nintendo DS' : 'GBA'}</span>
-        <span class="gc-emblem" aria-hidden="true">${EMBLEMS[th.icon] || EMBLEMS.star}</span>
+        ${rightBadge}
       </div>
-      <div>
+      <div class="gc-meta">
         <div class="gc-name">${f.title}</div>
         <div class="gc-sub">${hasSave ? '<span class="gc-save-dot"></span>Save klaar' : th.sub}</div>
       </div>`;
+    if (cover) {
+      const coverImg = b.querySelector('.gc-cover');
+      coverImg?.addEventListener('error', () => {
+        b.classList.remove('has-cover');
+        coverImg.remove();
+        b.querySelector('.gc-scrim')?.remove();
+      });
+    }
     b.addEventListener('click', () => switchGame(f));
     box.appendChild(b);
   }
@@ -1437,6 +1460,7 @@ function wire() {
 
 async function init() {
   if (isTouch) document.documentElement.classList.add('touch');
+  await window.Controller?.init({ db, onChange: padPresence, onToast: toast });
   padPresence();
   wire();
   speedIdx = (await db.get('speed')) ?? 1;
@@ -1477,4 +1501,4 @@ if ('serviceWorker' in navigator && !isLocal) navigator.serviceWorker.register('
 init();
 
 // Testhaak (alleen op deze computer)
-if (isLocal) window.GS = { get mooi() { return mooi; }, drawFrame, applyBundle, unpackBundle, savHasData, streamUnpackDs, dsTrimSize, get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, doRewind, saveSlot, loadSlot, applyFilter, setHoldB, get holdB() { return holdB; }, get rwBuf() { return rwBuf; }, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; }, AudioFix: window.AudioFix, startAudio, testGeluid, get audioCtx() { return window.AudioFix ? window.AudioFix.getContext() : audioCtx; } };
+if (isLocal) window.GS = { get mooi() { return mooi; }, drawFrame, applyBundle, unpackBundle, savHasData, streamUnpackDs, dsTrimSize, fileInfo, gameCode, gameName, gameCover, GAME_NAMES, GAME_COVERS, get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, doRewind, saveSlot, loadSlot, applyFilter, setHoldB, get holdB() { return holdB; }, get rwBuf() { return rwBuf; }, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; }, AudioFix: window.AudioFix, startAudio, testGeluid, get audioCtx() { return window.AudioFix ? window.AudioFix.getContext() : audioCtx; } };
