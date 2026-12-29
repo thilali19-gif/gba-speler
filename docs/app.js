@@ -571,7 +571,7 @@ async function syncDown(signal) {
 }
 
 /* ---------- geluid ---------- */
-const APP_VERSIE = 22;
+const APP_VERSIE = 23;
 let audioBufs = 0, audioMark = { t: 0, at: 0 }, geluidTestNr = 0;
 function startAudio(nieuw) {
   if (window.AudioFix) {
@@ -1678,6 +1678,10 @@ function wire() {
   $('side-pad-pill')?.addEventListener('click', () => window.Controller?.openModal());
   $('open-settings').addEventListener('click', () => { $('token-input2').value = cloud.token ?? ''; show('settings'); });
   $('nav-settings')?.addEventListener('click', () => { $('token-input2').value = cloud.token ?? ''; show('settings'); });
+  $('mob-tab-lib')?.addEventListener('click', () => { $('home')?.scrollTo?.({ top: 0, behavior: 'smooth' }); });
+  $('mob-tab-cheats')?.addEventListener('click', openCheatsDrawer);
+  $('mob-tab-ctrl')?.addEventListener('click', () => window.Controller?.openModal());
+  $('mob-tab-settings')?.addEventListener('click', () => { $('token-input2').value = cloud.token ?? ''; show('settings'); });
   $('settings-back').addEventListener('click', showHome);
   $('rom-input2').addEventListener('change', async e => { try { await setRom(e.target.files[0]); toast('Spel gewijzigd: ' + romInfo.name); } catch (err) { toast(err.message); } });
   $('settings-save').addEventListener('click', async () => { if (await setToken($('token-input2').value)) { toast(cloud.on ? 'Gekoppeld' : 'Ontkoppeld'); showHome(); } else toast('Sleutel werkt niet'); });

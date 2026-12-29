@@ -1,7 +1,7 @@
 :root {
-  --bg-deep: #0f0f10; --bg: #141415; --card: #19191b; --raised: #232325;
-  --line: rgba(237, 237, 237, 0.08); --line-strong: rgba(237, 237, 237, 0.18);
-  --text: #ededed; --text-2: #a1a1a6; --muted: #85858b;
+  --bg-deep: #0a0a0c; --bg: #0d0d0f; --card: #151518; --raised: #1e1e22;
+  --line: rgba(244, 242, 238, 0.08); --line-strong: rgba(244, 242, 238, 0.16);
+  --text: #f4f2ee; --text-2: #a1a1a8; --muted: #7a7a82;
   --accent: #e5484d; --accent2: #f05d62; --ok: #4cc38a;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
@@ -383,7 +383,7 @@ html.touch.skin:not(.pad) .pill {
 
 .home-shell {
   flex: 1 1 auto; min-width: 0; max-width: 1200px; margin: 0 auto;
-  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   display: flex; flex-direction: column; gap: 20px;
 }
 @media (min-width: 960px) {
@@ -414,17 +414,21 @@ html.touch.skin:not(.pad) .pill {
   .home-head .cloud { display: none; }
 }
 
-/* Hero-kaart: rustig mat grafiet met echt hoesje als enige kleurmoment */
+/* Borderless Hero (10-skills: geen geneste kaarten, wel karmijnrode cartridge-streep) */
 .hero-card {
-  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-  padding: 12px; display: grid; grid-template-columns: 1fr; gap: 16px;
+  background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+  padding: 0 0 20px; display: grid; grid-template-columns: 1fr; gap: 16px;
 }
 @media (min-width: 720px) {
-  .hero-card { grid-template-columns: 340px 1fr; gap: 28px; padding: 20px; align-items: center; }
+  .hero-card { grid-template-columns: 360px 1fr; gap: 28px; padding: 0 0 24px; align-items: center; }
 }
 .hero-screen {
-  position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden;
+  position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden;
   background: var(--bg-deep); border: 1px solid var(--line-strong);
+}
+.hero-screen::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+  background: var(--accent); z-index: 2; pointer-events: none;
 }
 #hero-thumb { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated; }
 #hero-thumb.is-cover { image-rendering: auto; object-position: center center; }
@@ -450,13 +454,14 @@ html.touch.skin:not(.pad) .pill {
   transition: opacity 150ms var(--ease), transform 120ms var(--ease);
 }
 .btn-solid:hover { opacity: .92; }
-.btn-solid:active { transform: scale(.98); }
+.btn-solid:active { transform: scale(.97); }
 .btn-outline {
   appearance: none; height: 42px; padding: 0 16px; border-radius: 8px;
   background: var(--raised); border: 1px solid var(--line-strong); color: var(--text);
   font: 500 14px/1 inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
-  transition: background-color 150ms var(--ease), border-color 150ms var(--ease);
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease), transform 140ms var(--ease);
 }
+.btn-outline:active { transform: scale(.97); }
 .btn-outline:hover { background: #2b2b2e; border-color: rgba(237,237,237,.32); }
 .cheat-cnt {
   font-size: 12px; color: var(--ok); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -482,16 +487,21 @@ html.touch.skin:not(.pad) .pill {
 
 .game-card {
   appearance: none; text-align: left; font: inherit; color: var(--text); cursor: pointer;
-  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
   padding: 8px; display: flex; flex-direction: column; gap: 8px; min-width: 0;
-  transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
+  transition: border-color 160ms var(--ease), background-color 160ms var(--ease), transform 140ms var(--ease);
 }
+.game-card:active { transform: scale(.97); }
 .game-card:hover, .game-card:focus-visible {
-  outline: none; background: var(--raised); border-color: rgba(237,237,237,.32);
+  outline: none; background: var(--raised); border-color: rgba(244,242,238,.30);
 }
 .game-card.active {
-  background: var(--raised); border-color: rgba(237,237,237,.45);
+  background: var(--raised); border-color: rgba(244,242,238,.48);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.10);
+}
+.game-card.active .gc-art::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3.5px;
+  background: var(--accent); z-index: 2; pointer-events: none;
 }
 .gc-art {
   width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden;
@@ -513,23 +523,47 @@ html.touch.skin:not(.pad) .pill {
 }
 .gc-save-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); margin-right: 4px; vertical-align: 1px; }
 
-/* Gedockte snelle cheats-kolom op Mac desktop */
+/* Hairline Cheats-kolom op Mac desktop (10-skills: geen kaart-in-kaart) */
 .dock-cheats {
-  display: none; background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-  padding: 16px; flex-direction: column; gap: 10px;
+  display: none; background: transparent; border: 0; border-left: 1px solid var(--line);
+  border-radius: 0; padding: 0 0 0 20px; flex-direction: column; gap: 6px;
 }
 @media (min-width: 1080px) { .dock-cheats { display: flex; } }
 .dc-head { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .dc-title { font-size: 14px; font-weight: 500; color: var(--text); }
 .dc-count { font-size: 12px; color: var(--ok); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
-.dc-list { display: flex; flex-direction: column; gap: 8px; }
+.dc-list { display: flex; flex-direction: column; gap: 0; }
+.dc-list .ch-row {
+  background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+  padding: 11px 2px;
+}
+.dc-list .ch-row:hover { background: transparent; }
+.dc-list .ch-row.on { background: transparent; border-color: var(--line); }
 .dc-more {
-  appearance: none; margin-top: 4px; width: 100%; height: 34px; border-radius: 8px;
+  appearance: none; margin-top: 8px; width: 100%; height: 34px; border-radius: 8px;
   background: transparent; border: 1px solid var(--line); color: var(--text-2);
   font: 500 12px/1 inherit; cursor: pointer;
-  transition: background-color 150ms var(--ease), color 150ms var(--ease);
+  transition: background-color 160ms var(--ease), color 160ms var(--ease);
 }
 .dc-more:hover { background: var(--raised); color: var(--text); }
+
+/* 1-duims onderste tabbalk voor iPhone & iPad (< 960px) */
+.mob-tabs {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 12;
+  background: rgba(10, 10, 12, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+  padding: 0 8px env(safe-area-inset-bottom);
+  display: grid; grid-template-columns: repeat(4, 1fr);
+}
+@media (min-width: 960px) { .mob-tabs { display: none; } }
+.mob-tab {
+  appearance: none; border: 0; border-top: 2px solid transparent; background: transparent;
+  color: var(--muted); height: 52px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font: 500 11px/1 inherit; transition: color 160ms var(--ease), transform 140ms var(--ease);
+}
+.mob-tab:active { transform: scale(.95); }
+.mob-tab.active { color: var(--text); border-top-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .game-card, .ch-row, .ch-sw, .ch-sw::after { transition: none; }
 }
