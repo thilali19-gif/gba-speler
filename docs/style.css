@@ -422,13 +422,14 @@ html.touch.skin:not(.pad) .pill {
 @media (min-width: 720px) {
   .hero-card { grid-template-columns: 360px 1fr; gap: 28px; padding: 0 0 24px; align-items: center; }
 }
+.hero-art { perspective: 900px; }
 .hero-screen {
   position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden;
   background: var(--bg-deep); border: 1px solid var(--line-strong);
 }
 .hero-screen::before {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
-  background: var(--accent); z-index: 2; pointer-events: none;
+  background: var(--accent); z-index: 3; pointer-events: none;
 }
 #hero-thumb { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated; }
 #hero-thumb.is-cover { image-rendering: auto; object-position: center center; }
@@ -501,7 +502,7 @@ html.touch.skin:not(.pad) .pill {
 }
 .game-card.active .gc-art::before {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3.5px;
-  background: var(--accent); z-index: 2; pointer-events: none;
+  background: var(--accent); z-index: 3; pointer-events: none;
 }
 .gc-art {
   width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden;
@@ -522,6 +523,197 @@ html.touch.skin:not(.pad) .pill {
   font-variant-numeric: tabular-nums;
 }
 .gc-save-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); margin-right: 4px; vertical-align: 1px; }
+
+/* Collector's Foil Covers (Optie 1 — Glanzende Collector's Foil) */
+.game-card.has-cover,
+.hero-screen.has-cover {
+  --mx: 28;
+  --my: 30;
+  --angle: 118deg;
+  --rim-angle: 132deg;
+  --holo-opacity: 0.14;
+  --glare-opacity: 0.34;
+  --foil-rx: 0deg;
+  --foil-ry: 0deg;
+  --foil-scale: 1;
+  --foil-accent: #d4af37;
+  --foil-accent2: #f3e2a8;
+}
+.game-card.has-cover[data-game="HTRK"],
+.hero-screen.has-cover[data-game="HTRK"] {
+  --foil-accent: #10b981;
+  --foil-accent2: #34d399;
+}
+.game-card.has-cover[data-game="HTFR"],
+.hero-screen.has-cover[data-game="HTFR"] {
+  --foil-accent: #f97316;
+  --foil-accent2: #fb923c;
+}
+.game-card.has-cover[data-game="HTHG"],
+.hero-screen.has-cover[data-game="HTHG"] {
+  --foil-accent: #eab308;
+  --foil-accent2: #fde047;
+}
+.game-card.has-cover[data-game="HTB2"],
+.hero-screen.has-cover[data-game="HTB2"] {
+  --foil-accent: #38bdf8;
+  --foil-accent2: #818cf8;
+}
+
+.hero-screen.has-cover {
+  transform: perspective(900px) rotateX(var(--foil-rx, 0deg)) rotateY(var(--foil-ry, 0deg)) scale3d(var(--foil-scale, 1), var(--foil-scale, 1), 1);
+  transform-style: preserve-3d;
+  will-change: transform;
+  box-shadow:
+    0 10px 26px -8px rgba(0, 0, 0, 0.58),
+    0 2px 8px rgba(0, 0, 0, 0.36);
+  transition: box-shadow 220ms var(--ease);
+}
+.hero-screen.has-cover:hover,
+.hero-screen.has-cover.foil-active {
+  box-shadow:
+    0 16px 36px -8px rgba(0, 0, 0, 0.72),
+    0 4px 12px rgba(0, 0, 0, 0.44);
+}
+.hero-screen.has-cover #hero-thumb.is-cover,
+.game-card.has-cover .gc-cover {
+  transform: translateZ(0);
+  -webkit-user-drag: none;
+}
+
+.game-card.has-cover .gc-art {
+  transform: perspective(900px) rotateX(var(--foil-rx, 0deg)) rotateY(var(--foil-ry, 0deg)) scale3d(var(--foil-scale, 1), var(--foil-scale, 1), 1);
+  transform-style: preserve-3d;
+  will-change: transform;
+  box-shadow:
+    0 6px 16px -6px rgba(0, 0, 0, 0.52),
+    0 1px 4px rgba(0, 0, 0, 0.32);
+  transition: box-shadow 220ms var(--ease);
+}
+.game-card.has-cover:hover .gc-art,
+.game-card.has-cover:focus-visible .gc-art,
+.game-card.has-cover.foil-active .gc-art {
+  box-shadow:
+    0 12px 26px -6px rgba(0, 0, 0, 0.68),
+    0 3px 10px rgba(0, 0, 0, 0.40);
+}
+
+.hero-screen:not(.has-cover) .foil-holo,
+.hero-screen:not(.has-cover) .foil-glare,
+.hero-screen:not(.has-cover) .foil-rim,
+.game-card:not(.has-cover) .foil-holo,
+.game-card:not(.has-cover) .foil-glare,
+.game-card:not(.has-cover) .foil-rim {
+  display: none;
+}
+
+.game-card.has-cover .gc-art .foil-holo,
+.game-card.has-cover .gc-art .foil-glare,
+.game-card.has-cover .gc-art .foil-rim,
+.hero-screen.has-cover .foil-holo,
+.hero-screen.has-cover .foil-glare,
+.hero-screen.has-cover .foil-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.game-card.has-cover .gc-art .foil-holo,
+.hero-screen.has-cover .foil-holo {
+  mix-blend-mode: color-dodge;
+  opacity: var(--holo-opacity);
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.055) 0px,
+      rgba(255, 255, 255, 0.055) 1px,
+      transparent 1px,
+      transparent 3.5px
+    ),
+    linear-gradient(
+      var(--angle),
+      rgba(255, 215, 130, 0.0) 8%,
+      rgba(242, 204, 128, 0.38) 24%,
+      rgba(138, 224, 210, 0.34) 38%,
+      rgba(220, 232, 255, 0.42) 50%,
+      rgba(218, 178, 245, 0.30) 62%,
+      rgba(248, 214, 138, 0.36) 76%,
+      rgba(255, 215, 130, 0.0) 92%
+    ),
+    radial-gradient(
+      circle at calc(var(--mx) * 1%) calc(var(--my) * 1%),
+      var(--foil-accent2) 0%,
+      var(--foil-accent) 24%,
+      transparent 62%
+    );
+  background-size: 100% 100%, 220% 220%, 140% 140%;
+  background-position:
+    0 0,
+    calc(var(--mx) * 1%) calc(var(--my) * 1%),
+    center;
+  -webkit-mask-image: radial-gradient(
+    ellipse 78% 72% at calc(var(--mx) * 1%) calc(var(--my) * 1%),
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.55) 48%,
+    rgba(0, 0, 0, 0.16) 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 78% 72% at calc(var(--mx) * 1%) calc(var(--my) * 1%),
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.55) 48%,
+    rgba(0, 0, 0, 0.16) 100%
+  );
+}
+
+.game-card.has-cover .gc-art .foil-glare,
+.hero-screen.has-cover .foil-glare {
+  mix-blend-mode: screen;
+  opacity: var(--glare-opacity);
+  background-image:
+    radial-gradient(
+      ellipse 56% 52% at calc(var(--mx) * 1%) calc(var(--my) * 1%),
+      rgba(255, 253, 246, 0.28) 0%,
+      rgba(255, 249, 234, 0.11) 36%,
+      rgba(255, 248, 230, 0.0) 70%
+    ),
+    linear-gradient(
+      var(--angle),
+      transparent 24%,
+      rgba(255, 255, 255, 0.03) 39%,
+      rgba(255, 252, 242, 0.20) 49.5%,
+      rgba(255, 255, 255, 0.06) 54%,
+      transparent 68%
+    );
+  background-size: 100% 100%, 230% 230%;
+  background-position:
+    center,
+    calc(var(--mx) * 1%) calc(var(--my) * 1%);
+}
+
+.game-card.has-cover .gc-art .foil-rim,
+.hero-screen.has-cover .foil-rim {
+  padding: 1px;
+  background: linear-gradient(
+    var(--rim-angle),
+    rgba(255, 252, 240, 0.62) 0%,
+    var(--foil-accent2) 16%,
+    rgba(255, 255, 255, 0.10) 42%,
+    rgba(255, 255, 255, 0.04) 68%,
+    var(--foil-accent) 88%,
+    rgba(255, 252, 240, 0.42) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0.88;
+}
 
 /* Hairline Cheats-kolom op Mac desktop (10-skills: geen kaart-in-kaart) */
 .dock-cheats {
@@ -566,6 +758,21 @@ html.touch.skin:not(.pad) .pill {
 .mob-tab.active { color: var(--text); border-top-color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .game-card, .ch-row, .ch-sw, .ch-sw::after { transition: none; }
+  .game-card.has-cover .gc-art,
+  .hero-screen.has-cover {
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+  .game-card.has-cover,
+  .hero-screen.has-cover {
+    --mx: 28;
+    --my: 30;
+    --angle: 118deg;
+    --rim-angle: 132deg;
+    --holo-opacity: 0.14;
+    --glare-opacity: 0.30;
+  }
 }
 
 /* In-game LCD-box, filters, iPhone Hold-B & SkyEmu Save-Slots */

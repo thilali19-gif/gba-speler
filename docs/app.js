@@ -1444,8 +1444,230 @@ addEventListener('blur', goAway);
 addEventListener('focus', comeBack);
 addEventListener('pagehide', () => { if (running) { saveLocal(); saveCloud(); } });
 
+/* ---------- Collector's Foil (3D kanteling + holo-glans op startscherm) ---------- */
+const FOIL_THEMES = {
+  HTRK: { accent: '#10b981', accent2: '#34d399' },
+  HTFR: { accent: '#f97316', accent2: '#fb923c' },
+  HTHG: { accent: '#eab308', accent2: '#fde047' },
+  HTB2: { accent: '#38bdf8', accent2: '#818cf8' },
+};
+const FOIL_FALLBACK = { accent: '#d4af37', accent2: '#f3e2a8' };
+const foilThemeFor = id => FOIL_THEMES[gameCode(id)] || FOIL_FALLBACK;
+
+function ensureFoilLayers(el) {
+  if (!el || el.querySelector('.foil-holo')) return;
+  const frag = document.createDocumentFragment();
+  for (const cls of ['foil-holo', 'foil-glare', 'foil-rim']) {
+    const d = document.createElement('div');
+    d.className = cls;
+    d.setAttribute('aria-hidden', 'true');
+    frag.appendChild(d);
+  }
+  el.appendChild(frag);
+}
+
+const foilFX = (() => {
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const FOIL_PROPS = ['--mx', '--my', '--angle', '--rim-angle', '--holo-opacity', '--glare-opacity', '--foil-rx', '--foil-ry', '--foil-scale'];
+  const REST = {
+    mx: 28,
+    my: 30,
+    angle: 115 + (28 - 50) * 0.55 - (30 - 50) * 0.25,
+    rimAngle: Math.atan2(30 - 50, 28 - 50) * 180 / Math.PI + 135,
+    holo: 0.14,
+    glare: 0.34,
+    rx: 0,
+    ry: 0,
+    scale: 1,
+  };
+
+  const items = new Map();
+  let rafId = 0;
+
+  const rmQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)') || null;
+  let reduced = !!rmQuery?.matches;
+
+  function cancelRaf() {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  }
+
+  function resetElement(el) {
+    if (!el || !el.style || typeof el.style.removeProperty !== 'function') return;
+    for (const p of FOIL_PROPS) el.style.removeProperty(p);
+  }
+
+  function applyProps(el, s) {
+    const st = el.style;
+    st.setProperty('--mx', s.mx.toFixed(2));
+    st.setProperty('--my', s.my.toFixed(2));
+    st.setProperty('--angle', s.angle.toFixed(2) + 'deg');
+    st.setProperty('--rim-angle', s.rimAngle.toFixed(2) + 'deg');
+    st.setProperty('--holo-opacity', s.holo.toFixed(3));
+    st.setProperty('--glare-opacity', s.glare.toFixed(3));
+    st.setProperty('--foil-rx', s.rx.toFixed(2) + 'deg');
+    st.setProperty('--foil-ry', s.ry.toFixed(2) + 'deg');
+    st.setProperty('--foil-scale', s.scale.toFixed(4));
+  }
+
+  function angleDiff(a, b) {
+    return ((b - a + 540) % 360) - 180;
+  }
+
+  function onRmChange(e) {
+    reduced = !!e.matches;
+    if (reduced) {
+      cancelRaf();
+      for (const st of items.values()) {
+        st.active = false;
+        st.moving = false;
+        Object.assign(st.cur, REST);
+        Object.assign(st.tgt, REST);
+        resetElement(st.el);
+      }
+    }
+  }
+  if (rmQuery) {
+    if (rmQuery.addEventListener) rmQuery.addEventListener('change', onRmChange);
+    else if (rmQuery.addListener) rmQuery.addListener(onRmChange);
+  }
+
+  function tick() {
+    rafId = 0;
+    if (reduced || !items.size) return;
+    let anyMoving = false;
+    for (const st of items.values()) {
+      if (!st.moving) continue;
+      const k = st.active ? 0.18 : 0.10;
+      const c = st.cur, t = st.tgt;
+      c.mx += (t.mx - c.mx) * k;
+      c.my += (t.my - c.my) * k;
+      c.angle += (t.angle - c.angle) * k;
+      c.rimAngle += angleDiff(c.rimAngle, t.rimAngle) * k;
+      c.holo += (t.holo - c.holo) * k;
+      c.glare += (t.glare - c.glare) * k;
+      c.rx += (t.rx - c.rx) * k;
+      c.ry += (t.ry - c.ry) * k;
+      c.scale += (t.scale - c.scale) * k;
+
+      const settled =
+        Math.abs(c.mx - t.mx) < 0.05 &&
+        Math.abs(c.my - t.my) < 0.05 &&
+        Math.abs(c.angle - t.angle) < 0.05 &&
+        Math.abs(angleDiff(c.rimAngle, t.rimAngle)) < 0.1 &&
+        Math.abs(c.holo - t.holo) < 0.002 &&
+        Math.abs(c.glare - t.glare) < 0.002 &&
+        Math.abs(c.rx - t.rx) < 0.02 &&
+        Math.abs(c.ry - t.ry) < 0.02 &&
+        Math.abs(c.scale - t.scale) < 0.0005;
+
+      if (settled) {
+        Object.assign(c, t);
+        st.moving = false;
+      } else {
+        anyMoving = true;
+      }
+      applyProps(st.el, c);
+    }
+    if (anyMoving) rafId = requestAnimationFrame(tick);
+  }
+
+  function kick() {
+    if (!rafId && !reduced) rafId = requestAnimationFrame(tick);
+  }
+
+  function setTargetFromPoint(st, clientX, clientY) {
+    if (reduced) return;
+    const rect = st.el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = clamp((clientX - rect.left) / rect.width, 0, 1);
+    const ny = clamp((clientY - rect.top) / rect.height, 0, 1);
+    const mx = nx * 100;
+    const my = ny * 100;
+    const dist = Math.min(1, Math.hypot(nx - 0.5, ny - 0.5) * 2);
+    const t = st.tgt;
+    t.mx = mx;
+    t.my = my;
+    t.angle = 115 + (mx - 50) * 0.55 - (my - 50) * 0.25;
+    t.rimAngle = Math.atan2(my - 50, mx - 50) * 180 / Math.PI + 135;
+    t.rx = clamp((0.5 - ny) * 12, -6, 6);
+    t.ry = clamp((nx - 0.5) * 14, -7, 7);
+    t.scale = 1.02;
+    t.holo = clamp(0.26 + dist * 0.14, 0.24, 0.36);
+    t.glare = clamp(0.72 + dist * 0.20, 0.65, 0.90);
+    st.active = true;
+    st.moving = true;
+    kick();
+  }
+
+  function setRestTarget(st) {
+    if (reduced) return;
+    st.active = false;
+    Object.assign(st.tgt, REST);
+    st.moving = true;
+    kick();
+  }
+
+  function bind(el) {
+    if (items.has(el)) return;
+    const st = { el, active: false, moving: false, cur: { ...REST }, tgt: { ...REST }, handlers: null };
+    const onPointerEnter = e => { if (e.pointerType !== 'touch') setTargetFromPoint(st, e.clientX, e.clientY); };
+    const onPointerMove = e => { if (e.pointerType !== 'touch') setTargetFromPoint(st, e.clientX, e.clientY); };
+    const onPointerLeave = e => { if (e.pointerType !== 'touch') setRestTarget(st); };
+    const onTouchStart = e => { const t = e.touches?.[0]; if (t) setTargetFromPoint(st, t.clientX, t.clientY); };
+    const onTouchMove = e => { const t = e.touches?.[0]; if (t) setTargetFromPoint(st, t.clientX, t.clientY); };
+    const onTouchEnd = () => { setRestTarget(st); };
+
+    el.addEventListener('pointerenter', onPointerEnter);
+    el.addEventListener('pointermove', onPointerMove);
+    el.addEventListener('pointerleave', onPointerLeave);
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: true });
+    el.addEventListener('touchend', onTouchEnd, { passive: true });
+    el.addEventListener('touchcancel', onTouchEnd, { passive: true });
+
+    st.handlers = { onPointerEnter, onPointerMove, onPointerLeave, onTouchStart, onTouchMove, onTouchEnd };
+    items.set(el, st);
+  }
+
+  function unbind(el) {
+    const st = items.get(el);
+    if (!st) return;
+    const h = st.handlers;
+    el.removeEventListener('pointerenter', h.onPointerEnter);
+    el.removeEventListener('pointermove', h.onPointerMove);
+    el.removeEventListener('pointerleave', h.onPointerLeave);
+    el.removeEventListener('touchstart', h.onTouchStart);
+    el.removeEventListener('touchmove', h.onTouchMove);
+    el.removeEventListener('touchend', h.onTouchEnd);
+    el.removeEventListener('touchcancel', h.onTouchEnd);
+    resetElement(el);
+    items.delete(el);
+  }
+
+  function detach() {
+    cancelRaf();
+    for (const el of [...items.keys()]) unbind(el);
+  }
+
+  function refresh() {
+    const home = $('home');
+    if (!home || home.hidden || typeof home.querySelectorAll !== 'function') { detach(); return; }
+    const next = new Set(home.querySelectorAll('.game-card.has-cover, #hero-screen.has-cover'));
+    for (const el of [...items.keys()]) {
+      if (!next.has(el) || !el.isConnected) unbind(el);
+    }
+    for (const el of next) bind(el);
+  }
+
+  return { refresh, detach, resetElement };
+})();
+
 /* ---------- schermen ---------- */
-function show(id) { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; }
+function show(id) {
+  for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id;
+  if (id === 'home') foilFX.refresh();
+  else foilFX.detach();
+}
 let toastT;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
 function clock(ts) {
@@ -1490,28 +1712,48 @@ async function renderHome() {
   $('play').textContent = local ? 'Verder spelen' : 'Spelen';
   const badge = $('hero-badge');
   if (badge) badge.textContent = romInfo?.kind === 'ds' ? 'Nintendo DS' : 'GBA';
-  const img = $('hero-thumb'), ph = $('hero-placeholder');
+  const img = $('hero-thumb'), ph = $('hero-placeholder'), heroScreen = $('hero-screen');
   const thumb = romInfo ? await db.get('thumb:' + romInfo.id) : null;
   const cover = romInfo ? gameCover(romInfo.id) : null;
+  const resetHeroFoil = () => {
+    if (!heroScreen) return;
+    heroScreen.classList?.remove?.('has-cover');
+    if (heroScreen.dataset) delete heroScreen.dataset.game;
+    heroScreen.style?.removeProperty?.('--foil-accent');
+    heroScreen.style?.removeProperty?.('--foil-accent2');
+    foilFX.resetElement(heroScreen);
+  };
   if (img && ph) {
     const showPlaceholder = () => {
       img.hidden = true;
       img.classList.remove('is-cover');
       ph.hidden = false;
+      resetHeroFoil();
       const code = gameCode(id);
       ph.innerHTML = `<small>${romInfo?.kind === 'ds' ? 'NTR' : 'AGB'} · ${code}</small><span>${romInfo?.name || 'Pokémon'}</span>`;
+      if (!$('home')?.hidden) foilFX.refresh();
     };
     if (cover) {
       img.onerror = showPlaceholder;
       img.src = cover; img.classList.add('is-cover'); img.hidden = false; ph.hidden = true;
+      if (heroScreen) {
+        const ft = foilThemeFor(id);
+        heroScreen.classList?.add?.('has-cover');
+        if (heroScreen.dataset) heroScreen.dataset.game = gameCode(id);
+        heroScreen.style?.setProperty?.('--foil-accent', ft.accent);
+        heroScreen.style?.setProperty?.('--foil-accent2', ft.accent2);
+        ensureFoilLayers(heroScreen);
+      }
     } else if (thumb) {
       img.onerror = showPlaceholder;
       img.src = thumb; img.classList.remove('is-cover'); img.hidden = false; ph.hidden = true;
+      resetHeroFoil();
     } else {
       img.onerror = null;
       showPlaceholder();
     }
   }
+  if (!$('home')?.hidden) foilFX.refresh();
   await loadAndApplyCheats();
   prewarmEngine(romInfo?.kind || 'gba');
 }
@@ -1531,13 +1773,20 @@ function renderGames() {
     const hasSave = savedIds.has(f.id);
     const isActive = f.id === romInfo?.id;
     const cover = f.cover || gameCover(f.id) || gameCover(f.name);
+    const code = gameCode(f.id);
     const cheatTotal = (window.Extra?.getCheats?.(f.id) || []).length;
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'game-card' + (isActive ? ' active' : '');
+    b.className = 'game-card' + (isActive ? ' active' : '') + (cover ? ' has-cover' : '');
+    if (cover) {
+      const ft = foilThemeFor(f.id);
+      b.dataset.game = code;
+      b.style.setProperty('--foil-accent', ft.accent);
+      b.style.setProperty('--foil-accent2', ft.accent2);
+    }
     const artHtml = cover
-      ? `<img class="gc-cover" src="${cover}" alt="" loading="lazy" decoding="async">`
-      : `<div class="gc-mono"><small>${f.kind === 'ds' ? 'NTR' : 'AGB'} · ${gameCode(f.id)}</small><strong>${f.title}</strong></div>`;
+      ? `<img class="gc-cover" src="${cover}" alt="" loading="lazy" decoding="async"><div class="foil-holo" aria-hidden="true"></div><div class="foil-glare" aria-hidden="true"></div><div class="foil-rim" aria-hidden="true"></div>`
+      : `<div class="gc-mono"><small>${f.kind === 'ds' ? 'NTR' : 'AGB'} · ${code}</small><strong>${f.title}</strong></div>`;
     b.innerHTML = `
       <div class="gc-art">${artHtml}</div>
       <div class="gc-body">
@@ -1547,12 +1796,19 @@ function renderGames() {
     if (cover) {
       const coverImg = b.querySelector('.gc-cover');
       coverImg?.addEventListener('error', () => {
-        coverImg.parentElement.innerHTML = `<div class="gc-mono"><small>${f.kind === 'ds' ? 'NTR' : 'AGB'} · ${gameCode(f.id)}</small><strong>${f.title}</strong></div>`;
+        b.classList.remove('has-cover');
+        delete b.dataset.game;
+        b.style.removeProperty('--foil-accent');
+        b.style.removeProperty('--foil-accent2');
+        foilFX.resetElement(b);
+        coverImg.parentElement.innerHTML = `<div class="gc-mono"><small>${f.kind === 'ds' ? 'NTR' : 'AGB'} · ${code}</small><strong>${f.title}</strong></div>`;
+        if (!$('home')?.hidden) foilFX.refresh();
       });
     }
     b.addEventListener('click', () => { if (!isActive) switchGame(f); else startGame(); });
     box.appendChild(b);
   }
+  if (!$('home')?.hidden) foilFX.refresh();
 }
 async function switchGame(f) {
   try {
