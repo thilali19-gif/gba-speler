@@ -51,11 +51,16 @@
   .qr-badge.ok::before { background: #4cc38a; }
   .tv-nav-btn {
     height: 36px; padding: 0 14px; border-radius: 8px;
-    background: #19191b; border: 1px solid rgba(237, 237, 237, 0.12);
-    color: #a1a1a6; font: 500 13px/1 inherit; cursor: pointer; outline: none;
+    background: #19191b; border: 1px solid rgba(237, 237, 237, 0.14);
+    color: #ededed; font: 500 13px/1 inherit; cursor: pointer; outline: none;
     display: inline-flex; align-items: center;
   }
-  .tv-nav-btn svg { margin-right: 8px; color: #85858b; }
+  .tv-nav-btn svg { margin-right: 8px; color: #a1a1a6; }
+  .tv-nav-btn.focused {
+    background: #ededed; color: #141415; border-color: #ededed;
+    box-shadow: 0 0 0 3px rgba(237, 237, 237, 0.4);
+  }
+  .tv-nav-btn.focused svg { color: #141415; }
 
   /* Rustige asymmetrische feature-stage (zonder kleurwaas of gloed) */
   .stage {
@@ -77,16 +82,24 @@
   }
   .stage-actions { display: flex; align-items: center; }
   .tv-btn-primary {
-    height: 48px; padding: 0 24px; border-radius: 10px; border: 0;
+    height: 48px; padding: 0 24px; border-radius: 10px; border: 2px solid transparent;
     background: #ededed; color: #141415; font: 500 15px/1 inherit;
     display: inline-flex; align-items: center; cursor: pointer; outline: none; margin-right: 12px;
+  }
+  .tv-btn-primary.focused {
+    box-shadow: 0 0 0 3px rgba(237, 237, 237, 0.55);
   }
   .tv-btn-primary svg { margin-right: 10px; }
   .tv-btn-sec {
     height: 48px; padding: 0 20px; border-radius: 10px;
-    background: #232325; border: 1px solid rgba(237, 237, 237, 0.18); color: #ededed;
+    background: #232325; border: 2px solid rgba(237, 237, 237, 0.18); color: #ededed;
     font: 500 15px/1 inherit; display: inline-flex; align-items: center; cursor: pointer; outline: none;
   }
+  .tv-btn-sec.focused {
+    background: #ededed; color: #141415; border-color: #ededed;
+    box-shadow: 0 0 0 3px rgba(237, 237, 237, 0.45);
+  }
+  .tv-btn-sec.focused svg, .tv-btn-sec.focused .tv-cheat-cnt { color: #141415; }
   .tv-btn-sec svg { margin-right: 10px; color: #a1a1a6; }
   .tv-cheat-cnt {
     margin-left: 8px; font-size: 13px; color: #4cc38a;
@@ -97,7 +110,7 @@
     background: #19191b; border: 1px solid rgba(237, 237, 237, 0.18);
     position: relative;
   }
-  #spotBg { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
+  #spotBg { width: 100%; height: 100%; object-fit: cover; object-position: center center; display: block; }
   .spot-mono {
     width: 100%; height: 100%; padding: 28px; background: #121316;
     display: none; flex-direction: column; justify-content: space-between;
@@ -113,7 +126,7 @@
   .spot-preview.on { display: block; }
   #spotImg { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated; }
 
-  /* Compacte 5-spellen horizontale rij (-48% kaartoppervlak vs oud!) */
+  /* Compacte 4-spellen horizontale rij */
   .grid-label {
     font-size: 16px; font-weight: 500; color: #ededed;
     margin: 0 0 14px; display: flex; justify-content: space-between; align-items: baseline;
@@ -126,7 +139,7 @@
     display: flex; flex-wrap: nowrap; align-items: stretch;
   }
   .card {
-    width: calc((100% - 64px) / 5); height: 224px;
+    width: calc((100% - 48px) / 4); height: 224px;
     margin: 0 16px 0 0; padding: 8px;
     border-radius: 14px; border: 1px solid rgba(237, 237, 237, 0.08);
     background: #19191b; color: #ededed; text-align: left;
@@ -144,7 +157,7 @@
     width: 100%; height: 146px; border-radius: 8px; overflow: hidden;
     background: #0f0f10; flex: none;
   }
-  .card-cover { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
+  .card-cover { width: 100%; height: 100%; object-fit: cover; object-position: center center; display: block; }
   .card-mono {
     width: 100%; height: 100%; padding: 12px; background: #121316;
     border: 1px solid rgba(237, 237, 237, 0.08); border-radius: 8px;
@@ -187,15 +200,15 @@
   }
   #qrModal.on { display: flex; }
   .qr-card {
-    width: 440px; padding: 28px; border-radius: 16px;
-    background: #19191b; border: 1px solid rgba(237, 237, 237, 0.18);
+    width: 480px; padding: 32px; border-radius: 16px;
+    background: #19191b; border: 1px solid rgba(237, 237, 237, 0.22);
     text-align: center;
   }
-  .qr-title { font-size: 20px; font-weight: 500; margin-bottom: 8px; color: #ededed; }
-  .qr-sub { font-size: 14px; color: #a1a1a6; line-height: 1.45; margin-bottom: 20px; }
-  .qr-box { display: inline-block; padding: 14px; border-radius: 12px; background: #ffffff; }
-  #qrCanvas { display: block; width: 200px; height: 200px; image-rendering: pixelated; }
-  .qr-foot { margin-top: 18px; font-size: 13px; color: #85858b; }
+  .qr-title { font-size: 22px; font-weight: 500; margin-bottom: 8px; color: #ededed; }
+  .qr-sub { font-size: 15px; color: #a1a1a6; line-height: 1.45; margin-bottom: 22px; }
+  .qr-box { display: inline-block; padding: 20px; border-radius: 14px; background: #ffffff; }
+  #qrCanvas { display: block; width: 280px; height: 280px; image-rendering: pixelated; }
+  .qr-foot { margin-top: 20px; font-size: 14px; color: #a1a1a6; }
 
   #play {
     position: absolute; top: 0; right: 0; bottom: 0; left: 0;
@@ -371,13 +384,13 @@
       </div>
       <div class="stage-art">
         <img id="spotBg" src="covers/HTB2.jpg" alt="">
-        <div class="spot-mono" id="spotMono"><small id="spotMonoCode">AGB · BPRE</small><strong id="spotMonoName">Originele FireRed</strong></div>
+        <div class="spot-mono" id="spotMono"><small id="spotMonoCode"></small><strong id="spotMonoName"></strong></div>
         <div class="spot-preview" id="spotPreview"><img id="spotImg" alt=""></div>
       </div>
     </main>
 
     <section>
-      <div class="grid-label"><span>Jouw bibliotheek</span><span class="grid-count">5 spellen</span></div>
+      <div class="grid-label"><span>Jouw bibliotheek</span><span class="grid-count">4 spellen</span></div>
       <div class="cards" id="cards">
         <button class="card focused" data-game="HTB2">
           <div class="card-art"><img class="card-cover" src="covers/HTB2.jpg" alt=""></div>
@@ -411,23 +424,16 @@
             <div class="csub">Johto en Kanto · Alle 16 Gyms en cloud-sync met Mac en iPhone</div>
           </div>
         </button>
-        <button class="card" data-game="BPRE">
-          <div class="card-art"><div class="card-mono"><small>AGB · BPRE</small><strong>Originele FireRed</strong></div></div>
-          <div class="card-body">
-            <div class="cname">Originele FireRed</div>
-            <div class="cmeta"><span>GBA</span><span data-ch="BPRE">10 cheats</span></div>
-            <div class="csub">Klassieke Kanto-save met je eigen 119 Pokémon</div>
-          </div>
-        </button>
       </div>
     </section>
 
     <footer class="tv-foot">
       <div>Cloud-sync actief · Alle saves bewaard</div>
       <div class="tv-keys">
-        <span class="tv-kc"><kbd>A</kbd> Spelen</span>
+        <span class="tv-kc"><kbd>▲▼◀▶</kbd> Navigeren</span>
+        <span class="tv-kc"><kbd>OK</kbd> Kiezen</span>
         <span class="tv-kc"><kbd>X</kbd> Cheats</span>
-        <span class="tv-kc"><kbd>Y</kbd> Controller</span>
+        <span class="tv-kc"><kbd>Y</kbd> iPhone QR</span>
         <span class="tv-kc"><kbd>B</kbd> Terug</span>
       </div>
     </footer>
@@ -500,10 +506,9 @@
     HTB2: { id: 'HTB2', kind: 'ds',  name: 'Black 2: Tarik Edition',   region: 'Unova',          rom: 'roms/HTB2.nds', cover: 'covers/HTB2.jpg', cloudParts: ['spel/HTB2_Black2_Tarik.nds.gz.1', 'spel/HTB2_Black2_Tarik.nds.gz.2'] },
     HTRK: { id: 'HTRK', kind: 'gba', name: 'Emerald: Tarik Edition',   region: 'Hoenn',          rom: 'roms/HTRK.gba', cover: 'covers/HTRK.jpg' },
     HTFR: { id: 'HTFR', kind: 'gba', name: 'FireRed: Tarik Edition',   region: 'Kanto',          rom: 'roms/HTFR.gba', cover: 'covers/HTFR.jpg' },
-    HTHG: { id: 'HTHG', kind: 'ds',  name: 'HeartGold: Tarik Edition', region: 'Johto en Kanto', rom: 'roms/HTHG.nds', cover: 'covers/HTHG.jpg' },
-    BPRE: { id: 'BPRE', kind: 'gba', name: 'Originele FireRed',        region: 'Kanto',          rom: 'roms/BPRE.gba', seedSav: 'roms/BPRE.sav', seedState: 'roms/BPRE.state' }
+    HTHG: { id: 'HTHG', kind: 'ds',  name: 'HeartGold: Tarik Edition', region: 'Johto en Kanto', rom: 'roms/HTHG.nds', cover: 'covers/HTHG.jpg' }
   };
-  var PICK_COLS = 5;
+  var PICK_COLS = 4;
   var BITS = { B: 0, Y: 1, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, A: 8, X: 9, L: 10, R: 11 };
   var bit = function (n) { return 1 << BITS[n]; };
 
@@ -747,15 +752,15 @@
     var now = performance.now();
     if (now - lastRemoteMenu < 220) return;
     if (mode === 'picker') {
-      if (mask & bit('LEFT')) { movePick(-1); lastRemoteMenu = now; }
-      else if (mask & bit('RIGHT')) { movePick(1); lastRemoteMenu = now; }
-      else if (mask & bit('UP')) { movePick(-PICK_COLS); lastRemoteMenu = now; }
-      else if (mask & bit('DOWN')) { movePick(PICK_COLS); lastRemoteMenu = now; }
+      if (mask & bit('LEFT')) { pickerNav('left'); lastRemoteMenu = now; }
+      else if (mask & bit('RIGHT')) { pickerNav('right'); lastRemoteMenu = now; }
+      else if (mask & bit('UP')) { pickerNav('up'); lastRemoteMenu = now; }
+      else if (mask & bit('DOWN')) { pickerNav('down'); lastRemoteMenu = now; }
       else if (mask & bit('X')) { lastRemoteMenu = now + 350; openCheats(cards[pickIdx].dataset.game, 'picker'); }
       else if (mask & bit('Y')) { lastRemoteMenu = now + 350; openQrModal(); }
-      else if (mask & (bit('A') | bit('START'))) { lastRemoteMenu = now + 450; startGame(cards[pickIdx].dataset.game); }
+      else if (mask & (bit('A') | bit('START'))) { lastRemoteMenu = now + 450; pickerActivate(); }
     } else if (mode === 'qr') {
-      if (mask & (bit('B') | bit('Y'))) { lastRemoteMenu = now + 350; closeQrModal(); }
+      if (mask & (bit('A') | bit('B') | bit('Y'))) { lastRemoteMenu = now + 350; closeQrModal(); }
     } else if (mode === 'pause') {
       if (mask & bit('UP')) { setPauseFocus(pauseIdx - 1); lastRemoteMenu = now; }
       else if (mask & bit('DOWN')) { setPauseFocus(pauseIdx + 1); lastRemoteMenu = now; }
@@ -1237,17 +1242,60 @@
     updateSpotlight(cards[pickIdx]);
   }
   var qrModal = document.getElementById('qrModal');
+  var btnQr = document.getElementById('btnQr');
+  var btnHeroPlay = document.getElementById('btnHeroPlay');
+  var btnHeroCheats = document.getElementById('btnHeroCheats');
+  var focusZone = 'cards'; // 'top' | 'actions' | 'cards'
+  var actIdx = 0;          // 0 = Verder spelen, 1 = Cheats
+
+  function renderPickerFocus() {
+    if (btnQr) btnQr.classList.toggle('focused', focusZone === 'top');
+    if (btnHeroPlay) btnHeroPlay.classList.toggle('focused', focusZone === 'actions' && actIdx === 0);
+    if (btnHeroCheats) btnHeroCheats.classList.toggle('focused', focusZone === 'actions' && actIdx === 1);
+    for (var k = 0; k < cards.length; k++) {
+      cards[k].classList.toggle('focused', focusZone === 'cards' && k === pickIdx);
+    }
+  }
+  function pickerNav(dir) {
+    if (dir === 'up') {
+      if (focusZone === 'cards') { focusZone = 'actions'; renderPickerFocus(); }
+      else if (focusZone === 'actions') { focusZone = 'top'; renderPickerFocus(); }
+      return;
+    }
+    if (dir === 'down') {
+      if (focusZone === 'top') { focusZone = 'actions'; renderPickerFocus(); }
+      else if (focusZone === 'actions') { focusZone = 'cards'; renderPickerFocus(); }
+      return;
+    }
+    if (dir === 'left' || dir === 'right') {
+      if (focusZone === 'cards') {
+        setPickFocus(pickIdx + (dir === 'right' ? 1 : -1));
+      } else if (focusZone === 'actions') {
+        actIdx = actIdx === 0 ? 1 : 0;
+        renderPickerFocus();
+      }
+    }
+  }
+  function pickerActivate() {
+    if (focusZone === 'top') { openQrModal(); return; }
+    if (focusZone === 'actions') {
+      if (actIdx === 0) startGame(cards[pickIdx].dataset.game);
+      else openCheats(cards[pickIdx].dataset.game, 'picker');
+      return;
+    }
+    startGame(cards[pickIdx].dataset.game);
+  }
   function openQrModal() {
     if (!qrModal) return;
+    drawQr();
     qrModal.classList.add('on');
     mode = 'qr';
   }
   function closeQrModal() {
     if (!qrModal) return;
     qrModal.classList.remove('on');
-    if (mode === 'qr') mode = 'picker';
+    if (mode === 'qr') { mode = 'picker'; renderPickerFocus(); }
   }
-  var btnQr = document.getElementById('btnQr');
   if (btnQr) btnQr.onclick = openQrModal;
   if (qrModal) qrModal.onclick = function (e) { if (e.target === qrModal) closeQrModal(); };
 
@@ -1291,7 +1339,8 @@
   function setPickFocus(i) {
     if (!cards.length) return;
     pickIdx = (i % cards.length + cards.length) % cards.length;
-    for (var k = 0; k < cards.length; k++) cards[k].classList.toggle('focused', k === pickIdx);
+    focusZone = 'cards';
+    renderPickerFocus();
     try { cards[pickIdx].scrollIntoView({ block: 'nearest' }); } catch (e) {}
     updateSpotlight(cards[pickIdx]);
   }
@@ -1354,7 +1403,7 @@
     else if (act === 'switch') backToPicker();
   }
 
-  // ---------- Cheats-lade voor Samsung TV (ALLE 5 spellen, voor én tijdens spelen) ----------
+  // ---------- Cheats-lade voor Samsung TV (ALLE 4 spellen, voor én tijdens spelen) ----------
   var TV_CHEATS_FR = [
     { id: 'fr_catch',  cat: 'Vangen en Shiny', label: '100% vangkans',           desc: 'Elke Poké Ball vangt meteen',            codes: ['87ACF659 707466DC', '8BB602F7 8CEB681A'] },
     { id: 'fr_shiny',  cat: 'Vangen en Shiny', label: 'Altijd Shiny Pokémon',    desc: 'Elke wilde Pokémon verschijnt als Shiny', codes: ['1670047D 04815C68', '18452A7D DDE55BCC'] },
@@ -1391,7 +1440,6 @@
       { id: 'em_walk',   cat: 'Wereld en gemak', label: 'Door muren lopen',        desc: 'Overal doorheen lopen',                  codes: ['7881A409 E2026E0C', '8E883EFF 92E9660D'] }
     ],
     HTFR: TV_CHEATS_FR,
-    BPRE: TV_CHEATS_FR,
     HTHG: [
       { id: 'hg_catch',  cat: 'Vangen en Shiny', label: '100% vangkans',           desc: 'Elke bal vangt meteen',                  codes: ['92246B5A 00002801', '12246B5A 00004280', 'D2000000 00000000'] },
       { id: 'hg_shiny',  cat: 'Vangen en Shiny', label: 'Altijd Shiny Pokémon',    desc: 'Elke wilde Pokémon is Shiny',            codes: ['621D1584 00000000', '0206DEFC 47004800', '0206DF00 02000001', 'E2000000 0000003C', '6800480D 490B6840', '88011808 9C0D8842', '40510C24 20074061', '04244041 940D430C', '21001C28 F06EAA0D', '4801FEA3 46C04700', '0206DF05 000000DC', '021D1584 00000000', 'D2000000 00000000'] },
@@ -1514,24 +1562,23 @@
       refreshCheatCounts();
     }
   }
-  var btnHeroPlay = document.getElementById('btnHeroPlay');
   if (btnHeroPlay) btnHeroPlay.onclick = function () { startGame(cards[pickIdx].dataset.game); };
-  var btnHeroCheats = document.getElementById('btnHeroCheats');
   if (btnHeroCheats) btnHeroCheats.onclick = function () { openCheats(cards[pickIdx].dataset.game, 'picker'); };
   if (cheatsEl) cheatsEl.onclick = function (e) { if (e.target === cheatsEl) closeCheats(); };
   updateSpotlight(cards[0]);
+  renderPickerFocus();
 
   var PLAY_KEYS = { 38: 'UP', 40: 'DOWN', 37: 'LEFT', 39: 'RIGHT', 13: 'A', 88: 'A', 90: 'B', 32: 'START', 65: 'L', 83: 'R', 68: 'X', 67: 'Y' };
   document.addEventListener('keydown', function (e) {
     var k = e.keyCode;
     if (mode === 'picker') {
-      if (k === 37) movePick(-1);
-      else if (k === 39) movePick(1);
-      else if (k === 38) movePick(-PICK_COLS);
-      else if (k === 40) movePick(PICK_COLS);
-      else if (k === 13) startGame(cards[pickIdx].dataset.game);
-      else if (k === 88 || k === 67) openCheats(cards[pickIdx].dataset.game, 'picker');
-      else if (k === 89) openQrModal();
+      if (k === 37) pickerNav('left');
+      else if (k === 39) pickerNav('right');
+      else if (k === 38) pickerNav('up');
+      else if (k === 40) pickerNav('down');
+      else if (k === 13) pickerActivate();
+      else if (k === 88 || k === 67 || k === 403) openCheats(cards[pickIdx].dataset.game, 'picker');
+      else if (k === 89 || k === 406) openQrModal();
       else if (k === 10009 || k === 27) {
         if (window.tizen && tizen.application) {
           try {
@@ -1558,7 +1605,7 @@
       return;
     }
     if (mode === 'qr') {
-      if (k === 10009 || k === 27 || k === 89) { closeQrModal(); e.preventDefault(); }
+      if (k === 13 || k === 10009 || k === 27 || k === 89 || k === 406) { closeQrModal(); e.preventDefault(); }
       return;
     }
     if (mode === 'cheats') {
