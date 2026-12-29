@@ -5,191 +5,197 @@
 <meta name="viewport" content="width=1920, user-scalable=no">
 <title>Games</title>
 <style>
+  * { box-sizing: border-box; }
   html, body {
     margin: 0; width: 100%; height: 100%; overflow: hidden;
-    background: #06080e; color: #ffffff;
+    background: #141415; color: #ededed;
     font-family: -apple-system, 'SamsungOne', 'Helvetica Neue', Arial, sans-serif;
+    font-size: 15px; line-height: 1.4;
     -webkit-font-smoothing: antialiased;
   }
   #picker {
     position: absolute; top: 0; right: 0; bottom: 0; left: 0;
-    box-sizing: border-box;
-    display: flex; align-items: stretch; justify-content: space-between;
-    padding: 36px 56px 32px;
-    background: #06080e;
-    overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 36px 64px 32px;
+    background: #141415; overflow: hidden;
   }
   #picker.hide { display: none; }
-  #tvAmbient {
-    position: absolute; top: -180px; left: -120px; width: 1400px; height: 900px;
-    pointer-events: none; z-index: 0;
-    background: radial-gradient(ellipse at 28% 22%, rgba(232,87,74,0.28), transparent 65%);
-    transition: background 0.35s ease;
+
+  /* Quiet 56px Top Bar (geen vaste 360px QR-zuil meer) */
+  .tv-top {
+    height: 56px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(237, 237, 237, 0.08); padding-bottom: 16px;
   }
-  .left { position: relative; z-index: 1; flex: 1; min-width: 0; padding-right: 40px; display: flex; flex-direction: column; }
-  .eyebrow {
-    font-size: 16px; letter-spacing: 0.22em; text-transform: uppercase;
-    color: rgba(255, 212, 92, 0.92); font-weight: 700;
+  .tv-brand { display: flex; align-items: center; }
+  .tv-mark {
+    width: 28px; height: 28px; border-radius: 6px; background: #232325;
+    border: 1px solid rgba(237, 237, 237, 0.18);
+    display: flex; align-items: center; justify-content: center;
+    color: #ededed; margin-right: 12px;
   }
-  /* 10-foot Cinema Spotlight Hero (Pegasus / Apple TV stijl) */
-  .spotlight {
-    position: relative; overflow: hidden;
-    margin: 16px 0 22px; padding: 34px 36px; min-height: 336px;
-    box-sizing: border-box; border-radius: 28px;
-    background: linear-gradient(135deg, #163b2a, #0e121e);
-    border: 1px solid rgba(255,255,255,0.2);
-    box-shadow: 0 26px 64px rgba(0,0,0,0.62), inset 0 1px 0 rgba(255,255,255,0.16);
-    display: flex; align-items: flex-end; justify-content: space-between; gap: 28px;
+  .tv-wordmark { font-size: 18px; font-weight: 500; letter-spacing: -0.01em; color: #ededed; }
+  .tv-sep { color: #85858b; margin: 0 10px; font-size: 14px; }
+  .tv-sub { font-size: 14px; color: #85858b; font-weight: 400; }
+
+  .tv-top-right { display: flex; align-items: center; }
+  .qr-badge {
+    display: inline-flex; align-items: center; height: 36px; padding: 0 14px;
+    border-radius: 8px; background: #19191b; border: 1px solid rgba(237, 237, 237, 0.08);
+    font-size: 13px; font-weight: 400; color: #a1a1a6; margin-right: 12px;
   }
-  #spotBg {
-    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    object-fit: cover; object-position: center 22%;
-    display: block; z-index: 0;
+  .qr-badge::before {
+    content: ''; width: 8px; height: 8px; border-radius: 50%;
+    background: #85858b; margin-right: 8px; flex: none;
   }
-  .spot-scrim {
-    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
-    pointer-events: none; z-index: 1;
-    background:
-      linear-gradient(90deg, rgba(6, 8, 14, 0.94) 0%, rgba(6, 8, 14, 0.86) 44%, rgba(6, 8, 14, 0.42) 74%, rgba(6, 8, 14, 0.18) 100%),
-      linear-gradient(0deg, rgba(6, 8, 14, 0.86) 0%, rgba(6, 8, 14, 0.22) 48%, rgba(6, 8, 14, 0.30) 100%);
+  .qr-badge.ok { border-color: rgba(76, 195, 138, 0.35); color: #ededed; }
+  .qr-badge.ok::before { background: #4cc38a; }
+  .tv-nav-btn {
+    height: 36px; padding: 0 14px; border-radius: 8px;
+    background: #19191b; border: 1px solid rgba(237, 237, 237, 0.12);
+    color: #a1a1a6; font: 500 13px/1 inherit; cursor: pointer; outline: none;
+    display: inline-flex; align-items: center;
   }
-  .spot-info { position: relative; z-index: 2; flex: 1; min-width: 0; max-width: 780px; }
-  .spot-tag {
-    display: inline-block; padding: 6px 15px; border-radius: 999px;
-    background: rgba(10, 14, 24, 0.78); border: 1px solid rgba(255, 212, 92, 0.55);
-    color: #ffd45c; font-size: 15px; font-weight: 700; letter-spacing: 0.05em;
+  .tv-nav-btn svg { margin-right: 8px; color: #85858b; }
+
+  /* Rustige asymmetrische feature-stage (zonder kleurwaas of gloed) */
+  .stage {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 32px 0 24px;
+  }
+  .stage-copy { flex: 1; min-width: 0; padding-right: 48px; max-width: 820px; }
+  .stage-meta {
+    font-size: 14px; color: #85858b; margin-bottom: 12px;
+    font-variant-numeric: tabular-nums;
   }
   .spot-title {
-    margin: 14px 0 8px; font-size: 50px; font-weight: 700; letter-spacing: -0.025em;
-    line-height: 1.06; color: #ffffff;
-    text-shadow: 0 3px 16px rgba(0, 0, 0, 0.65);
+    margin: 0 0 12px; font-size: 48px; font-weight: 500; line-height: 1.08;
+    letter-spacing: -0.02em; color: #ededed;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .spot-sub {
-    font-size: 22px; color: rgba(255, 255, 255, 0.88); margin-bottom: 20px;
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+    margin: 0 0 28px; font-size: 18px; line-height: 1.5; color: #a1a1a6; max-width: 620px;
   }
-  .spot-pills { display: flex; flex-wrap: wrap; gap: 10px; }
-  .spot-pill {
-    padding: 8px 16px; border-radius: 999px;
-    background: rgba(10, 14, 24, 0.78); border: 1px solid rgba(255, 255, 255, 0.22);
-    font-size: 16px; font-weight: 600; color: #ffffff;
+  .stage-actions { display: flex; align-items: center; }
+  .tv-btn-primary {
+    height: 48px; padding: 0 24px; border-radius: 10px; border: 0;
+    background: #ededed; color: #141415; font: 500 15px/1 inherit;
+    display: inline-flex; align-items: center; cursor: pointer; outline: none; margin-right: 12px;
   }
-  .spot-pill.cta { background: #ffffff; color: #090c14; border-color: #ffffff; font-weight: 700; }
+  .tv-btn-primary svg { margin-right: 10px; }
+  .tv-btn-sec {
+    height: 48px; padding: 0 20px; border-radius: 10px;
+    background: #232325; border: 1px solid rgba(237, 237, 237, 0.18); color: #ededed;
+    font: 500 15px/1 inherit; display: inline-flex; align-items: center; cursor: pointer; outline: none;
+  }
+  .tv-btn-sec svg { margin-right: 10px; color: #a1a1a6; }
+  .tv-cheat-cnt {
+    margin-left: 8px; font-size: 13px; color: #4cc38a;
+    font-family: ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums;
+  }
+  .stage-art {
+    width: 560px; height: 315px; flex: none; border-radius: 16px; overflow: hidden;
+    background: #19191b; border: 1px solid rgba(237, 237, 237, 0.18);
+    position: relative;
+  }
+  #spotBg { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
+  .spot-mono {
+    width: 100%; height: 100%; padding: 28px; background: #121316;
+    display: none; flex-direction: column; justify-content: space-between;
+  }
+  .spot-mono.on { display: flex; }
+  .spot-mono small { font-family: ui-monospace, Menlo, monospace; font-size: 14px; color: #85858b; }
+  .spot-mono strong { font-size: 30px; font-weight: 500; color: #ededed; }
   .spot-preview {
-    position: relative; z-index: 2;
-    width: 240px; height: 150px; flex: none; border-radius: 16px; overflow: hidden;
-    background: #0a0d16; display: none;
-    border: 2px solid rgba(255, 255, 255, 0.34);
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    position: absolute; bottom: 14px; right: 14px;
+    width: 144px; height: 90px; border-radius: 8px; overflow: hidden;
+    background: #0f0f10; display: none; border: 1px solid rgba(237, 237, 237, 0.28);
   }
   .spot-preview.on { display: block; }
   #spotImg { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated; }
-  .spot-preview-lbl {
-    position: absolute; bottom: 0; left: 0; right: 0;
-    padding: 5px 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.04em;
-    background: rgba(6, 8, 14, 0.82); color: #ffd45c; text-align: center;
-  }
+
+  /* Compacte 5-spellen horizontale rij (-48% kaartoppervlak vs oud!) */
   .grid-label {
-    font-size: 18px; font-weight: 600; color: rgba(255,255,255,0.74);
-    margin: 4px 10px 14px; display: flex; justify-content: space-between;
+    font-size: 16px; font-weight: 500; color: #ededed;
+    margin: 0 0 14px; display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .grid-count {
+    font-size: 13px; font-weight: 400; color: #85858b;
+    font-family: ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums;
   }
   .cards {
-    display: flex; flex-wrap: nowrap;
-    overflow: visible;
-    padding: 10px 10px 14px 10px;
-    box-sizing: border-box;
+    display: flex; flex-wrap: nowrap; align-items: stretch;
   }
   .card {
-    width: calc((100% - 48px) / 3); height: 264px;
-    margin: 0 24px 0 0; padding: 0;
-    border-radius: 22px; border: 3px solid rgba(255,255,255,0.16);
-    box-sizing: border-box;
-    background: #141826; color: #ffffff; text-align: left;
-    cursor: pointer; outline: none; opacity: 0.86;
-    position: relative; overflow: hidden;
-    box-shadow: 0 14px 34px rgba(0,0,0,0.45);
-    transition: transform 0.16s ease, border-color 0.16s ease, opacity 0.16s ease, box-shadow 0.16s ease;
+    width: calc((100% - 64px) / 5); height: 224px;
+    margin: 0 16px 0 0; padding: 8px;
+    border-radius: 14px; border: 1px solid rgba(237, 237, 237, 0.08);
+    background: #19191b; color: #ededed; text-align: left;
+    cursor: pointer; outline: none;
+    display: flex; flex-direction: column; justify-content: space-between;
+    transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .card:last-child { margin-right: 0; }
-  .card.trk { background: linear-gradient(145deg, #155c3a, #42310b 62%, #131826); border-color: rgba(255, 212, 92, 0.34); }
-  .card.tfr { background: linear-gradient(145deg, #6e1c24, #4d2f0c 62%, #131826); border-color: rgba(255, 180, 92, 0.34); }
-  .card.thg { background: linear-gradient(145deg, #734c0e, #24304d 64%, #131826); border-color: rgba(255, 212, 92, 0.34); }
   .card.focused {
-    opacity: 1; border-color: #ffffff; transform: scale(1.04); z-index: 2;
-    box-shadow: 0 24px 52px rgba(0,0,0,0.74), 0 0 0 4px rgba(255,212,92,0.68);
+    background: #232325;
+    border-color: rgba(237, 237, 237, 0.58);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
   }
-  .card-cover {
-    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    object-fit: cover; object-position: center 20%; display: block; z-index: 0;
-    transition: transform 0.22s ease;
+  .card-art {
+    width: 100%; height: 146px; border-radius: 8px; overflow: hidden;
+    background: #0f0f10; flex: none;
   }
-  .card.focused .card-cover { transform: scale(1.04); }
-  .card-scrim {
-    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
-    pointer-events: none; z-index: 1;
-    background: linear-gradient(180deg, rgba(6, 8, 14, 0.62) 0%, rgba(6, 8, 14, 0.10) 34%, rgba(6, 8, 14, 0.56) 62%, rgba(6, 8, 14, 0.95) 100%);
-  }
-  .card-content {
-    position: relative; z-index: 2; height: 100%; box-sizing: border-box;
-    padding: 16px 20px 18px;
+  .card-cover { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; display: block; }
+  .card-mono {
+    width: 100%; height: 100%; padding: 12px; background: #121316;
+    border: 1px solid rgba(237, 237, 237, 0.08); border-radius: 8px;
     display: flex; flex-direction: column; justify-content: space-between;
   }
-  .card-top {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  }
-  .tag {
-    display: inline-block; padding: 5px 12px; border-radius: 999px;
-    background: rgba(6, 8, 14, 0.76); border: 1px solid rgba(255, 212, 92, 0.45);
-    font-size: 14px; font-weight: 700; color: #ffd45c;
-  }
-  .card-meta {
-    display: inline-block; padding: 5px 12px; border-radius: 999px;
-    background: rgba(6, 8, 14, 0.80); border: 1px solid rgba(255, 255, 255, 0.28);
-    font-size: 14px; font-weight: 700; color: #ffffff;
-    letter-spacing: 0.05em;
-  }
-  .card-body { min-width: 0; }
+  .card-mono small { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #85858b; }
+  .card-mono strong { font-size: 16px; font-weight: 500; color: #ededed; }
+  .card-body { padding: 8px 4px 2px; min-width: 0; }
   .cname {
-    font-size: 25px; font-weight: 700; line-height: 1.16; margin-top: 8px;
-    letter-spacing: -0.015em; color: #ffffff;
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+    font-size: 15px; font-weight: 500; line-height: 1.2; color: #ededed;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .csub {
-    font-size: 16px; line-height: 1.32; color: rgba(255, 255, 255, 0.86); margin-top: 5px;
-    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .cmeta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; color: #85858b; margin-top: 4px; font-variant-numeric: tabular-nums;
   }
-  .tv-note {
-    margin: 14px 10px 0; font-size: 16px; color: rgba(255,255,255,0.52);
-  }
-  .tv-note b { color: rgba(255,255,255,0.78); font-weight: 600; }
-  .hint {
-    margin: 10px 10px 0; font-size: 18px; color: rgba(255,255,255,0.62);
-  }
-  .hint b { color: #ffd45c; font-weight: 600; }
+  .cmeta .ch-on { color: #4cc38a; }
+  .csub { display: none; }
 
+  /* Console Keycap Footer */
+  .tv-foot {
+    height: 48px; display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid rgba(237, 237, 237, 0.08); padding-top: 16px;
+    font-size: 13px; color: #85858b;
+  }
+  .tv-keys { display: flex; align-items: center; }
+  .tv-kc { display: inline-flex; align-items: center; color: #a1a1a6; margin-left: 20px; }
+  .tv-kc kbd {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 24px; height: 24px; padding: 0 6px; border-radius: 6px;
+    background: #232325; border: 1px solid rgba(237, 237, 237, 0.18);
+    color: #ededed; font: 500 12px/1 ui-monospace, Menlo, monospace; margin-right: 8px;
+  }
+
+  /* QR Controller Modal (alleen open wanneer nodig via Y of bovenbalk) */
+  #qrModal {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+    background: rgba(10, 10, 11, 0.78);
+    display: none; align-items: center; justify-content: center; z-index: 20;
+  }
+  #qrModal.on { display: flex; }
   .qr-card {
-    position: relative; z-index: 1; align-self: center;
-    width: 360px; flex: none; box-sizing: border-box;
-    padding: 32px 28px; border-radius: 30px;
-    background: rgba(18, 22, 34, 0.92); border: 1px solid rgba(255,255,255,0.15);
-    border-top-color: rgba(255,255,255,0.28);
-    box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    width: 440px; padding: 28px; border-radius: 16px;
+    background: #19191b; border: 1px solid rgba(237, 237, 237, 0.18);
     text-align: center;
   }
-  .qr-title { font-size: 26px; font-weight: 600; margin-bottom: 10px; }
-  .qr-sub { font-size: 19px; color: rgba(255,255,255,0.68); line-height: 1.4; margin-bottom: 22px; }
-  .qr-box {
-    display: inline-block; padding: 16px; border-radius: 20px; background: #ffffff;
-  }
-  #qrCanvas { display: block; width: 220px; height: 220px; image-rendering: pixelated; }
-  .qr-badge {
-    margin-top: 20px; display: inline-block; padding: 10px 22px; border-radius: 999px;
-    background: rgba(255,255,255,0.08); font-size: 19px; font-weight: 600; color: rgba(255,255,255,0.8);
-  }
-  .qr-badge.ok { background: rgba(34, 197, 94, 0.22); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.45); }
+  .qr-title { font-size: 20px; font-weight: 500; margin-bottom: 8px; color: #ededed; }
+  .qr-sub { font-size: 14px; color: #a1a1a6; line-height: 1.45; margin-bottom: 20px; }
+  .qr-box { display: inline-block; padding: 14px; border-radius: 12px; background: #ffffff; }
+  #qrCanvas { display: block; width: 200px; height: 200px; image-rendering: pixelated; }
+  .qr-foot { margin-top: 18px; font-size: 13px; color: #85858b; }
 
   #play {
     position: absolute; top: 0; right: 0; bottom: 0; left: 0;
@@ -225,8 +231,7 @@
     box-shadow: 0 24px 60px rgba(0,0,0,0.65);
   }
   .ds-label {
-    margin-top: 14px; font-size: 16px; letter-spacing: 0.14em; text-transform: uppercase;
-    color: rgba(255,255,255,0.42); font-weight: 600;
+    margin-top: 12px; font-size: 13px; color: #85858b; font-weight: 500;
   }
   #dsTop { width: 1024px; height: 768px; display: block; image-rendering: pixelated; }
   #dsBot { width: 768px; height: 576px; display: block; image-rendering: pixelated; }
@@ -275,119 +280,165 @@
   .pbtn.focused { background: #ffffff; color: #090c14; border-color: #ffffff; }
   #cheats {
     position: absolute; top: 0; right: 0; bottom: 0; left: 0;
-    background: rgba(6, 8, 14, 0.92);
-    display: none; align-items: center; justify-content: center;
+    background: rgba(10, 10, 11, 0.74);
+    display: none; justify-content: flex-end; padding: 36px 48px; z-index: 22;
   }
   #cheats.on { display: flex; }
   .cbox {
-    width: 1320px; padding: 38px 44px; border-radius: 30px;
-    background: #141826; border: 1px solid rgba(255,255,255,0.16);
+    width: 620px; height: 100%; padding: 24px; border-radius: 16px;
+    background: #19191b; border: 1px solid rgba(237, 237, 237, 0.18);
+    display: flex; flex-direction: column; overflow: hidden;
   }
-  .cbox h2 { margin: 0 0 24px; font-size: 40px; font-weight: 500; text-align: center; }
-  .cgrid { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .cbox-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    padding-bottom: 16px; border-bottom: 1px solid rgba(237, 237, 237, 0.08); margin-bottom: 14px;
+  }
+  .cbox h2 { margin: 0; font-size: 22px; font-weight: 500; text-align: left; color: #ededed; }
+  .cbox-sub { font-size: 13px; color: #85858b; margin-top: 4px; }
+  .cgrid { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+  .ccat { font-size: 13px; font-weight: 500; color: #85858b; margin: 12px 0 6px; }
+  .ccat:first-child { margin-top: 0; }
   .citem {
-    width: 48.8%; box-sizing: border-box; padding: 18px 22px; margin-bottom: 14px;
-    border-radius: 18px; border: 3px solid rgba(255,255,255,0.1);
-    background: rgba(255,255,255,0.06); color: #fff; text-align: left;
+    width: 100%; padding: 12px 16px; margin-bottom: 8px;
+    border-radius: 10px; border: 1px solid rgba(237, 237, 237, 0.08);
+    background: #141415; color: #ededed; text-align: left;
     display: flex; align-items: center; justify-content: space-between;
-    font-size: 24px; cursor: pointer; outline: none;
+    font: 400 15px/1.3 inherit; cursor: pointer; outline: none;
   }
-  .citem.on { border-color: rgba(74, 222, 128, 0.7); background: rgba(34, 197, 94, 0.14); }
-  .citem.focused { background: #ffffff; color: #090c14; border-color: #ffffff; }
-  .citem .cdesc { display: block; font-size: 17px; opacity: 0.72; margin-top: 4px; }
-  .cpill {
-    padding: 6px 16px; border-radius: 999px; font-size: 18px; font-weight: 700;
-    background: rgba(255,255,255,0.14); color: #ccc; margin-left: 14px; flex: none;
+  .citem b { font-weight: 500; color: #ededed; display: block; }
+  .citem .cdesc { display: block; font-size: 13px; color: #85858b; margin-top: 2px; }
+  .citem.focused { background: #232325; border-color: rgba(237, 237, 237, 0.45); }
+  .citem.on { border-color: rgba(76, 195, 138, 0.4); }
+  .csw {
+    width: 40px; height: 22px; border-radius: 11px; background: #2c2c30;
+    position: relative; flex: none; margin-left: 16px;
   }
-  .citem.on .cpill { background: #4ade80; color: #062111; }
-  .citem.focused:not(.on) .cpill { background: #1c2230; color: #fff; }
+  .csw::after {
+    content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+    border-radius: 50%; background: #85858b;
+  }
+  .citem.on .csw { background: #4cc38a; }
+  .citem.on .csw::after { left: 21px; background: #0f0f10; }
   .cempty {
-    width: 100%; padding: 44px 28px; text-align: center;
-    font-size: 26px; line-height: 1.5; color: rgba(255,255,255,0.75);
-    background: rgba(255,255,255,0.04); border-radius: 18px;
-    border: 1px solid rgba(255,255,255,0.1); box-sizing: border-box;
+    width: 100%; padding: 28px 20px; text-align: center;
+    font-size: 15px; line-height: 1.5; color: #a1a1a6;
+    background: #141415; border-radius: 12px;
+    border: 1px solid rgba(237, 237, 237, 0.08);
   }
-  .chint { text-align: center; margin-top: 14px; font-size: 20px; color: rgba(255,255,255,0.6); }
+  .chint {
+    padding-top: 14px; margin-top: 10px; border-top: 1px solid rgba(237, 237, 237, 0.08);
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; color: #85858b;
+  }
 </style>
 </head>
 <body>
   <div id="picker">
-    <div id="tvAmbient"></div>
-    <div class="left">
-      <div class="eyebrow">Tarik Editions · Samsung Q80B</div>
-      <div class="spotlight" id="spotlight">
-        <img id="spotBg" src="covers/HTRK.jpg" alt="">
-        <div class="spot-scrim"></div>
-        <div class="spot-info">
-          <span class="spot-tag" id="spotTag">Tarik Edition · GBA</span>
-          <div class="spot-title" id="spotTitle">Emerald: Tarik Edition</div>
-          <div class="spot-sub" id="spotSub">Hoenn · Eigen starters, moderne balans &amp; uitdagend</div>
-          <div class="spot-pills">
-            <span class="spot-pill cta">▶ OK / A om te spelen</span>
-            <span class="spot-pill">⏪ 10s Terugspoelen</span>
-            <span class="spot-pill">🎁 Cheats</span>
-            <span class="spot-pill">☁️ Cloud-sync</span>
-          </div>
+    <header class="tv-top">
+      <div class="tv-brand">
+        <div class="tv-mark">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><rect x="7" y="5" width="10" height="7" rx="1"/><path d="M9 16h2m-1-1v2"/><circle cx="15.5" cy="15.5" r=".75"/><circle cx="13.5" cy="17.5" r=".75"/></svg>
         </div>
-        <div class="spot-preview" id="spotPreview">
-          <img id="spotImg" alt="">
-          <div class="spot-preview-lbl">Laatst gespeeld</div>
-        </div>
+        <span class="tv-wordmark">Tarik Games</span>
+        <span class="tv-sep">/</span>
+        <span class="tv-sub">Samsung Q80B</span>
       </div>
-      <div class="grid-label"><span>Jouw collectie (3 spellen)</span><span>Pijltjes om te kiezen · OK / A om te starten</span></div>
-      <div class="cards" id="cards">
-        <button class="card trk focused" data-game="HTRK">
-          <img class="card-cover" src="covers/HTRK.jpg" alt="">
-          <div class="card-scrim"></div>
-          <div class="card-content">
-            <div class="card-top">
-              <span class="tag">Tarik Edition</span>
-              <span class="card-meta">GBA</span>
-            </div>
-            <div class="card-body">
-              <div class="cname">Emerald: Tarik Edition</div>
-              <div class="csub">Hoenn · Eigen starters, moderne balans &amp; uitdagend</div>
-            </div>
-          </div>
-        </button>
-        <button class="card tfr" data-game="HTFR">
-          <img class="card-cover" src="covers/HTFR.jpg" alt="">
-          <div class="card-scrim"></div>
-          <div class="card-content">
-            <div class="card-top">
-              <span class="tag">Tarik Edition</span>
-              <span class="card-meta">GBA</span>
-            </div>
-            <div class="card-body">
-              <div class="cname">FireRed: Tarik Edition</div>
-              <div class="csub">Kanto · Eigen starters, moderne gevechten &amp; QOL</div>
-            </div>
-          </div>
-        </button>
-        <button class="card thg" data-game="HTHG">
-          <img class="card-cover" src="covers/HTHG.jpg" alt="">
-          <div class="card-scrim"></div>
-          <div class="card-content">
-            <div class="card-top">
-              <span class="tag">Tarik Edition</span>
-              <span class="card-meta">DS</span>
-            </div>
-            <div class="card-body">
-              <div class="cname">HeartGold: Tarik Edition</div>
-              <div class="csub">Johto &amp; Kanto · Op tv trager, vloeiend via Mac/iPhone</div>
-            </div>
-          </div>
+      <div class="tv-top-right">
+        <div class="qr-badge" id="qrBadge">Controller of iPhone koppelen</div>
+        <button class="tv-nav-btn" id="btnQr" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h6"/></svg>
+          <span>iPhone QR-koppeling</span>
         </button>
       </div>
-      <div class="tv-note"><b>Black 2: Tarik Edition</b> (275 MB) speel je op Mac &amp; iPhone — te groot voor het TV-geheugen.</div>
-      <div class="hint" id="padHint">Bedien met je <b>iPhone</b> (scan QR), <b>8BitDo via iPhone</b> of <b>afstandsbediening</b></div>
-    </div>
+    </header>
 
+    <main class="stage">
+      <div class="stage-copy">
+        <div class="stage-meta" id="spotTag">Nintendo DS · Unova</div>
+        <h1 class="spot-title" id="spotTitle">Black 2: Tarik Edition</h1>
+        <p class="spot-sub" id="spotSub">Opgepepte Unova-starters, alle ruil-evoluties zonder ruilen en sterkere Gym Leaders</p>
+        <div class="stage-actions">
+          <button class="tv-btn-primary" id="btnHeroPlay" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span>Verder spelen</span>
+          </button>
+          <button class="tv-btn-sec" id="btnHeroCheats" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1"/></svg>
+            <span>Cheats</span>
+            <span class="tv-cheat-cnt" id="spotCheatCnt"></span>
+          </button>
+        </div>
+      </div>
+      <div class="stage-art">
+        <img id="spotBg" src="covers/HTB2.jpg" alt="">
+        <div class="spot-mono" id="spotMono"><small id="spotMonoCode">AGB · BPRE</small><strong id="spotMonoName">Originele FireRed</strong></div>
+        <div class="spot-preview" id="spotPreview"><img id="spotImg" alt=""></div>
+      </div>
+    </main>
+
+    <section>
+      <div class="grid-label"><span>Jouw bibliotheek</span><span class="grid-count">5 spellen</span></div>
+      <div class="cards" id="cards">
+        <button class="card focused" data-game="HTB2">
+          <div class="card-art"><img class="card-cover" src="covers/HTB2.jpg" alt=""></div>
+          <div class="card-body">
+            <div class="cname">Black 2: Tarik Edition</div>
+            <div class="cmeta"><span>Nintendo DS</span><span data-ch="HTB2">8 cheats</span></div>
+            <div class="csub">Opgepepte Unova-starters, alle ruil-evoluties zonder ruilen en sterkere Gym Leaders</div>
+          </div>
+        </button>
+        <button class="card" data-game="HTRK">
+          <div class="card-art"><img class="card-cover" src="covers/HTRK.jpg" alt=""></div>
+          <div class="card-body">
+            <div class="cname">Emerald: Tarik Edition</div>
+            <div class="cmeta"><span>GBA</span><span data-ch="HTRK">10 cheats</span></div>
+            <div class="csub">Hoenn · Eigen starters, moderne balans en uitdagende Gym Leaders</div>
+          </div>
+        </button>
+        <button class="card" data-game="HTFR">
+          <div class="card-art"><img class="card-cover" src="covers/HTFR.jpg" alt=""></div>
+          <div class="card-body">
+            <div class="cname">FireRed: Tarik Edition</div>
+            <div class="cmeta"><span>GBA</span><span data-ch="HTFR">10 cheats</span></div>
+            <div class="csub">Kanto · Eigen starters, moderne gevechten en ruilen niet nodig</div>
+          </div>
+        </button>
+        <button class="card" data-game="HTHG">
+          <div class="card-art"><img class="card-cover" src="covers/HTHG.jpg" alt=""></div>
+          <div class="card-body">
+            <div class="cname">HeartGold: Tarik Edition</div>
+            <div class="cmeta"><span>Nintendo DS</span><span data-ch="HTHG">11 cheats</span></div>
+            <div class="csub">Johto en Kanto · Alle 16 Gyms en cloud-sync met Mac en iPhone</div>
+          </div>
+        </button>
+        <button class="card" data-game="BPRE">
+          <div class="card-art"><div class="card-mono"><small>AGB · BPRE</small><strong>Originele FireRed</strong></div></div>
+          <div class="card-body">
+            <div class="cname">Originele FireRed</div>
+            <div class="cmeta"><span>GBA</span><span data-ch="BPRE">10 cheats</span></div>
+            <div class="csub">Klassieke Kanto-save met je eigen 119 Pokémon</div>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <footer class="tv-foot">
+      <div>Cloud-sync actief · Alle saves bewaard</div>
+      <div class="tv-keys">
+        <span class="tv-kc"><kbd>A</kbd> Spelen</span>
+        <span class="tv-kc"><kbd>X</kbd> Cheats</span>
+        <span class="tv-kc"><kbd>Y</kbd> Controller</span>
+        <span class="tv-kc"><kbd>B</kbd> Terug</span>
+      </div>
+    </footer>
+  </div>
+
+  <div id="qrModal">
     <div class="qr-card">
-      <div class="qr-title">iPhone Controller</div>
-      <div class="qr-sub">Scan met je iPhone-camera.<br>Werkt ook met je 8BitDo via iPhone!</div>
+      <div class="qr-title">iPhone of Bluetooth-controller</div>
+      <div class="qr-sub">Scan met je iPhone-camera of verbind direct een Xbox, PlayStation of 8BitDo via Bluetooth.</div>
       <div class="qr-box"><canvas id="qrCanvas"></canvas></div>
-      <div class="qr-badge" id="qrBadge">Wacht op iPhone…</div>
+      <div class="qr-foot">Druk op B of Terug om te sluiten</div>
     </div>
   </div>
 
@@ -413,11 +464,11 @@
     <div class="pbox">
       <h2 id="pauseTitle">Gepauzeerd</h2>
       <button class="pbtn focused" data-act="resume">Verder spelen</button>
-      <button class="pbtn" data-act="rewind" id="btnRewind">⏪ Terugspoelen (2 sec)</button>
-      <button class="pbtn" data-act="tap" id="btnTap" style="display:none">Aanwijzer voor het onderste scherm</button>
+      <button class="pbtn" data-act="rewind" id="btnRewind">Terugspoelen (2 sec)</button>
+      <button class="pbtn" data-act="tap" id="btnTap" style="display:none">Aanwijzer voor onderste scherm</button>
       <button class="pbtn" data-act="layout" id="btnLayout" style="display:none">Schermen: Normaal</button>
       <button class="pbtn" data-act="visual" id="btnVisual">Beeld: Scherp + Kleur</button>
-      <button class="pbtn" data-act="cheats" id="btnCheats">🎁 Cheats</button>
+      <button class="pbtn" data-act="cheats" id="btnCheats">Cheats</button>
       <button class="pbtn" data-act="save">Nu opslaan</button>
       <button class="pbtn" data-act="switch">Ander spel kiezen</button>
     </div>
@@ -425,9 +476,14 @@
 
   <div id="cheats">
     <div class="cbox">
-      <h2 id="cheatsTitle">🎁 Cheats</h2>
+      <div class="cbox-head">
+        <div>
+          <h2 id="cheatsTitle">Cheats</h2>
+          <div class="cbox-sub">Gelden direct bij opstarten en tijdens het spelen</div>
+        </div>
+      </div>
       <div class="cgrid" id="cheatGrid"></div>
-      <div class="chint">Pijltjes = kiezen · OK / A = aan of uit · Terug / B = klaar</div>
+      <div class="chint"><span id="cheatsCount">0 actief</span><span>OK / A aan of uit · B / Terug sluiten</span></div>
     </div>
   </div>
 
@@ -441,11 +497,13 @@
 (function () {
   'use strict';
   var GAMES = {
-    HTRK: { id: 'HTRK', kind: 'gba', name: 'Emerald: Tarik Edition',   rom: 'roms/HTRK.gba', cover: 'covers/HTRK.jpg' },
-    HTFR: { id: 'HTFR', kind: 'gba', name: 'FireRed: Tarik Edition',   rom: 'roms/HTFR.gba', cover: 'covers/HTFR.jpg' },
-    HTHG: { id: 'HTHG', kind: 'ds',  name: 'HeartGold: Tarik Edition', rom: 'roms/HTHG.nds', cover: 'covers/HTHG.jpg' }
+    HTB2: { id: 'HTB2', kind: 'ds',  name: 'Black 2: Tarik Edition',   region: 'Unova',          rom: 'roms/HTB2.nds', cover: 'covers/HTB2.jpg', cloudParts: ['spel/HTB2_Black2_Tarik.nds.gz.1', 'spel/HTB2_Black2_Tarik.nds.gz.2'] },
+    HTRK: { id: 'HTRK', kind: 'gba', name: 'Emerald: Tarik Edition',   region: 'Hoenn',          rom: 'roms/HTRK.gba', cover: 'covers/HTRK.jpg' },
+    HTFR: { id: 'HTFR', kind: 'gba', name: 'FireRed: Tarik Edition',   region: 'Kanto',          rom: 'roms/HTFR.gba', cover: 'covers/HTFR.jpg' },
+    HTHG: { id: 'HTHG', kind: 'ds',  name: 'HeartGold: Tarik Edition', region: 'Johto en Kanto', rom: 'roms/HTHG.nds', cover: 'covers/HTHG.jpg' },
+    BPRE: { id: 'BPRE', kind: 'gba', name: 'Originele FireRed',        region: 'Kanto',          rom: 'roms/BPRE.gba', seedSav: 'roms/BPRE.sav', seedState: 'roms/BPRE.state' }
   };
-  var PICK_COLS = 3;
+  var PICK_COLS = 5;
   var BITS = { B: 0, Y: 1, SELECT: 2, START: 3, UP: 4, DOWN: 5, LEFT: 6, RIGHT: 7, A: 8, X: 9, L: 10, R: 11 };
   var bit = function (n) { return 1 << BITS[n]; };
 
@@ -515,7 +573,7 @@
     if (!st) return;
     E.loadState(st);
     drawFrame();
-    toast('⏪ Teruggespoeld');
+    toast('Teruggespoeld');
   }
 
   // ---------- DS: schermindeling en aanwijzer ----------
@@ -631,15 +689,17 @@
         return;
       }
       if (msg === 'HELLO') {
-        qrBadge.textContent = '✓ iPhone verbonden';
+        qrBadge.textContent = 'iPhone verbonden';
         qrBadge.className = 'qr-badge ok';
-        toast('iPhone-controller verbonden!');
+        toast('iPhone-controller verbonden');
+        closeQrModal();
         phoneAt = Date.now(); lastPicKey = 0; sendPhoneMode();
         return;
       }
       if (msg === 'PAUSE') {
         if (mode === 'play') openPause();
         else if (mode === 'cheats') closeCheats();
+        else if (mode === 'qr') closeQrModal();
         else if (mode === 'pause') resumeGame();
         return;
       }
@@ -654,7 +714,7 @@
           newPadKey();
           cloudTok = tok;
           try { localStorage.setItem('tarik.tv.token', tok); } catch (e) {}
-          toast('☁️ Tv-saves gekoppeld met Mac & iPhone!');
+          toast('Tv-saves gekoppeld met Mac en iPhone');
           if (E && curGame) saveNow(true);
         }
         return;
@@ -670,7 +730,7 @@
       if (msg.indexOf('J:') === 0) {
         if (!phoneAt) { phoneAt = Date.now(); sendPhoneMode(); }
         if (qrBadge.className.indexOf('ok') < 0) {
-          qrBadge.textContent = '✓ iPhone verbonden';
+          qrBadge.textContent = 'iPhone verbonden';
           qrBadge.className = 'qr-badge ok';
         }
         var parts = msg.split(':');
@@ -691,7 +751,11 @@
       else if (mask & bit('RIGHT')) { movePick(1); lastRemoteMenu = now; }
       else if (mask & bit('UP')) { movePick(-PICK_COLS); lastRemoteMenu = now; }
       else if (mask & bit('DOWN')) { movePick(PICK_COLS); lastRemoteMenu = now; }
+      else if (mask & bit('X')) { lastRemoteMenu = now + 350; openCheats(cards[pickIdx].dataset.game, 'picker'); }
+      else if (mask & bit('Y')) { lastRemoteMenu = now + 350; openQrModal(); }
       else if (mask & (bit('A') | bit('START'))) { lastRemoteMenu = now + 450; startGame(cards[pickIdx].dataset.game); }
+    } else if (mode === 'qr') {
+      if (mask & (bit('B') | bit('Y'))) { lastRemoteMenu = now + 350; closeQrModal(); }
     } else if (mode === 'pause') {
       if (mask & bit('UP')) { setPauseFocus(pauseIdx - 1); lastRemoteMenu = now; }
       else if (mask & bit('DOWN')) { setPauseFocus(pauseIdx + 1); lastRemoteMenu = now; }
@@ -701,10 +765,8 @@
         if (vis[pauseIdx]) runPauseAct(vis[pauseIdx].dataset.act);
       } else if (mask & bit('B')) { lastRemoteMenu = now + 350; resumeGame(); }
     } else if (mode === 'cheats') {
-      if (mask & bit('UP')) { setCheatFocus(cheatIdx - 2); lastRemoteMenu = now; }
-      else if (mask & bit('DOWN')) { setCheatFocus(cheatIdx + 2); lastRemoteMenu = now; }
-      else if (mask & bit('LEFT')) { setCheatFocus(cheatIdx - 1); lastRemoteMenu = now; }
-      else if (mask & bit('RIGHT')) { setCheatFocus(cheatIdx + 1); lastRemoteMenu = now; }
+      if (mask & bit('UP')) { setCheatFocus(cheatIdx - 1); lastRemoteMenu = now; }
+      else if (mask & bit('DOWN')) { setCheatFocus(cheatIdx + 1); lastRemoteMenu = now; }
       else if (mask & (bit('A') | bit('START'))) { lastRemoteMenu = now + 300; toggleCheatAt(cheatIdx); }
       else if (mask & bit('B')) { lastRemoteMenu = now + 350; closeCheats(); }
     }
@@ -870,10 +932,10 @@
     return dbSet('save:' + curGame.id, { sav: sav, state: state, t: now }).then(function () {
       if (cloudTok && sav && state) {
         return cloudPush(curGame.id, sav, state, now).then(function (ok) {
-          if (showMsg) toast(ok ? '☁️ Opgeslagen (tv + Mac + iPhone)!' : 'Lokaal opgeslagen');
+          if (showMsg) toast(ok ? 'Opgeslagen op tv, Mac en iPhone' : 'Lokaal opgeslagen');
         });
       }
-      if (showMsg) toast('Opgeslagen op tv!');
+      if (showMsg) toast('Opgeslagen op tv');
     });
   }
 
@@ -985,6 +1047,63 @@
     });
   }
 
+  // Laadt een spel van tv-opslag, of haalt grote DS-spellen zoals Black 2 eenmalig op uit de privé-kluis (met 16 MB cache)
+  function loadGameRom(g) {
+    return loadBin(g.rom).catch(function () {
+      if (!g.cloudParts || !g.cloudParts.length) throw new Error(g.name + ' niet gevonden op tv');
+      var cacheKey = 'romcache:' + g.id;
+      return dbGet(cacheKey).then(function (meta) {
+        if (meta && meta.n) {
+          toast(g.name + ' uit tv-cache laden…');
+          var out = new Uint8Array(meta.len), pos = 0, p = Promise.resolve();
+          for (var ci = 0; ci < meta.n; ci++) {
+            (function (idx) {
+              p = p.then(function () { return dbGet(cacheKey + '#' + idx); }).then(function (chunk) {
+                if (!chunk) throw new Error('Cache incompleet');
+                out.set(chunk, pos); pos += chunk.length;
+              });
+            })(ci);
+          }
+          return p.then(function () { return out; });
+        }
+        if (!cloudTok) throw new Error('Koppel eerst je iPhone (QR) zodat Black 2 uit je kluis geladen kan worden');
+        toast(g.name + ' eenmalig ophalen uit je kluis…');
+        var parts = [], p2 = Promise.resolve();
+        for (var j = 0; j < g.cloudParts.length; j++) {
+          (function (partPath, idx) {
+            p2 = p2.then(function () {
+              toast(g.name + ' ophalen (' + (idx + 1) + '/' + g.cloudParts.length + ')…');
+              return fetch('https://api.github.com/repos/thilali19-gif/gba-speler-saves/contents/' + encodeURIComponent(partPath), {
+                headers: Object.assign(cloudHeaders(), { Accept: 'application/vnd.github.raw' }), cache: 'no-store'
+              }).then(function (r) {
+                if (!r.ok) throw new Error('Kluis-download mislukt (' + r.status + ')');
+                return r.arrayBuffer();
+              }).then(function (ab) { parts.push(new Uint8Array(ab)); });
+            });
+          })(g.cloudParts[j], j);
+        }
+        return p2.then(function () {
+          toast(g.name + ' uitpakken…');
+          var blob = new Blob(parts);
+          return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+        }).then(function (rawAb) {
+          var raw = new Uint8Array(rawAb);
+          if (raw.length >= 0x84) {
+            var used = new DataView(raw.buffer, raw.byteOffset, raw.byteLength).getUint32(0x80, true);
+            if (used >= 0x4000 && used + 262144 < raw.length) raw = raw.subarray(0, used + 262144);
+          }
+          var CHUNK = 16 * 1024 * 1024, cnt = Math.ceil(raw.length / CHUNK), sp = Promise.resolve();
+          for (var k = 0; k < cnt; k++) {
+            (function (idx) {
+              sp = sp.then(function () { return dbSet(cacheKey + '#' + idx, raw.slice(idx * CHUNK, (idx + 1) * CHUNK)); });
+            })(k);
+          }
+          return sp.then(function () { return dbSet(cacheKey, { n: cnt, len: raw.length }); }).catch(function () {}).then(function () { return raw; });
+        });
+      });
+    });
+  }
+
   function startGame(id) {
     var g = GAMES[id];
     if (!g) return;
@@ -992,12 +1111,12 @@
     toast(g.name + ' laden…');
     startAudio();
     var wasmP = g.kind === 'ds' ? getDsWasm() : gbaWasmPromise;
-    Promise.all([wasmP, loadBin(g.rom), dbGet('save:' + g.id), cloudPull(g.id)]).then(function (res) {
+    Promise.all([wasmP, loadGameRom(g), dbGet('save:' + g.id), cloudPull(g.id)]).then(function (res) {
       var wasmBinary = res[0], rom = res[1], localSav = res[2], cloudSav = res[3];
       var saved = localSav;
       if (cloudSav && (!localSav || (cloudSav.t || 0) > (localSav.t || 0))) {
         saved = cloudSav;
-        toast('☁️ Nieuwste save van ' + (cloudSav.device || 'cloud') + ' geladen');
+        toast('Nieuwste save van ' + (cloudSav.device || 'cloud') + ' geladen');
       }
       return g.kind === 'ds' ? bootDs(wasmBinary, rom, saved) : bootGba(wasmBinary, rom, saved, g);
     }).then(function (eng) {
@@ -1117,33 +1236,50 @@
     sendPhoneMode();
     updateSpotlight(cards[pickIdx]);
   }
-  var SPOT_GLOW = {
-    HTRK: ['rgba(52,211,153,0.34)', 'linear-gradient(145deg,#155c3a,#3d2b0a)'],
-    HTFR: ['rgba(249,115,22,0.34)', 'linear-gradient(145deg,#6e1c24,#42290a)'],
-    HTHG: ['rgba(255,212,92,0.34)', 'linear-gradient(145deg,#734c0e,#1b2845)']
-  };
+  var qrModal = document.getElementById('qrModal');
+  function openQrModal() {
+    if (!qrModal) return;
+    qrModal.classList.add('on');
+    mode = 'qr';
+  }
+  function closeQrModal() {
+    if (!qrModal) return;
+    qrModal.classList.remove('on');
+    if (mode === 'qr') mode = 'picker';
+  }
+  var btnQr = document.getElementById('btnQr');
+  if (btnQr) btnQr.onclick = openQrModal;
+  if (qrModal) qrModal.onclick = function (e) { if (e.target === qrModal) closeQrModal(); };
+
   function updateSpotlight(card) {
     if (!card) return;
     var id = card.dataset.game;
     var g = GAMES[id] || {};
-    var tagEl = card.querySelector('.tag');
     var nameEl = card.querySelector('.cname');
     var subEl = card.querySelector('.csub');
-    var spotEl = document.getElementById('spotlight');
     var spotBg = document.getElementById('spotBg');
+    var spotMono = document.getElementById('spotMono');
     var st = document.getElementById('spotTag');
     var sn = document.getElementById('spotTitle');
     var ss = document.getElementById('spotSub');
-    var amb = document.getElementById('tvAmbient');
     var sPrev = document.getElementById('spotPreview');
     var sImg = document.getElementById('spotImg');
-    var col = SPOT_GLOW[id] || ['rgba(52,211,153,0.30)', 'linear-gradient(145deg,#333b52,#0e121e)'];
-    if (st && tagEl) st.textContent = tagEl.textContent + ' · ' + (g.kind === 'ds' ? 'DS' : 'GBA');
+    if (st) st.textContent = (g.kind === 'ds' ? 'Nintendo DS' : 'GBA') + (g.region ? ' · ' + g.region : '');
     if (sn && nameEl) sn.textContent = nameEl.textContent;
     if (ss && subEl) ss.textContent = subEl.textContent;
-    if (amb) amb.style.background = 'radial-gradient(ellipse at 28% 22%, ' + col[0] + ', transparent 65%)';
-    if (spotEl) spotEl.style.background = col[1];
-    if (spotBg && g.cover) spotBg.src = g.cover;
+    if (spotBg && spotMono) {
+      if (g.cover) {
+        spotBg.src = g.cover; spotBg.style.display = 'block';
+        spotMono.classList.remove('on');
+      } else {
+        spotBg.style.display = 'none';
+        var mc = document.getElementById('spotMonoCode'), mn = document.getElementById('spotMonoName');
+        if (mc) mc.textContent = (g.kind === 'ds' ? 'NTR' : 'AGB') + ' · ' + id;
+        if (mn) mn.textContent = g.name || id;
+        spotMono.classList.add('on');
+      }
+    }
+    refreshCheatCounts();
     if (sPrev && sImg) {
       dbGet('thumb:' + id).then(function (th) {
         if (cards[pickIdx] && cards[pickIdx].dataset.game !== id) return;
@@ -1159,7 +1295,6 @@
     try { cards[pickIdx].scrollIntoView({ block: 'nearest' }); } catch (e) {}
     updateSpotlight(cards[pickIdx]);
   }
-  updateSpotlight(cards[0]);
   function movePick(delta) {
     var n = cards.length;
     if (!n) return;
@@ -1219,30 +1354,86 @@
     else if (act === 'switch') backToPicker();
   }
 
-  // ---------- Cheats-menu voor Samsung TV (Tarik Editions) ----------
+  // ---------- Cheats-lade voor Samsung TV (ALLE 5 spellen, voor én tijdens spelen) ----------
+  var TV_CHEATS_FR = [
+    { id: 'fr_catch',  cat: 'Vangen en Shiny', label: '100% vangkans',           desc: 'Elke Poké Ball vangt meteen',            codes: ['87ACF659 707466DC', '8BB602F7 8CEB681A'] },
+    { id: 'fr_shiny',  cat: 'Vangen en Shiny', label: 'Altijd Shiny Pokémon',    desc: 'Elke wilde Pokémon verschijnt als Shiny', codes: ['1670047D 04815C68', '18452A7D DDE55BCC'] },
+    { id: 'fr_mball',  cat: 'Vangen en Shiny', label: 'Master Balls in PC',      desc: 'Pak Master Balls uit je eigen PC',       codes: ['82025840 0001'] },
+    { id: 'fr_xp',     cat: 'Voortgang en XP', label: 'Veel sneller XP',         desc: 'Extra veel XP na elk gevecht',           codes: ['74000130 027D', '7300218C 0001', '82023D50 1388'] },
+    { id: 'fr_candy',  cat: 'Voortgang en XP', label: 'Rare Candy in PC',        desc: 'Pak Rare Candy uit je eigen PC',         codes: ['82025840 0044'] },
+    { id: 'fr_money',  cat: 'Voortgang en XP', label: 'Maximaal geld',           desc: 'Volle portemonnee in elke winkel',       codes: ['82025838 423F', '8202583A 000F'] },
+    { id: 'fr_tms',    cat: 'Voortgang en XP', label: 'Alle TM-aanvallen',       desc: 'Alle TM-aanvallen in je tas',            codes: ['42025A2C 0121', '00010032 0004', '42025A2E 5212', '00000032 0004'] },
+    { id: 'fr_egg',    cat: 'Wereld en gemak', label: 'Eieren komen meteen uit', desc: 'Na een paar stappen komt je ei uit',     codes: ['82028E50 0001'] },
+    { id: 'fr_nowild', cat: 'Wereld en gemak', label: 'Geen wilde gevechten',    desc: 'Rustig door gras lopen',                 codes: ['D41DD0CA 33A629E5', '8E883EFF 92E9660D'] },
+    { id: 'fr_walk',   cat: 'Wereld en gemak', label: 'Door muren lopen',        desc: 'Overal doorheen lopen',                  codes: ['5091973D 542975F4', '78DA95DF 44018CB4', 'C472853A 022B2F9B', '8E883EFF 92E9660D'] }
+  ];
   var TV_CHEATS = {
+    HTB2: [
+      { id: 'b2_catch',  cat: 'Vangen en Shiny', label: '100% vangkans',           desc: 'Elke Poké Ball vangt meteen',            codes: ['521AE230 1C04FD35', '521AF230 7820D203', '121AF230 000046C0', 'D2000000 00000000'] },
+      { id: 'b2_shiny',  cat: 'Vangen en Shiny', label: 'Altijd Shiny Pokémon',    desc: 'Elke wilde ontmoeting is een Shiny',     codes: ['521A94B4 1C301C04', '021A94B8 47004800', '021A94BC 02000001', 'E2000000 00000038', '6800480B 490A6840', '88011808 9C0D8842', '40510C24 20074061', '04244041 940D430C', '21001C28 F06EAA0D', '4801FEA3 46C04700', '021A94C1 00000000', 'D2000000 00000000'] },
+      { id: 'b2_mball',  cat: 'Vangen en Shiny', label: 'Master Balls in tas',     desc: 'Druk L + R tegelijk voor Master Balls',  codes: ['94000130 FCFF0000', '0221E26C 03E70001', 'D2000000 00000000'] },
+      { id: 'b2_xp2',    cat: 'Voortgang en XP', label: 'Dubbel zo snel XP',       desc: '2x ervaringspunten na elk gevecht',      codes: ['521CB52C 59A8437E', '021CB52C 59A80040', 'D2000000 00000000'] },
+      { id: 'b2_candy',  cat: 'Voortgang en XP', label: 'Rare Candy in tas',       desc: 'Druk L + R tegelijk voor Rare Candy',    codes: ['94000130 FCFF0000', '0221E884 03E70032', 'D2000000 00000000'] },
+      { id: 'b2_money',  cat: 'Voortgang en XP', label: 'Maximaal geld',           desc: 'Druk Select voor 999.999 Pokédollars',   codes: ['94000130 FFFB0000', '02226084 0098967F', 'D2000000 00000000'] },
+      { id: 'b2_nowild', cat: 'Wereld en gemak', label: 'Geen wilde gevechten',    desc: 'Houd L in om toch te vechten',           codes: ['521AA3D0 7D802800', '121AA3D0 0000E005', '94000130 FDFF0000', '121AA3D0 0000D005', 'D2000000 00000000'] },
+      { id: 'b2_walk',   cat: 'Wereld en gemak', label: 'Door muren lopen',        desc: 'Houd R ingedrukt om door muren te gaan', codes: ['94000130 FEFF0000', '121639F4 00000200', 'D2000000 00000000', '94000130 FEFF0100', '121639F4 00001C20', 'D2000000 00000000'] }
+    ],
+    HTRK: [
+      { id: 'em_catch',  cat: 'Vangen en Shiny', label: '100% vangkans',           desc: 'Elke Poké Ball vangt meteen',            codes: ['B6C5368A 08BE8FF4', 'B8D95CFE 06ED6EA1', 'E151C402 8A229A83', '8E883EFF 92E9660D'] },
+      { id: 'em_shiny',  cat: 'Vangen en Shiny', label: 'Altijd Shiny Pokémon',    desc: 'Elke wilde Pokémon verschijnt als Shiny', codes: ['F3A9A86D 4E262974', '18452A7D DDE55BCC'] },
+      { id: 'em_mball',  cat: 'Vangen en Shiny', label: 'Master Balls in winkel',  desc: 'Eerste item in Poké Mart is Master Ball', codes: ['82005274 0001'] },
+      { id: 'em_xp',     cat: 'Voortgang en XP', label: 'Veel sneller XP',         desc: 'Extra veel XP na elk gevecht',           codes: ['43D8AC45 0D3B349A', '3DC869E3 D39C09B2'] },
+      { id: 'em_candy',  cat: 'Voortgang en XP', label: 'Rare Candy in PC',        desc: 'Pak Rare Candy uit je eigen PC',         codes: ['BFF956FA 2F9EC50D'] },
+      { id: 'em_money',  cat: 'Voortgang en XP', label: 'Maximaal geld',           desc: 'Volle portemonnee in elke winkel',       codes: ['C051CCF6 975E8DA1'] },
+      { id: 'em_tms',    cat: 'Voortgang en XP', label: 'Alle TM-aanvallen',       desc: 'Alle TM-aanvallen in je PC',             codes: ['C6511EC5 0F15C8E0', '4689920D 5CFF6FFE', '8631B929 014933DF', '10257B84 3365249C', 'AEA23F29 64EDD481', '166577A1 EB80A832'] },
+      { id: 'em_egg',    cat: 'Wereld en gemak', label: 'Eieren komen meteen uit', desc: 'Na een paar stappen komt je ei uit',     codes: ['F0DBE55D B58A9CE8', '5F559098 B4792671'] },
+      { id: 'em_nowild', cat: 'Wereld en gemak', label: 'Geen wilde gevechten',    desc: 'Rustig door gras lopen',                 codes: ['B505DB41 6E39EA4E'] },
+      { id: 'em_walk',   cat: 'Wereld en gemak', label: 'Door muren lopen',        desc: 'Overal doorheen lopen',                  codes: ['7881A409 E2026E0C', '8E883EFF 92E9660D'] }
+    ],
+    HTFR: TV_CHEATS_FR,
+    BPRE: TV_CHEATS_FR,
     HTHG: [
-      { id: 'hg_shiny',  label: '✨ Altijd Shiny Pokémon',    desc: 'Elke wilde Pokémon is Shiny',    codes: ['621D1584 00000000', '0206DEFC 47004800', '0206DF00 02000001', 'E2000000 0000003C', '6800480D 490B6840', '88011808 9C0D8842', '40510C24 20074061', '04244041 940D430C', '21001C28 F06EAA0D', '4801FEA3 46C04700', '0206DF05 000000DC', '021D1584 00000000', 'D2000000 00000000'] },
-      { id: 'hg_mball',  label: '🟣 Master Balls in tas',     desc: 'Druk L + R tegelijk',            codes: ['94000130 FCFF0000', '62111880 00000000', 'B2111880 00000000', '00000D14 01ED0001', 'D2000000 00000000'] },
-      { id: 'hg_catch',  label: '🎯 100% vangkans',           desc: 'Elke bal vangt meteen',          codes: ['92246B5A 00002801', '12246B5A 00004280', 'D2000000 00000000'] },
-      { id: 'hg_candy',  label: '🍬 Rare Candy in tas',       desc: 'Druk L + R en open je tas',      codes: ['94000130 FCFF0000', 'B2111880 00000000', 'E0000B74 000000A0', '03E70032 00000000', 'D2000000 00000000'] },
-      { id: 'hg_xp2',    label: '⚡ Dubbel zo snel XP',       desc: '2x XP na elk gevecht',           codes: ['52242274 28000001', '12242274 00002802', 'D2000000 00000000'] },
-      { id: 'hg_egg',    label: '🥚 Eieren komen meteen uit', desc: 'Na een paar stappen uit',        codes: ['12029318 000020FE'] },
-      { id: 'hg_tms',    label: '🎁 Elke TM kunnen leren',    desc: 'Elke Pokémon leert alle TMs',    codes: ['920722C6 0000D001', '120722C6 000046C0', 'D2000000 00000000'] },
-      { id: 'hg_walk',   label: '🧱 Door muren lopen',        desc: 'R + B = aan, L + B = uit',       codes: ['94000130 FCFD0200', '1205DAA2 00000200', 'D2000000 00000000', '94000130 FCFD0100', '1205DAA2 00001C20', 'D2000000 00000000'] },
-      { id: 'hg_nowild', label: '👻 Geen wilde gevechten',    desc: 'Houd L in om toch te vechten',   codes: ['52067C44 E0000000', '02067C44 E3A00000', '94000130 FDFF0000', '02067C44 E0000000', 'D2000000 00000000'] },
-      { id: 'hg_run',    label: '🏃 Sneller lopen',           desc: 'Altijd op ren-snelheid',         codes: ['52058D38 E1A00000', '02058D38 E3A00001', 'D2000000 00000000'] },
-      { id: 'hg_money',  label: '💰 Altijd maximaal geld',    desc: 'Druk SELECT voor 999.999 geld',  codes: ['94000130 FFFB0000', '62111880 00000000', 'B2111880 00000000', '00000088 000F423F', 'D2000000 00000000'] }
+      { id: 'hg_catch',  cat: 'Vangen en Shiny', label: '100% vangkans',           desc: 'Elke bal vangt meteen',                  codes: ['92246B5A 00002801', '12246B5A 00004280', 'D2000000 00000000'] },
+      { id: 'hg_shiny',  cat: 'Vangen en Shiny', label: 'Altijd Shiny Pokémon',    desc: 'Elke wilde Pokémon is Shiny',            codes: ['621D1584 00000000', '0206DEFC 47004800', '0206DF00 02000001', 'E2000000 0000003C', '6800480D 490B6840', '88011808 9C0D8842', '40510C24 20074061', '04244041 940D430C', '21001C28 F06EAA0D', '4801FEA3 46C04700', '0206DF05 000000DC', '021D1584 00000000', 'D2000000 00000000'] },
+      { id: 'hg_mball',  cat: 'Vangen en Shiny', label: 'Master Balls in tas',     desc: 'Druk L + R tegelijk',                    codes: ['94000130 FCFF0000', '62111880 00000000', 'B2111880 00000000', '00000D14 01ED0001', 'D2000000 00000000'] },
+      { id: 'hg_xp2',    cat: 'Voortgang en XP', label: 'Dubbel zo snel XP',       desc: '2x XP na elk gevecht',                   codes: ['52242274 28000001', '12242274 00002802', 'D2000000 00000000'] },
+      { id: 'hg_candy',  cat: 'Voortgang en XP', label: 'Rare Candy in tas',       desc: 'Druk L + R en open je tas',              codes: ['94000130 FCFF0000', 'B2111880 00000000', 'E0000B74 000000A0', '03E70032 00000000', 'D2000000 00000000'] },
+      { id: 'hg_money',  cat: 'Voortgang en XP', label: 'Maximaal geld',           desc: 'Druk Select voor 999.999 geld',          codes: ['94000130 FFFB0000', '62111880 00000000', 'B2111880 00000000', '00000088 000F423F', 'D2000000 00000000'] },
+      { id: 'hg_tms',    cat: 'Voortgang en XP', label: 'Elke TM kunnen leren',    desc: 'Elke Pokémon leert alle TMs',            codes: ['920722C6 0000D001', '120722C6 000046C0', 'D2000000 00000000'] },
+      { id: 'hg_egg',    cat: 'Wereld en gemak', label: 'Eieren komen meteen uit', desc: 'Na een paar stappen uit',                codes: ['12029318 000020FE'] },
+      { id: 'hg_run',    cat: 'Wereld en gemak', label: 'Sneller lopen',           desc: 'Altijd op ren-snelheid',                 codes: ['52058D38 E1A00000', '02058D38 E3A00001', 'D2000000 00000000'] },
+      { id: 'hg_nowild', cat: 'Wereld en gemak', label: 'Geen wilde gevechten',    desc: 'Houd L in om toch te vechten',           codes: ['52067C44 E0000000', '02067C44 E3A00000', '94000130 FDFF0000', '02067C44 E0000000', 'D2000000 00000000'] },
+      { id: 'hg_walk',   cat: 'Wereld en gemak', label: 'Door muren lopen',        desc: 'R + B = aan, L + B = uit',               codes: ['94000130 FCFD0200', '1205DAA2 00000200', 'D2000000 00000000', '94000130 FCFD0100', '1205DAA2 00001C20', 'D2000000 00000000'] }
     ]
   };
   var cheatsEl = document.getElementById('cheats');
   var cheatGrid = document.getElementById('cheatGrid');
-  var cheatIdx = 0, cheatBtns = [];
+  var cheatIdx = 0, cheatBtns = [], cheatGameId = null, cheatsReturn = 'pause';
   function loadCheatMap(id) {
     try { return JSON.parse(localStorage.getItem('tarik.tv.cheats.' + id) || '{}'); } catch (e) { return {}; }
   }
   function saveCheatMap(id, map) {
     try { localStorage.setItem('tarik.tv.cheats.' + id, JSON.stringify(map)); } catch (e) {}
+  }
+  function countActiveCheats(id) {
+    var list = TV_CHEATS[id] || [], map = loadCheatMap(id), n = 0;
+    for (var i = 0; i < list.length; i++) if (map[list[i].id]) n++;
+    return n;
+  }
+  function refreshCheatCounts() {
+    if (!TV_CHEATS) return;
+    var selId = cards[pickIdx] ? cards[pickIdx].dataset.game : 'HTB2';
+    var selOn = countActiveCheats(selId);
+    var sc = document.getElementById('spotCheatCnt');
+    if (sc) sc.textContent = selOn ? (selOn + ' actief') : '';
+    var spans = document.querySelectorAll('[data-ch]');
+    for (var i = 0; i < spans.length; i++) {
+      var gid = spans[i].getAttribute('data-ch');
+      var on = countActiveCheats(gid);
+      var tot = (TV_CHEATS[gid] || []).length;
+      spans[i].textContent = on ? (on + ' actief') : (tot + ' cheats');
+      spans[i].className = on ? 'ch-on' : '';
+    }
   }
   function applyTvCheats() {
     if (!E || !curGame || !E.applyCheats) return;
@@ -1251,8 +1442,10 @@
     E.applyCheats(act);
   }
   function renderTvCheats() {
-    var list = curGame ? (TV_CHEATS[curGame.id] || []) : [], map = curGame ? loadCheatMap(curGame.id) : {};
-    document.getElementById('cheatsTitle').textContent = '🎁 Cheats · ' + (curGame ? curGame.name : '');
+    var gid = cheatGameId || (curGame && curGame.id) || (cards[pickIdx] && cards[pickIdx].dataset.game);
+    var g = GAMES[gid] || { name: 'Spel' };
+    var list = TV_CHEATS[gid] || [], map = loadCheatMap(gid), onCount = 0;
+    document.getElementById('cheatsTitle').textContent = 'Cheats · ' + g.name;
     cheatGrid.innerHTML = ''; cheatBtns = [];
     if (!list.length) {
       var empty = document.createElement('div');
@@ -1261,35 +1454,50 @@
       cheatGrid.appendChild(empty);
       return;
     }
+    var lastCat = '';
     for (var i = 0; i < list.length; i++) {
       (function (idx, ch) {
+        if (ch.cat && ch.cat !== lastCat) {
+          lastCat = ch.cat;
+          var h = document.createElement('div');
+          h.className = 'ccat'; h.textContent = ch.cat;
+          cheatGrid.appendChild(h);
+        }
         var on = !!map[ch.id];
+        if (on) onCount++;
         var b = document.createElement('button');
         b.className = 'citem' + (on ? ' on' : '');
-        b.innerHTML = '<span><b>' + ch.label + '</b><span class="cdesc">' + ch.desc + '</span></span><span class="cpill">' + (on ? 'AAN' : 'UIT') + '</span>';
+        b.innerHTML = '<span><b>' + ch.label + '</b><span class="cdesc">' + ch.desc + '</span></span><span class="csw"></span>';
         b.onclick = function () { setCheatFocus(idx); toggleCheatAt(idx); };
         cheatGrid.appendChild(b);
         cheatBtns.push(b);
       })(i, list[i]);
     }
+    var cc = document.getElementById('cheatsCount');
+    if (cc) cc.textContent = onCount + ' van ' + list.length + ' cheats actief';
     setCheatFocus(cheatIdx);
   }
   function setCheatFocus(i) {
     if (!cheatBtns.length) return;
     cheatIdx = (i + cheatBtns.length) % cheatBtns.length;
     for (var k = 0; k < cheatBtns.length; k++) cheatBtns[k].classList.toggle('focused', k === cheatIdx);
+    try { cheatBtns[cheatIdx].scrollIntoView({ block: 'nearest' }); } catch (e) {}
   }
   function toggleCheatAt(idx) {
-    if (!curGame) return;
-    var list = TV_CHEATS[curGame.id] || [];
+    var gid = cheatGameId || (curGame && curGame.id);
+    if (!gid) return;
+    var list = TV_CHEATS[gid] || [];
     if (!list[idx]) return;
-    var map = loadCheatMap(curGame.id);
+    var map = loadCheatMap(gid);
     map[list[idx].id] = !map[list[idx].id];
-    saveCheatMap(curGame.id, map);
-    applyTvCheats();
+    saveCheatMap(gid, map);
+    if (curGame && curGame.id === gid) applyTvCheats();
+    refreshCheatCounts();
     renderTvCheats();
   }
-  function openCheats() {
+  function openCheats(gid, retMode) {
+    cheatGameId = gid || (curGame && curGame.id) || (cards[pickIdx] && cards[pickIdx].dataset.game);
+    cheatsReturn = retMode || 'pause';
     cheatIdx = 0;
     pauseEl.classList.remove('on');
     cheatsEl.classList.add('on');
@@ -1298,9 +1506,20 @@
   }
   function closeCheats() {
     cheatsEl.classList.remove('on');
-    pauseEl.classList.add('on');
-    mode = 'pause';
+    if (cheatsReturn === 'pause') {
+      pauseEl.classList.add('on');
+      mode = 'pause';
+    } else {
+      mode = 'picker';
+      refreshCheatCounts();
+    }
   }
+  var btnHeroPlay = document.getElementById('btnHeroPlay');
+  if (btnHeroPlay) btnHeroPlay.onclick = function () { startGame(cards[pickIdx].dataset.game); };
+  var btnHeroCheats = document.getElementById('btnHeroCheats');
+  if (btnHeroCheats) btnHeroCheats.onclick = function () { openCheats(cards[pickIdx].dataset.game, 'picker'); };
+  if (cheatsEl) cheatsEl.onclick = function (e) { if (e.target === cheatsEl) closeCheats(); };
+  updateSpotlight(cards[0]);
 
   var PLAY_KEYS = { 38: 'UP', 40: 'DOWN', 37: 'LEFT', 39: 'RIGHT', 13: 'A', 88: 'A', 90: 'B', 32: 'START', 65: 'L', 83: 'R', 68: 'X', 67: 'Y' };
   document.addEventListener('keydown', function (e) {
@@ -1311,6 +1530,8 @@
       else if (k === 38) movePick(-PICK_COLS);
       else if (k === 40) movePick(PICK_COLS);
       else if (k === 13) startGame(cards[pickIdx].dataset.game);
+      else if (k === 88 || k === 67) openCheats(cards[pickIdx].dataset.game, 'picker');
+      else if (k === 89) openQrModal();
       else if (k === 10009 || k === 27) {
         if (window.tizen && tizen.application) {
           try {
@@ -1336,11 +1557,13 @@
       e.preventDefault();
       return;
     }
+    if (mode === 'qr') {
+      if (k === 10009 || k === 27 || k === 89) { closeQrModal(); e.preventDefault(); }
+      return;
+    }
     if (mode === 'cheats') {
-      if (k === 38) setCheatFocus(cheatIdx - 2);
-      else if (k === 40) setCheatFocus(cheatIdx + 2);
-      else if (k === 37) setCheatFocus(cheatIdx - 1);
-      else if (k === 39) setCheatFocus(cheatIdx + 1);
+      if (k === 38) setCheatFocus(cheatIdx - 1);
+      else if (k === 40) setCheatFocus(cheatIdx + 1);
       else if (k === 13) toggleCheatAt(cheatIdx);
       else if (k === 10009 || k === 27) closeCheats();
       else return;
@@ -1439,9 +1662,9 @@
     if (anyPad && !tvPadConnected) {
       tvPadConnected = true;
       var nm = (anyPad.id || 'Controller').replace(/\(.*\)/, '').trim().slice(0, 26);
-      toast('🎮 Controller op tv verbonden: ' + nm);
+      toast('Controller verbonden: ' + nm);
       if (qrBadge && qrBadge.className.indexOf('ok') < 0) {
-        qrBadge.textContent = '🎮 ' + nm;
+        qrBadge.textContent = nm + ' verbonden';
         qrBadge.className = 'qr-badge ok';
       }
     } else if (!anyPad && tvPadConnected) {
@@ -1467,7 +1690,7 @@
   }
   window.addEventListener('gamepadconnected', function (e) {
     var nm = (e.gamepad && e.gamepad.id || 'Controller').replace(/\(.*\)/, '').trim().slice(0, 26);
-    toast('🎮 Controller verbonden: ' + nm);
+    toast('Controller verbonden: ' + nm);
   });
   requestAnimationFrame(pollTvGamepads);
 })();

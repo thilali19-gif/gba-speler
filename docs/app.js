@@ -571,7 +571,7 @@ async function syncDown(signal) {
 }
 
 /* ---------- geluid ---------- */
-const APP_VERSIE = 19;
+const APP_VERSIE = 20;
 let audioBufs = 0, audioMark = { t: 0, at: 0 }, geluidTestNr = 0;
 function startAudio(nieuw) {
   if (window.AudioFix) {
@@ -671,7 +671,7 @@ function readPads() {
 let padMenuIdx = 0, padMenuAt = 0, padMenuPrevA = false, padMenuPrevB = false;
 function padMenuItems() {
   if (!$('ctrl-modal')?.hidden) return [];
-  if (!$('home').hidden) return [...document.querySelectorAll('#home #play:not([hidden]), #home #open-ctrl:not([hidden]), #home #open-kluis:not([hidden]), #home #games .game-card')];
+  if (!$('home').hidden) return [...document.querySelectorAll('#home #play:not([hidden]), #home #open-cheats:not([hidden]), #home #open-ctrl:not([hidden]), #home #games .game-card')];
   if (!$('game').hidden && !$('menu').hidden) return [...document.querySelectorAll('#menu button.btn:not([hidden])')];
   return [];
 }
@@ -739,14 +739,14 @@ function padPresence() {
   const s = window.Controller ? window.Controller.poll(false) : { connected: false, name: '', webhidCount: 0 };
   const has = s.connected;
   document.documentElement.classList.toggle('pad', has);
+  const sDot = $('side-pad-dot'), sTxt = $('side-pad-text');
+  if (sDot) sDot.classList.toggle('on', has);
+  if (sTxt) sTxt.textContent = has ? `${s.name}` : '8BitDo koppelen';
   const b = $('pad-badge');
   if (b) {
     if (has) {
       b.hidden = false; b.className = 'pad-badge on';
-      b.textContent = `🎮 ${s.name}${s.webhidCount ? ' (WebHID)' : ''} verbonden — bestuur alles met je controller`;
-    } else if (!isTouch) {
-      b.hidden = false; b.className = 'pad-badge';
-      b.innerHTML = '🎮 8BitDo koppelen? Klik bovenaan op <b>🎮 8BitDo</b> om hem rechtstreeks te koppelen &amp; testen.';
+      b.textContent = `${s.name}${s.webhidCount ? ' (Rechtstreeks)' : ''} verbonden`;
     } else {
       b.hidden = true;
     }
@@ -998,40 +998,95 @@ function applyHud() {
   layoutDs();
 }
 
-/* ---------- cheats-menu (GBA en DS) ---------- */
+/* ---------- cheats-menu (GBA en DS · voor ALLE spellen, voor én tijdens spelen) ---------- */
 let cheatState = { enabled: {}, custom: [] };
 function allCheatsForGame() {
-  const presets = window.Extra?.CHEAT_PRESETS?.[romInfo?.id] || [];
+  const presets = window.Extra?.getCheats?.(romInfo?.id) || window.Extra?.CHEAT_PRESETS?.[romInfo?.id] || [];
   return [...presets, ...(cheatState.custom || [])];
+}
+function activeCheatCount() {
+  return allCheatsForGame().filter(c => cheatState.enabled?.[c.id]).length;
+}
+function updateCheatBadges() {
+  const n = activeCheatCount();
+  const hc = $('hero-cheat-cnt'); if (hc) hc.textContent = n ? `${n} actief` : '';
+  const nc = $('nav-cheat-count'); if (nc) nc.textContent = String(n);
+  const dc = $('dc-count'); if (dc) dc.textContent = `${n} actief`;
+  const dt = $('dc-title'); if (dt) dt.textContent = 'Cheats · ' + (romInfo?.name?.split(':')[0] || 'Spel');
 }
 async function loadAndApplyCheats() {
   if (!romInfo) return;
   cheatState = (await db.get('cheats:' + romInfo.id)) || { enabled: {}, custom: [] };
   applyCheatsNow();
+  updateCheatBadges();
+  renderDockCheats();
 }
 function applyCheatsNow() {
   if (!E?.applyCheats) return;
   const active = allCheatsForGame().filter(c => cheatState.enabled?.[c.id]);
   E.applyCheats(active);
 }
-function renderCheats() {
-  $('ch-title').textContent = '🎁 Cheats · ' + (romInfo?.name || 'Spel');
-  const box = $('cheat-list'); box.innerHTML = '';
-  const list = allCheatsForGame();
-  if (!list.length) { box.innerHTML = '<p class="muted small">Nog geen standaard cheats voor dit spel. Plak hieronder een eigen code.</p>'; return; }
+async function toggleCheatById(id) {
+  if (!romInfo) return;
+  cheatState.enabled[id] = !cheatState.enabled?.[id];
+  await db.set('cheats:' + romInfo.id, cheatState);
+  applyCheatsNow();
+  updateCheatBadges();
+  renderDockCheats();
+  if (!$('cheats').hidden) renderCheats();
+}
+function renderDockCheats() {
+  const box = $('dc-list'); if (!box) return;
+  box.innerHTML = '';
+  const list = allCheatsForGame().slice(0, 5);
+  if (!list.length) {
+    box.innerHTML = '<div class="muted small">Nog geen vaste cheats voor dit spel.</div>';
+    return;
+  }
   for (const ch of list) {
     const on = !!cheatState.enabled?.[ch.id];
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'ch-row' + (on ? ' on' : '');
-    b.innerHTML = `<span><strong>${ch.label}</strong>${ch.desc ? `<span class="ch-d">${ch.desc}</span>` : ''}</span><span class="ch-pill">${on ? 'AAN' : 'UIT'}</span>`;
-    b.addEventListener('click', async () => {
-      cheatState.enabled[ch.id] = !on;
-      await db.set('cheats:' + romInfo.id, cheatState);
-      applyCheatsNow();
-      renderCheats();
-    });
+    b.innerHTML = `<span><strong>${ch.label}</strong>${ch.desc ? `<span class="ch-d">${ch.desc}</span>` : ''}</span><span class="ch-sw" aria-hidden="true"></span>`;
+    b.addEventListener('click', () => toggleCheatById(ch.id));
     box.appendChild(b);
   }
+}
+function renderCheats() {
+  $('ch-title').textContent = 'Cheats · ' + (romInfo?.name || 'Spel');
+  const box = $('cheat-list'); box.innerHTML = '';
+  const list = allCheatsForGame();
+  if (!list.length) { box.innerHTML = '<p class="muted small">Nog geen standaard cheats voor dit spel. Plak hieronder een eigen code.</p>'; return; }
+  let lastCat = '';
+  for (const ch of list) {
+    const cat = ch.cat || 'Eigen codes';
+    if (cat !== lastCat) {
+      lastCat = cat;
+      const h = document.createElement('div');
+      h.className = 'ch-cat'; h.textContent = cat;
+      box.appendChild(h);
+    }
+    const on = !!cheatState.enabled?.[ch.id];
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'ch-row' + (on ? ' on' : '');
+    b.innerHTML = `<span><strong>${ch.label}</strong>${ch.desc ? `<span class="ch-d">${ch.desc}</span>` : ''}</span><span class="ch-sw" aria-hidden="true"></span>`;
+    b.addEventListener('click', () => toggleCheatById(ch.id));
+    box.appendChild(b);
+  }
+}
+function openCheatsDrawer() {
+  renderCheats();
+  $('cheats').hidden = false;
+}
+
+/* ---------- Snelheid: WASM-motoren stil voorverwarmen in achtergrond ---------- */
+const wasmWarmed = new Set();
+function prewarmEngine(kind) {
+  const url = kind === 'ds' ? 'noods-core.wasm' : 'gba-core.wasm';
+  if (wasmWarmed.has(url)) return;
+  wasmWarmed.add(url);
+  if (kind === 'ds' && !window.NoodsCore) loadScript('noods-core.js').catch(() => {});
+  fetch(url).then(r => (r.ok && WebAssembly.compileStreaming ? WebAssembly.compileStreaming(r).catch(() => {}) : r.arrayBuffer())).catch(() => {});
 }
 
 /* ---------- moderne look (look.js): GBA (FireRed, Emerald) en DS (HD-2D + 2x HD 3D) ---------- */
@@ -1223,26 +1278,11 @@ const themeFor = id => GAME_THEMES[gameCode(id)] || { c1: '#262b38', c2: '#ffd45
 
 async function renderHome() {
   const id = romInfo?.id || 'BPRE';
-  const th = themeFor(id);
-  const home = $('home');
-  if (home?.style?.setProperty) {
-    home.style.setProperty('--hero-bg1', th.c1);
-    home.style.setProperty('--hero-accent', th.c2);
-    home.style.setProperty('--hero-btn', th.btn || '#d63e36');
-    home.style.setProperty('--hero-btn-txt', th.bt || '#ffffff');
-    home.style.setProperty('--hero-glow', th.glow);
-  }
   $('game-title').textContent = romInfo?.name ?? 'Spel';
-  $('game-info').textContent = local ? `Laatst opgeslagen ${clock(local.savedAt)} op ${local.device}` : 'Klaar om te starten op dit apparaat';
-  $('play').textContent = local ? '▶ Verder spelen' : '▶ Spelen';
+  $('game-info').textContent = local ? `Laatst gespeeld ${clock(local.savedAt)} · ${local.device}` : 'Klaar om te starten';
+  $('play').textContent = local ? 'Verder spelen' : 'Spelen';
   const badge = $('hero-badge');
-  if (badge) badge.textContent = romInfo?.kind === 'ds' ? 'NINTENDO DS' : 'GAME BOY ADVANCE';
-  const tags = $('hero-tags');
-  if (tags) {
-    tags.innerHTML = romInfo?.kind === 'ds'
-      ? '<span class="htag">✨ 2× HD 3D</span><span class="htag">💾 3 Save-slots</span><span class="htag">🎮 8BitDo klaar</span>'
-      : '<span class="htag">⏪ 10s Terugspoelen</span><span class="htag">💾 3 Save-slots</span><span class="htag">✨ Moderne look</span>';
-  }
+  if (badge) badge.textContent = romInfo?.kind === 'ds' ? 'Nintendo DS' : 'GBA';
   const img = $('hero-thumb'), ph = $('hero-placeholder');
   const thumb = romInfo ? await db.get('thumb:' + romInfo.id) : null;
   const cover = romInfo ? gameCover(romInfo.id) : null;
@@ -1251,61 +1291,59 @@ async function renderHome() {
       img.hidden = true;
       img.classList.remove('is-cover');
       ph.hidden = false;
-      ph.innerHTML = `${EMBLEMS[th.icon] || EMBLEMS.star}<span>${romInfo?.name || 'Pokémon'}</span>`;
+      const code = gameCode(id);
+      ph.innerHTML = `<small>${romInfo?.kind === 'ds' ? 'NTR' : 'AGB'} · ${code}</small><span>${romInfo?.name || 'Pokémon'}</span>`;
     };
-    if (thumb) {
-      img.onerror = showPlaceholder;
-      img.src = thumb; img.classList.remove('is-cover'); img.hidden = false; ph.hidden = true;
-    } else if (cover) {
+    if (cover) {
       img.onerror = showPlaceholder;
       img.src = cover; img.classList.add('is-cover'); img.hidden = false; ph.hidden = true;
+    } else if (thumb) {
+      img.onerror = showPlaceholder;
+      img.src = thumb; img.classList.remove('is-cover'); img.hidden = false; ph.hidden = true;
     } else {
       img.onerror = null;
       showPlaceholder();
     }
   }
+  await loadAndApplyCheats();
+  prewarmEngine(romInfo?.kind || 'gba');
 }
 
 let vaultRoms = [], savedIds = new Set();
 function renderGames() {
   const box = $('games'); box.innerHTML = '';
-  const others = vaultRoms.filter(f => f.id !== romInfo?.id);
+  const list = vaultRoms.length ? vaultRoms : [];
   const sec = $('lib-sec');
-  if (sec) sec.hidden = !others.length;
-  box.hidden = !others.length;
+  if (sec) sec.hidden = !list.length;
+  box.hidden = !list.length;
   const cnt = $('lib-count');
-  if (cnt) cnt.textContent = others.length ? `${others.length} spellen in je kluis` : '';
-  for (const f of others) {
-    const th = themeFor(f.id);
+  if (cnt) cnt.textContent = list.length ? `${list.length} spellen` : '';
+  const navCnt = $('nav-lib-count');
+  if (navCnt) navCnt.textContent = list.length ? String(list.length) : '';
+  for (const f of list) {
     const hasSave = savedIds.has(f.id);
+    const isActive = f.id === romInfo?.id;
     const cover = f.cover || gameCover(f.id) || gameCover(f.name);
+    const cheatTotal = (window.Extra?.getCheats?.(f.id) || []).length;
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'game-card' + (cover ? ' has-cover' : '');
-    b.style?.setProperty?.('--c1', th.c1);
-    b.style?.setProperty?.('--c2', th.c2);
-    const rightBadge = th.tarik
-      ? '<span class="gc-edition">★ Tarik</span>'
-      : `<span class="gc-emblem" aria-hidden="true">${EMBLEMS[th.icon] || EMBLEMS.star}</span>`;
+    b.className = 'game-card' + (isActive ? ' active' : '');
+    const artHtml = cover
+      ? `<img class="gc-cover" src="${cover}" alt="" loading="lazy" decoding="async">`
+      : `<div class="gc-mono"><small>${f.kind === 'ds' ? 'NTR' : 'AGB'} · ${gameCode(f.id)}</small><strong>${f.title}</strong></div>`;
     b.innerHTML = `
-      ${cover ? `<img class="gc-cover" src="${cover}" alt="" loading="lazy" decoding="async"><span class="gc-scrim" aria-hidden="true"></span>` : ''}
-      <div class="gc-top">
-        <span class="gc-plat">${f.kind === 'ds' ? 'Nintendo DS' : 'GBA'}</span>
-        ${rightBadge}
-      </div>
-      <div class="gc-meta">
+      <div class="gc-art">${artHtml}</div>
+      <div class="gc-body">
         <div class="gc-name">${f.title}</div>
-        <div class="gc-sub">${hasSave ? '<span class="gc-save-dot"></span>Save klaar' : th.sub}</div>
+        <div class="gc-sub"><span>${hasSave ? '<span class="gc-save-dot"></span>' : ''}${f.kind === 'ds' ? 'Nintendo DS' : 'GBA'}</span><span>${cheatTotal ? cheatTotal + ' cheats' : ''}</span></div>
       </div>`;
     if (cover) {
       const coverImg = b.querySelector('.gc-cover');
       coverImg?.addEventListener('error', () => {
-        b.classList.remove('has-cover');
-        coverImg.remove();
-        b.querySelector('.gc-scrim')?.remove();
+        coverImg.parentElement.innerHTML = `<div class="gc-mono"><small>${f.kind === 'ds' ? 'NTR' : 'AGB'} · ${gameCode(f.id)}</small><strong>${f.title}</strong></div>`;
       });
     }
-    b.addEventListener('click', () => switchGame(f));
+    b.addEventListener('click', () => { if (!isActive) switchGame(f); else startGame(); });
     box.appendChild(b);
   }
 }
@@ -1422,9 +1460,17 @@ function wire() {
   });
   $('pair-done').addEventListener('click', showHome);
   $('open-pair').addEventListener('click', showPair);
+  $('nav-pair')?.addEventListener('click', showPair);
   $('play').addEventListener('click', startGame);
+  $('open-cheats')?.addEventListener('click', openCheatsDrawer);
+  $('nav-cheats')?.addEventListener('click', openCheatsDrawer);
+  $('dc-all')?.addEventListener('click', openCheatsDrawer);
   $('open-kluis').addEventListener('click', () => window.Kluis?.open());
+  $('nav-kluis')?.addEventListener('click', () => window.Kluis?.open());
+  $('nav-ctrl')?.addEventListener('click', () => window.Controller?.openModal());
+  $('side-pad-pill')?.addEventListener('click', () => window.Controller?.openModal());
   $('open-settings').addEventListener('click', () => { $('token-input2').value = cloud.token ?? ''; show('settings'); });
+  $('nav-settings')?.addEventListener('click', () => { $('token-input2').value = cloud.token ?? ''; show('settings'); });
   $('settings-back').addEventListener('click', showHome);
   $('rom-input2').addEventListener('change', async e => { try { await setRom(e.target.files[0]); toast('Spel gewijzigd: ' + romInfo.name); } catch (err) { toast(err.message); } });
   $('settings-save').addEventListener('click', async () => { if (await setToken($('token-input2').value)) { toast(cloud.on ? 'Gekoppeld' : 'Ontkoppeld'); showHome(); } else toast('Sleutel werkt niet'); });
@@ -1442,18 +1488,18 @@ function wire() {
   $('m-licht').addEventListener('click', async () => { lookLicht = LICHT[(LICHT.findIndex(x => x[0] === lookLicht) + 1) % LICHT.length][0]; lookZet(); drawFrame(); await db.set('licht', lookLicht); });
   $('m-skin').addEventListener('click', async () => { skinAan = !skinAan; applySkin(); layoutDs(); await db.set('skin', skinAan); });
   $('m-hud').addEventListener('click', async () => { hudAan = !hudAan; applyHud(); await db.set('hud', hudAan); });
-  $('m-cheats').addEventListener('click', () => { renderCheats(); $('cheats').hidden = false; });
+  $('m-cheats').addEventListener('click', openCheatsDrawer);
   $('ch-close').addEventListener('click', () => { $('cheats').hidden = true; });
   $('ch-save').addEventListener('click', async () => {
     const name = ($('ch-name').value || '').trim() || 'Eigen cheat';
     const codes = ($('ch-code').value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
     if (!codes.length) { toast('Plak eerst een cheat-code'); return; }
     const id = 'c_' + Date.now();
-    cheatState.custom = [...(cheatState.custom || []), { id, label: '✨ ' + name, desc: 'Eigen code', codes }];
+    cheatState.custom = [...(cheatState.custom || []), { id, cat: 'Eigen codes', label: name, desc: 'Eigen code', codes }];
     cheatState.enabled[id] = true;
     await db.set('cheats:' + romInfo.id, cheatState);
     $('ch-name').value = ''; $('ch-code').value = '';
-    applyCheatsNow(); renderCheats(); toast('Cheat toegevoegd en aangezet');
+    applyCheatsNow(); updateCheatBadges(); renderDockCheats(); renderCheats(); toast('Cheat toegevoegd en aangezet');
   });
   $('m-home').addEventListener('click', () => { $('menu').hidden = true; stopGame(); });
 }
