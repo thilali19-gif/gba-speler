@@ -1417,11 +1417,36 @@ function allCheatsForGame() {
 function activeCheatCount() {
   return allCheatsForGame().filter(c => cheatState.enabled?.[c.id]).length;
 }
+// NumberFlow-stijl rollende cijfers (0 dependencies, vaste Apple-curve)
+function setRollNum(el, num, suffix = '') {
+  if (!el) return;
+  const s = String(Math.max(0, Math.round(Number(num) || 0)));
+  const prev = el.dataset.nfVal;
+  if (prev === s && el.dataset.nfSuf === suffix) return;
+  const first = prev === undefined;
+  el.dataset.nfVal = s;
+  el.dataset.nfSuf = suffix;
+  let wrap = el.querySelector('.nf');
+  if (!wrap || wrap.children.length !== s.length) {
+    el.innerHTML = `<span class="nf">${[...s].map(() => `<span class="nf-col">${'0123456789'.split('').map(d => `<span>${d}</span>`).join('')}</span>`).join('')}</span>${suffix ? `<span class="nf-suf">${suffix}</span>` : ''}`;
+    wrap = el.querySelector('.nf');
+  } else {
+    const suf = el.querySelector('.nf-suf');
+    if (suf) suf.textContent = suffix;
+  }
+  [...wrap.children].forEach((col, i) => {
+    const d = Number(s[i]) || 0;
+    if (first) col.style.transition = 'none';
+    col.style.transform = `translateY(-${d * 1.25}em)`;
+    if (first) { void col.offsetHeight; col.style.transition = ''; }
+  });
+}
 function updateCheatBadges() {
   const n = activeCheatCount();
-  const hc = $('hero-cheat-cnt'); if (hc) hc.textContent = n ? `${n} actief` : '';
-  const nc = $('nav-cheat-count'); if (nc) nc.textContent = String(n);
-  const dc = $('dc-count'); if (dc) dc.textContent = `${n} actief`;
+  const hc = $('hero-cheat-cnt');
+  if (hc) { if (n) setRollNum(hc, n, ' actief'); else { hc.textContent = ''; delete hc.dataset.nfVal; } }
+  setRollNum($('nav-cheat-count'), n);
+  setRollNum($('dc-count'), n, ' actief');
   const dt = $('dc-title'); if (dt) dt.textContent = 'Cheats · ' + (romInfo?.name?.split(':')[0] || 'Spel');
 }
 async function loadAndApplyCheats() {
@@ -2007,6 +2032,42 @@ async function renderHome() {
 }
 
 let vaultRoms = [], savedIds = new Set();
+let glideRingPrev = null;
+function syncGlideRing(instant) {
+  const box = $('games');
+  if (!box || box.hidden) return;
+  const active = box.querySelector('.game-card.active');
+  let ring = $('lib-glide-ring');
+  if (!active) { if (ring) ring.hidden = true; return; }
+  if (!ring) {
+    ring = document.createElement('div');
+    ring.id = 'lib-glide-ring';
+    ring.className = 'lib-glide-ring';
+    ring.setAttribute('aria-hidden', 'true');
+    box.appendChild(ring);
+  }
+  ring.hidden = false;
+  box.classList.add('has-glide');
+  const x = active.offsetLeft, y = active.offsetTop, w = active.offsetWidth, h = active.offsetHeight;
+  if (instant || !glideRingPrev) {
+    ring.style.transition = 'none';
+    ring.style.width = w + 'px'; ring.style.height = h + 'px';
+    ring.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    void ring.offsetHeight;
+    ring.style.transition = '';
+  } else {
+    ring.style.transition = 'none';
+    ring.style.width = glideRingPrev.w + 'px'; ring.style.height = glideRingPrev.h + 'px';
+    ring.style.transform = `translate3d(${glideRingPrev.x}px, ${glideRingPrev.y}px, 0)`;
+    void ring.offsetHeight;
+    ring.style.transition = '';
+    ring.style.width = w + 'px'; ring.style.height = h + 'px';
+    ring.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  }
+  glideRingPrev = { x, y, w, h };
+}
+addEventListener('resize', () => syncGlideRing(true));
+
 function renderGames() {
   const box = $('games'); box.innerHTML = '';
   const list = vaultRoms.length ? vaultRoms : [];
@@ -2057,6 +2118,7 @@ function renderGames() {
     box.appendChild(b);
   }
   if (!$('home')?.hidden) foilFX.refresh();
+  requestAnimationFrame(() => syncGlideRing(false));
 }
 async function switchGame(f) {
   try {

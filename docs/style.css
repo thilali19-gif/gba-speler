@@ -48,8 +48,11 @@ input[type=password] { font: inherit; padding: 12px; border-radius: 12px; border
   flex: 0 0 auto; width: 100%;
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
   padding: calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 10px) 6px calc(env(safe-area-inset-left) + 10px);
-  background: rgba(13, 13, 15, 0.94);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(18, 18, 22, 0.76);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.04);
   z-index: 6;
 }
 .tb-group { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -527,8 +530,25 @@ html.touch.skin:not(.pad) .pill {
 .lib-title { font-size: 15px; font-weight: 500; color: var(--text); }
 .lib-count { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
 
-.games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; position: relative; }
 @media (min-width: 680px) { .games { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+.games.has-glide .game-card.active {
+  border-color: transparent;
+  box-shadow: none;
+}
+.lib-glide-ring {
+  position: absolute; top: 0; left: 0; z-index: 4; pointer-events: none;
+  border-radius: 10px;
+  border: 2px solid rgba(255,255,255,.92);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.18), 0 10px 26px rgba(0,0,0,.44);
+  transition: transform 320ms var(--ease), width 320ms var(--ease), height 320ms var(--ease);
+}
+
+/* NumberFlow-stijl rollende cijfers */
+.nf { display: inline-flex; overflow: hidden; height: 1.25em; line-height: 1.25em; vertical-align: -0.18em; font-variant-numeric: tabular-nums; }
+.nf-col { display: flex; flex-direction: column; transition: transform 380ms var(--ease); }
+.nf-col span { height: 1.25em; text-align: center; }
+.nf-suf { white-space: pre; }
 
 .game-card {
   appearance: none; text-align: left; font: inherit; color: var(--text); cursor: pointer;
@@ -779,11 +799,13 @@ html.touch.skin:not(.pad) .pill {
 }
 .dc-more:hover { background: var(--raised); color: var(--text); }
 
-/* 1-duims onderste tabbalk voor iPhone & iPad (< 960px) */
+/* 1-duims onderste tabbalk voor iPhone & iPad (< 960px) · Apple Liquid Glass */
 .mob-tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 12;
-  background: rgba(10, 10, 12, 0.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  border-top: 1px solid var(--line);
+  background: rgba(18, 18, 22, 0.72);
+  backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%);
+  border-top: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   padding: 0 8px env(safe-area-inset-bottom);
   display: grid; grid-template-columns: repeat(4, 1fr);
 }
@@ -861,23 +883,36 @@ html.touch.skin:not(.pad) .pill {
 .slot-btns button:disabled { opacity: .35; cursor: default; }
 .slot-btns button.sv { background: rgba(91,201,140,.16); border-color: rgba(91,201,140,.35); color: #8ff0b8; }
 
-/* ========== v19 Nintendo Switch OLED · 8BitDo Live Controller Modal ========== */
+/* ========== v27 Apple Liquid Glass + Motion (Cheats / 8BitDo / Menu) ========== */
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 .overlay-modal {
   position: fixed; inset: 0; z-index: 18;
-  background: rgba(8,10,15,.82); backdrop-filter: blur(10px);
+  background: rgba(6, 7, 10, .68);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   display: flex; align-items: center; justify-content: center;
   padding: 16px;
+}
+.overlay-modal:not([hidden]) .card,
+#menu:not([hidden]) .card {
+  animation: modalIn 240ms var(--ease) both;
+}
+.cheats-drawer, #menu .card, .nsw-card {
+  background: rgba(22, 23, 29, 0.78);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, .15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 28px 70px rgba(0, 0, 0, .62);
 }
 .nsw-card {
   width: min(460px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
-  background: #141821;
-  border: 1px solid rgba(255,255,255,.10);
   border-radius: 22px;
   padding: 20px 20px 16px;
   gap: 14px;
-  box-shadow: 0 28px 70px rgba(0,0,0,.62);
 }
 .ctrl-head {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
