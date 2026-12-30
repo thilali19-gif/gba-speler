@@ -31,7 +31,7 @@
         <li>Klik onderaan op <em>Generate token</em> en daarna op het kopieer-icoon.</li>
         <li>Plak hem hierboven en druk op Start.</li>
       </ol>
-      <p>Op je iPhone? Scan dan de QR-code van je Mac. Zonder sync spelen kan ook: <label class="linkish">kies een spel-bestand<input id="rom-input" type="file" accept=".gba,.nds,application/octet-stream" hidden></label>.</p>
+      <p>Op je iPhone? Scan dan de QR-code van je Mac. Zonder sync spelen kan ook: <label class="linkish">kies een spel-bestand<input id="rom-input" type="file" accept=".gba,.nds,.sfc,.smc,.snes,application/octet-stream" hidden></label>.</p>
     </details>
   </div>
 </section>
@@ -205,7 +205,7 @@
 <section id="settings" class="screen" hidden>
   <div class="card">
     <h2>Instellingen</h2>
-    <label class="btn">Ander spel kiezen<input id="rom-input2" type="file" accept=".gba,.nds,application/octet-stream" hidden></label>
+    <label class="btn">Ander spel kiezen<input id="rom-input2" type="file" accept=".gba,.nds,.sfc,.smc,.snes,application/octet-stream" hidden></label>
     <input id="token-input2" type="password" placeholder="GitHub-sleutel (leeg = niet koppelen)" autocomplete="off" spellcheck="false">
     <button id="settings-save" class="btn primary">Opslaan</button>
     <button id="settings-back" class="link">Terug</button>
@@ -257,7 +257,7 @@
         </span>
         <span id="gids-balk-cta" class="gids-balk-cta">Gids</span>
       </button>
-      <div id="screen-wrap"><div class="lcd-box"><canvas id="lcd" width="240" height="160"></canvas><div id="lcd-grid" hidden></div></div><div id="lcd2-box" hidden><canvas id="lcd2" width="256" height="192"></canvas><div id="pen" hidden></div></div><canvas id="gids-lijn" class="gids-lijn" aria-hidden="true"></canvas></div>
+      <div id="screen-wrap"><div class="lcd-box"><canvas id="lcd" width="240" height="160"></canvas><canvas id="snes-lcd" width="256" height="224" hidden></canvas><div id="lcd-grid" hidden></div></div><div id="lcd2-box" hidden><canvas id="lcd2" width="256" height="192"></canvas><div id="pen" hidden></div></div><canvas id="gids-lijn" class="gids-lijn" aria-hidden="true"></canvas></div>
     </div>
     <aside id="gids-paneel" class="gids-paneel" aria-label="Slimme Auto-Tracker" hidden>
       <div class="gids-sheet-handle" aria-hidden="true"></div>

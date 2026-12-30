@@ -112,10 +112,10 @@ const cloud = {
     const r = await fetch(`${this.api}/repos/${this.owner}/${this.repo}/contents/spel`, { headers: this.headers(), cache: 'no-store' });
     if (r.status === 404) return [];
     if (!r.ok) throw new Error('kluis antwoordt ' + r.status);
-    // GBA: CODE.gba. DS: CODE.nds.gz, of in stukken CODE.nds.gz.1, .2 ... (GitHub-bestanden max 100 MB)
+    // GBA: CODE.gba. DS: CODE.nds.gz (of in stukken). SNES: CODE.sfc / CODE.smc
     const groups = new Map();
     for (const f of await r.json()) {
-      if (!/\.(gba|nds(\.gz)?(\.\d+)?)$/i.test(f.name)) continue;
+      if (!/\.(gba|nds|sfc|smc|snes)(\.gz)?(\.\d+)?$/i.test(f.name)) continue;
       const base = f.name.replace(/\.\d+$/, '');
       const part = Number((f.name.match(/\.(\d+)$/) || [0, 0])[1]);
       if (!groups.has(base)) groups.set(base, []);
@@ -237,20 +237,26 @@ const GAME_NAMES = {
   HTFR: 'FireRed: Tarik Edition',
   HTHG: 'HeartGold: Tarik Edition',
   HTB2: 'Black 2: Tarik Edition',
+  SMW: 'Super Mario World',
+  ALTTP: 'Zelda: A Link to the Past',
 };
 const GAME_COVERS = {
   HTRK: 'covers/HTRK.jpg',
   HTFR: 'covers/HTFR.jpg',
   HTHG: 'covers/HTHG.jpg',
   HTB2: 'covers/HTB2.jpg',
+  SMW: 'covers/SMW.jpg',
+  ALTTP: 'covers/ALTTP.jpg',
 };
 function gameCode(idOrName) {
   const raw = String(idOrName || '').trim().split('/').pop();
   if (!raw) return '';
   const up = raw.toUpperCase();
   if (GAME_NAMES[up] || GAME_COVERS[up]) return up;
-  const prefix = up.replace(/\.(GBA|NDS)(\.GZ)?(\.\d+)?$/i, '').split(/[_\-\s]/)[0];
+  const prefix = up.replace(/\.(GBA|NDS|SFC|SMC|SNES)(\.GZ)?(\.\d+)?$/i, '').split(/[_\-\s]/)[0];
   if (GAME_NAMES[prefix] || GAME_COVERS[prefix]) return prefix;
+  if (/MARIO.*WORLD|SMW/.test(up)) return 'SMW';
+  if (/ZELDA|LINK.*PAST|ALTTP/.test(up)) return 'ALTTP';
   return up.slice(0, 4);
 }
 function gameName(idOrName, fallback) {
@@ -261,12 +267,12 @@ function gameCover(idOrName) {
   const code = gameCode(idOrName);
   return GAME_COVERS[code] || null;
 }
-// Info uit een bestandsnaam in de kluis, bv. BPRE.gba, IPKE.nds.gz of HTRK_Emerald_Tarik.gba
+// Info uit een bestandsnaam in de kluis, bv. BPRE.gba, IPKE.nds.gz, SMW.sfc
 function fileInfo(name) {
   const base = String(name || '').replace(/\.\d+$/, '');
-  const kind = /\.nds/i.test(base) ? 'ds' : 'gba';
+  const kind = /\.nds/i.test(base) ? 'ds' : /\.(sfc|smc|snes)/i.test(base) ? 'snes' : 'gba';
   const id = gameCode(base);
-  const stem = base.replace(/\.(gba|nds)(\.gz)?$/i, '');
+  const stem = base.replace(/\.(gba|nds|sfc|smc|snes)(\.gz)?$/i, '');
   return { name: base, id, kind, gz: /\.gz$/i.test(base), title: gameName(id, stem.replace(/[_-]+/g, ' ')), cover: gameCover(id) };
 }
 const txtAt = (rom, a, b) => String.fromCharCode(...rom.subarray(a, b)).replace(/\0/g, '').trim();
@@ -277,6 +283,23 @@ function readRomInfo(rom) { // GBA-kop
 function readDsInfo(rom) { // DS-kop
   const title = txtAt(rom, 0, 12), code = txtAt(rom, 12, 16);
   return { id: (code || title || 'ds').replace(/[^A-Za-z0-9_-]/g, '_'), name: GAME_NAMES[code] || title || 'DS-spel', kind: 'ds', gz: false };
+}
+function readSnesInfo(rom, fileName) { // SNES-kop (LoROM 0x7FC0 / HiROM 0xFFC0, optioneel +512B .smc header)
+  const off = (rom.length % 1024 === 512) ? 512 : 0;
+  let internal = '';
+  for (const base of [0x7FC0, 0xFFC0]) {
+    if (rom.length >= off + base + 21) {
+      const s = txtAt(rom, off + base, off + base + 21).replace(/[^\x20-\x7E]/g, '').trim();
+      if (s.length >= 4 && /[A-Z]{3}/i.test(s)) { internal = s; break; }
+    }
+  }
+  const stem = String(fileName || '').replace(/\.(sfc|smc|snes)(\.gz)?$/i, '').replace(/[_-]+/g, ' ').trim();
+  const combined = (internal + ' ' + stem).toUpperCase();
+  let id = '';
+  if (/SUPER\s*MARIO\s*WORLD|\bSMW\b/.test(combined)) id = 'SMW';
+  else if (/ZELDA|LINK\s*TO\s*THE\s*PAST|\bALTTP\b/.test(combined)) id = 'ALTTP';
+  else id = (stem || internal || 'SNES').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 16).toUpperCase();
+  return { id, name: GAME_NAMES[id] || stem || internal || 'SNES-spel', kind: 'snes', gz: false };
 }
 
 /* ---------- motoren: zelfde bediening voor GBA en DS ---------- */
@@ -448,12 +471,90 @@ async function streamUnpackDs(key, isGz, onProgress) {
   return res;
 }
 
-// Start de motor voor het huidige spel. sav: save die er meteen in moet (DS leest die bij het laden).
+async function bootSnes(data, sav) {
+  if (!window.Nostalgist) await loadScript('nostalgist.umd.min.js');
+  const snesCanvas = $('snes-lcd');
+  snesCanvas.hidden = false;
+  $('lcd').hidden = true;
+  const nost = await window.Nostalgist.launch({
+    core: 'snes9x',
+    element: snesCanvas,
+    rom: { fileName: 'spel.sfc', fileContent: new Blob([data]) },
+    sram: sav?.length ? new Blob([sav]) : undefined,
+    style: { width: '100%', height: '100%', display: 'block' },
+    retroarchConfig: {
+      video_smooth: false,
+      input_player1_a: 'x',
+      input_player1_b: 'z',
+      input_player1_x: 's',
+      input_player1_y: 'a',
+      input_player1_l: 'q',
+      input_player1_r: 'w',
+      input_player1_start: 'enter',
+      input_player1_select: 'rshift',
+      input_player1_analog_dpad_mode: 1,
+    },
+  });
+  const BTN_MAP = [
+    [bit('A'), 'a'], [bit('B'), 'b'], [bit('X'), 'x'], [bit('Y'), 'y'],
+    [bit('L'), 'l'], [bit('R'), 'r'], [bit('SELECT'), 'select'], [bit('START'), 'start'],
+    [bit('UP'), 'up'], [bit('DOWN'), 'down'], [bit('LEFT'), 'left'], [bit('RIGHT'), 'right'],
+  ];
+  let prevJoy = 0, lastSram = sav?.length ? new Uint8Array(sav) : new Uint8Array(0), lastState = new Uint8Array(0), fastWas = false;
+  return {
+    kind: 'snes', selfDriven: true, W: 256, H: 224, rate: 32040, frameMs: 1000 / 60,
+    run() {}, touch() {}, fb() { return null; }, audio() { return null; },
+    setJoy(j) {
+      if (j === prevJoy) return;
+      const diff = j ^ prevJoy;
+      for (const [m, name] of BTN_MAP) {
+        if (diff & m) { if (j & m) nost.pressDown(name); else nost.pressUp(name); }
+      }
+      prevJoy = j;
+    },
+    setFast(on) {
+      if (on === fastWas) return;
+      fastWas = on;
+      try { nost.sendCommand('FAST_FORWARD'); } catch {}
+    },
+    pause(on) { try { if (on) nost.pause(); else nost.resume(); } catch {} },
+    async syncSave() {
+      try {
+        const sramBlob = await nost.saveSRAM();
+        if (sramBlob) lastSram = new Uint8Array(await sramBlob.arrayBuffer());
+      } catch {}
+      try {
+        const st = await nost.saveState();
+        if (st?.state) lastState = new Uint8Array(await st.state.arrayBuffer());
+      } catch {}
+    },
+    async applySav() {},
+    getSav() { return lastSram.length ? lastSram : null; },
+    saveState() { return lastState; },
+    loadState(st) {
+      if (!st?.length) return false;
+      nost.loadState(new Blob([st])).catch(() => {});
+      return true;
+    },
+    applyCheats() {},
+    async stop() {
+      try { await nost.exit({ removeCanvas: false }); } catch {}
+      snesCanvas.hidden = true;
+      $('lcd').hidden = false;
+    },
+  };
+}
+
+// Start de motor voor het huidige spel. sav: save die er meteen in moet (DS/SNES lezen die bij het laden).
 async function bootCore(rom, sav) {
   if (romInfo?.kind === 'ds') {
     busy('DS-spel starten…');
     const data = romInfo.gz ? await gz(rom, 'out') : rom;
     E = await bootDs(data, sav);
+  } else if (romInfo?.kind === 'snes') {
+    busy('SNES-spel starten…');
+    const data = romInfo.gz ? await gz(rom, 'out') : rom;
+    E = await bootSnes(data, sav);
   } else E = await bootGba(rom);
 }
 
@@ -498,6 +599,7 @@ function captureThumb() {
 
 async function saveLocal() {
   if (!E || !dirty) return local;
+  if (E.syncSave) await E.syncSave();
   const nieuw = captureBundle();
   if (local && savHasData(local.sav) && !savHasData(nieuw.sav)) {
     dirty = false;
@@ -887,9 +989,17 @@ function loop(now) {
   const padFast = readPads();
   E.setJoy(joyKeys | joyTouch | joyPad);
   if ($('menu').hidden === false) { t0 = now - ticks * E.frameMs; return; }
+  const isFast = fast || padFast;
+  if (E.selfDriven) {
+    E.setFast?.(isFast);
+    if (joyKeys | joyTouch | joyPad) lastInput = Date.now();
+    if (Date.now() - lastInput < LOCAL_SAVE_MS * 1.5) dirty = true;
+    if (now - lastLocal > LOCAL_SAVE_MS) saveLocal();
+    if (now - lastCloud > CLOUD_SAVE_MS) { lastCloud = now; saveLocal().then(() => saveCloud()); }
+    return;
+  }
   const due = Math.floor((now - t0) / E.frameMs);
   if (due - ticks > 4) ticks = due - 1; // na een hapering niet inhalen
-  const isFast = fast || padFast;
   let ran = 0;
   while (ticks < due) {
     ticks++;
@@ -940,20 +1050,25 @@ async function startGame() {
       }
       fresh = true;
     }
-    if (local) await applyBundle(local, fresh);
+    if (local && E.kind !== 'snes') await applyBundle(local, fresh);
     document.documentElement.classList.toggle('ds', E.kind === 'ds');
+    document.documentElement.classList.toggle('snes', E.kind === 'snes');
     show('game');
     const lcd = $('lcd');
-    const ds = E.kind === 'ds';
+    const ds = E.kind === 'ds', snes = E.kind === 'snes';
+    $('lcd').hidden = snes;
+    $('snes-lcd').hidden = !snes;
     $('lcd2-box').hidden = $('btn-layout').hidden = $('m-ds-layout').hidden = !ds;
-    $('btn-rewind').hidden = $('m-rewind').hidden = ds;
+    $('btn-rewind').hidden = $('m-rewind').hidden = ds || snes;
     rwBuf = []; lastRwSnap = 0; setHoldB(false);
     applyFilter();
-    lcd.width = E.W; lcd.height = ds ? 192 : E.H;
-    ctx2d = lcd.getContext('2d');
-    imageData = ctx2d.createImageData(E.W, lcd.height);
-    if (ds) { ctx2b = $('lcd2').getContext('2d'); imageData2 = ctx2b.createImageData(256, 192); }
-    else lcd.style.width = lcd.style.height = '';
+    if (!snes) {
+      lcd.width = E.W; lcd.height = ds ? 192 : E.H;
+      ctx2d = lcd.getContext('2d');
+      imageData = ctx2d.createImageData(E.W, lcd.height);
+      if (ds) { ctx2b = $('lcd2').getContext('2d'); imageData2 = ctx2b.createImageData(256, 192); }
+      else lcd.style.width = lcd.style.height = '';
+    }
     layoutDs();
     applySkin();
     applyHud();
@@ -965,8 +1080,10 @@ async function startGame() {
     lookZet();
     tekenGidsLichtlijn(performance.now());
     await loadAndApplyCheats();
-    E.run(); // eerste beeld meteen tonen, ook als het spel gepauzeerd start
-    drawFrame();
+    if (!snes) {
+      E.run(); // eerste beeld meteen tonen, ook als het spel gepauzeerd start
+      drawFrame();
+    }
     hudCtrl?.updateTeam(E, romInfo);
     running = true; dirty = false;
     t0 = performance.now(); ticks = 0; stats.frames = 0; stats.start = t0; lastLocal = lastCloud = t0;
@@ -1520,6 +1637,8 @@ async function stopGame() {
   await saveLocal();
   running = false;
   gidsReset();
+  await E?.stop?.();
+  document.documentElement.classList.remove('ds', 'snes');
   E = null; M = null; imageData = null; imageData2 = null; ctx2d = null; ctx2b = null;
   mooi?.stop(); mooi = null; dsMooi?.stop(); dsMooi = null;
   saveCloud();
@@ -1530,6 +1649,7 @@ function toggleMenu() {
   if (!running) return;
   const m = $('menu');
   m.hidden = !m.hidden;
+  E?.pause?.(!m.hidden);
   if (!m.hidden) {
     window.AudioFix?.pause(true, false);
     $('m-status').textContent = cloud.on ? $('cloud').textContent : 'Alleen op dit apparaat opgeslagen';
@@ -1839,7 +1959,7 @@ async function renderHome() {
   $('game-info').textContent = local ? `Laatst gespeeld ${clock(local.savedAt)} · ${local.device}` : 'Klaar om te starten';
   $('play').textContent = local ? 'Verder spelen' : 'Spelen';
   const badge = $('hero-badge');
-  if (badge) badge.textContent = romInfo?.kind === 'ds' ? 'Nintendo DS' : 'GBA';
+  if (badge) badge.textContent = romInfo?.kind === 'ds' ? 'Nintendo DS' : romInfo?.kind === 'snes' ? 'SNES' : 'GBA';
   const img = $('hero-thumb'), ph = $('hero-placeholder'), heroScreen = $('hero-screen');
   const thumb = romInfo ? await db.get('thumb:' + romInfo.id) : null;
   const cover = romInfo ? gameCover(romInfo.id) : null;
@@ -1919,7 +2039,7 @@ function renderGames() {
       <div class="gc-art">${artHtml}</div>
       <div class="gc-body">
         <div class="gc-name">${f.title}</div>
-        <div class="gc-sub"><span>${hasSave ? '<span class="gc-save-dot"></span>' : ''}${f.kind === 'ds' ? 'Nintendo DS' : 'GBA'}</span><span>${cheatTotal ? cheatTotal + ' cheats' : ''}</span></div>
+        <div class="gc-sub"><span>${hasSave ? '<span class="gc-save-dot"></span>' : ''}${f.kind === 'ds' ? 'Nintendo DS' : f.kind === 'snes' ? 'SNES' : 'GBA'}</span><span>${cheatTotal ? cheatTotal + ' cheats' : ''}</span></div>
       </div>`;
     if (cover) {
       const coverImg = b.querySelector('.gc-cover');
@@ -1996,6 +2116,11 @@ async function setRom(file) {
     return;
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
+  if (/\.(sfc|smc|snes)$/i.test(file.name)) {
+    const meta = readSnesInfo(bytes, file.name);
+    await setRomBytes(bytes, meta);
+    return;
+  }
   await setRomBytes(bytes);
 }
 
