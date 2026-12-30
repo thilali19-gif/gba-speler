@@ -1332,12 +1332,26 @@ function drawFrame() {
   imageData2.data.set(fb.subarray(half, half * 2)); ctx2b.putImageData(imageData2, 0, 0);
 }
 
-/* ---------- DS: twee schermen passend maken op Mac, iPhone en (via AirPlay) tv ---------- */
-const LAYOUTS = [['boven', 'Boven groot'], ['gelijk', 'Even groot'], ['onder', 'Onder groot']];
+/* ---------- DS: 1 groot scherm (iPhone standaard) of 2 schermen passend maken ---------- */
+const LAYOUTS = [
+  ['enkel-boven', '1 scherm · Boven', 'Scherm 1'],
+  ['enkel-onder', '1 scherm · Onder', 'Scherm 2'],
+  ['boven', '2 schermen · Boven groot', '2× Boven'],
+  ['gelijk', '2 schermen · Even groot', '2× Gelijk'],
+  ['onder', '2 schermen · Onder groot', '2× Onder']
+];
 let layoutIdx = 0;
-// Rekent de grootte van beide schermen uit. W x H = vrije ruimte. Breed: naast elkaar. Smal: onder elkaar.
+// Rekent de grootte van één of beide schermen uit. W x H = vrije ruimte. Breed: naast elkaar. Smal: onder elkaar.
 function dsSizes(W, H, mode) {
   const gap = 8, R = 4 / 3;
+  if (mode === 'enkel-boven') {
+    const w = Math.max(120, Math.min(W, H * R));
+    return { row: false, top: w, bottom: 0, only: 'top' };
+  }
+  if (mode === 'enkel-onder') {
+    const w = Math.max(120, Math.min(W, H * R));
+    return { row: false, top: 0, bottom: w, only: 'bot' };
+  }
   const share = mode === 'gelijk' ? 0.5 : 0.62;
   const side = () => { // naast elkaar
     const big = Math.min(H * R, (W - gap) * share);
@@ -1352,22 +1366,35 @@ function dsSizes(W, H, mode) {
   const a = side(), b = stack(), area = v => v[0] * v[0] + v[1] * v[1];
   const row = area(a) >= area(b);
   const [big, small] = row ? a : b;
-  return { row, top: mode === 'onder' ? small : big, bottom: mode === 'onder' ? big : small };
+  return { row, top: mode === 'onder' ? small : big, bottom: mode === 'onder' ? big : small, only: null };
 }
 function layoutDs() {
-  if (E?.kind !== 'ds' || $('game').hidden) return;
-  const c = getComputedStyle($('screen-wrap')), w = $('screen-wrap');
-  const W = w.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight), H = w.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom);
-  const s = dsSizes(W, H, LAYOUTS[layoutIdx][0]);
+  if (($('game').hidden) || (E?.kind !== 'ds' && !document.documentElement.classList.contains('ds'))) return;
+  const w = $('screen-wrap'), c = getComputedStyle(w);
+  const W = Math.max(120, w.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight));
+  const H = Math.max(120, w.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom));
+  const mode = LAYOUTS[layoutIdx][0];
+  const s = dsSizes(W, H, mode);
   w.classList.toggle('row', s.row);
-  for (const [el, v] of [[$('lcd'), s.top], [$('lcd2-box'), s.bottom]]) { el.style.width = Math.floor(v) + 'px'; el.style.height = Math.floor(v * 0.75) + 'px'; }
-  dsMooi?.maat(Math.floor(s.top) + 'px', Math.floor(s.top * 0.75) + 'px');
+  w.classList.toggle('ds-only-top', s.only === 'top');
+  w.classList.toggle('ds-only-bot', s.only === 'bot');
+  const lbl = $('layout-lbl');
+  if (lbl) lbl.textContent = LAYOUTS[layoutIdx][2];
+  if (s.top > 0) {
+    $('lcd').style.width = Math.floor(s.top) + 'px';
+    $('lcd').style.height = Math.floor(s.top * 0.75) + 'px';
+    dsMooi?.maat(Math.floor(s.top) + 'px', Math.floor(s.top * 0.75) + 'px');
+  }
+  if (s.bottom > 0) {
+    $('lcd2-box').style.width = Math.floor(s.bottom) + 'px';
+    $('lcd2-box').style.height = Math.floor(s.bottom * 0.75) + 'px';
+  }
 }
 async function nextLayout() {
   layoutIdx = (layoutIdx + 1) % LAYOUTS.length;
   layoutDs();
-  toast('Schermen: ' + LAYOUTS[layoutIdx][1]);
-  await db.set('layout', layoutIdx);
+  toast('Scherm: ' + LAYOUTS[layoutIdx][1]);
+  await db.set('layout_v2', layoutIdx);
 }
 addEventListener('resize', () => { layoutDs(); if (running) gidsVervers(false); });
 addEventListener('orientationchange', () => setTimeout(layoutDs, 250));
@@ -1942,6 +1969,7 @@ function wire() {
   $('rom-input2').addEventListener('change', async e => { try { await setRom(e.target.files[0]); toast('Spel gewijzigd: ' + romInfo.name); } catch (err) { toast(err.message); } });
   $('settings-save').addEventListener('click', async () => { if (await setToken($('token-input2').value)) { toast(cloud.on ? 'Gekoppeld' : 'Ontkoppeld'); showHome(); } else toast('Sleutel werkt niet'); });
   $('btn-menu').addEventListener('click', toggleMenu);
+  $('btn-cheats')?.addEventListener('click', openCheatsDrawer);
   $('btn-fast').addEventListener('click', () => setFast(!fast));
   $('btn-rewind').addEventListener('click', () => doRewind(2));
   $('btn-gids')?.addEventListener('click', gidsToggle);
@@ -1999,7 +2027,8 @@ async function init() {
       }
     },
   });
-  layoutIdx = ((await db.get('layout')) ?? 0) % LAYOUTS.length;
+  const savedLayout = await db.get('layout_v2');
+  layoutIdx = savedLayout != null ? (savedLayout % LAYOUTS.length) : ((isTouch || innerWidth < 760) ? 0 : 2);
   $('btn-layout').addEventListener('click', nextLayout);
   if (isLocal && params.get('testrom')) { // alleen voor tests op deze computer
     const r = await fetch(params.get('testrom')); await setRomBytes(new Uint8Array(await r.arrayBuffer()));
@@ -2018,4 +2047,4 @@ if ('serviceWorker' in navigator && !isLocal) navigator.serviceWorker.register('
 init();
 
 // Testhaak (alleen op deze computer)
-if (isLocal) window.GS = { get mooi() { return mooi; }, drawFrame, applyBundle, unpackBundle, savHasData, streamUnpackDs, dsTrimSize, fileInfo, gameCode, gameName, gameCover, GAME_NAMES, GAME_COVERS, get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, doRewind, saveSlot, loadSlot, applyFilter, setHoldB, get holdB() { return holdB; }, get rwBuf() { return rwBuf; }, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; }, AudioFix: window.AudioFix, startAudio, testGeluid, get audioCtx() { return window.AudioFix ? window.AudioFix.getContext() : audioCtx; } };
+if (isLocal) window.GS = { get mooi() { return mooi; }, drawFrame, layoutDs, nextLayout, setLayoutIdx(i) { layoutIdx = i % LAYOUTS.length; layoutDs(); }, applyBundle, unpackBundle, savHasData, streamUnpackDs, dsTrimSize, fileInfo, gameCode, gameName, gameCover, GAME_NAMES, GAME_COVERS, get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, doRewind, saveSlot, loadSlot, applyFilter, setHoldB, get holdB() { return holdB; }, get rwBuf() { return rwBuf; }, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; }, AudioFix: window.AudioFix, startAudio, testGeluid, get audioCtx() { return window.AudioFix ? window.AudioFix.getContext() : audioCtx; } };

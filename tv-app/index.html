@@ -271,6 +271,9 @@
   #dsTop { width: 1024px; height: 768px; display: block; image-rendering: pixelated; }
   #dsBot { width: 768px; height: 576px; display: block; image-rendering: pixelated; }
   .ds-wrap.groot #dsTop { width: 1280px; height: 960px; } .ds-wrap.groot #dsBot { width: 512px; height: 384px; }
+  .ds-wrap.enkel .ds-col.main { margin-right: 0; }
+  .ds-wrap.enkel #dsTop { width: 1360px; height: 1020px; }
+  .ds-wrap.enkel .ds-col:last-child { display: none; }
   .ds-wrap.onder #dsTop { width: 768px; height: 576px; } .ds-wrap.onder #dsBot { width: 1024px; height: 768px; }
   #play.gids-open .ds-col.main { margin-right: 20px; }
   #play.gids-open #dsTop { width: 640px; height: 480px; }
@@ -290,11 +293,11 @@
 
   /* ==================== VARIANT 3 SLIMME MIX — 10-FOOT TV MISSIE-GIDS ==================== */
   #tv-gids-balk {
-    position: absolute; top: 18px; left: 50%; transform: translateX(-50%);
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
     z-index: 12;
     width: 1180px; max-width: calc(100% - 48px);
     display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 18px; border-radius: 14px;
+    padding: 8px 16px; border-radius: 12px;
     background: rgba(25, 25, 27, 0.94);
     border: 1px solid rgba(237, 237, 237, 0.22);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
@@ -820,10 +823,10 @@
   }
 
   // ---------- DS: schermindeling en aanwijzer ----------
-  var DS_LAYOUTS = [['', 'Normaal'], ['groot', 'Boven groot'], ['onder', 'Onder groot']];
+  var DS_LAYOUTS = [['', 'Normaal'], ['groot', 'Boven groot'], ['enkel', 'Alleen boven (Max)'], ['onder', 'Onder groot']];
   var dsLay = parseInt(localStorage.getItem('tarik.tv.dslay') || '0', 10) % DS_LAYOUTS.length;
   function applyDsLayout() {
-    dsWrap.classList.remove('groot', 'onder');
+    dsWrap.classList.remove('groot', 'enkel', 'onder');
     if (DS_LAYOUTS[dsLay][0]) dsWrap.classList.add(DS_LAYOUTS[dsLay][0]);
     document.getElementById('btnLayout').textContent = 'Schermen: ' + DS_LAYOUTS[dsLay][1];
     try { localStorage.setItem('tarik.tv.dslay', String(dsLay)); } catch (e) {}
