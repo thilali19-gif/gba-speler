@@ -34,12 +34,12 @@
     color: #ededed; margin-right: 12px;
   }
   .tv-wordmark { font-size: 18px; font-weight: 500; letter-spacing: -0.01em; color: #ededed; }
-  .tv-sep { color: #85858b; margin: 0 10px; font-size: 14px; }
+  .tv-sep { color: #85858b; margin: 0 8px; font-size: 14px; }
   .tv-sub { font-size: 14px; color: #85858b; font-weight: 400; }
 
   .tv-top-right { display: flex; align-items: center; }
   .qr-badge {
-    display: inline-flex; align-items: center; height: 36px; padding: 0 14px;
+    display: inline-flex; align-items: center; height: 36px; padding: 0 12px;
     border-radius: 8px; background: #19191b; border: 1px solid rgba(237, 237, 237, 0.08);
     font-size: 13px; font-weight: 400; color: #a1a1a6; margin-right: 12px;
   }
@@ -50,7 +50,7 @@
   .qr-badge.ok { border-color: rgba(76, 195, 138, 0.35); color: #ededed; }
   .qr-badge.ok::before { background: #4cc38a; }
   .tv-nav-btn {
-    height: 36px; padding: 0 14px; border-radius: 8px;
+    height: 36px; padding: 0 16px; border-radius: 8px;
     background: #19191b; border: 1px solid rgba(237, 237, 237, 0.14);
     color: #ededed; font: 500 13px/1 inherit; cursor: pointer; outline: none;
     display: inline-flex; align-items: center;
@@ -82,16 +82,16 @@
   }
   .stage-actions { display: flex; align-items: center; }
   .tv-btn-primary {
-    height: 48px; padding: 0 24px; border-radius: 10px; border: 2px solid transparent;
+    height: 48px; padding: 0 24px; border-radius: 12px; border: 2px solid transparent;
     background: #ededed; color: #141415; font: 500 15px/1 inherit;
     display: inline-flex; align-items: center; cursor: pointer; outline: none; margin-right: 12px;
   }
   .tv-btn-primary.focused {
     box-shadow: 0 0 0 3px rgba(237, 237, 237, 0.55);
   }
-  .tv-btn-primary svg { margin-right: 10px; }
+  .tv-btn-primary svg { margin-right: 8px; }
   .tv-btn-sec {
-    height: 48px; padding: 0 20px; border-radius: 10px;
+    height: 48px; padding: 0 20px; border-radius: 12px;
     background: #232325; border: 2px solid rgba(237, 237, 237, 0.18); color: #ededed;
     font: 500 15px/1 inherit; display: inline-flex; align-items: center; cursor: pointer; outline: none;
   }
@@ -100,19 +100,16 @@
     box-shadow: 0 0 0 3px rgba(237, 237, 237, 0.45);
   }
   .tv-btn-sec.focused svg, .tv-btn-sec.focused .tv-cheat-cnt { color: #141415; }
-  .tv-btn-sec svg { margin-right: 10px; color: #a1a1a6; }
+  .tv-btn-sec svg { margin-right: 8px; color: #a1a1a6; }
   .tv-cheat-cnt {
     margin-left: 8px; font-size: 13px; color: #4cc38a;
     font-family: ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums;
   }
   .stage-art {
-    width: 600px; height: 338px; flex: none; border-radius: 14px; overflow: hidden;
-    background: #151518; border: 1px solid rgba(244, 242, 238, 0.16);
+    width: 600px; height: 338px; flex: none; border-radius: 12px; overflow: hidden;
+    background: #151518; border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
     position: relative;
-  }
-  .stage-art::before {
-    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
-    background: #e5484d; z-index: 2; pointer-events: none;
   }
   #spotBg { width: 100%; height: 100%; object-fit: cover; object-position: center center; display: block; }
   .spot-mono {
@@ -123,7 +120,7 @@
   .spot-mono small { font-family: ui-monospace, Menlo, monospace; font-size: 14px; color: #85858b; }
   .spot-mono strong { font-size: 30px; font-weight: 500; color: #ededed; }
   .spot-preview {
-    position: absolute; bottom: 14px; right: 14px;
+    position: absolute; bottom: 12px; right: 12px;
     width: 144px; height: 90px; border-radius: 8px; overflow: hidden;
     background: #0f0f10; display: none; border: 1px solid rgba(237, 237, 237, 0.28);
   }
@@ -133,7 +130,7 @@
   /* Compacte 4-spellen horizontale rij */
   .grid-label {
     font-size: 16px; font-weight: 500; color: #ededed;
-    margin: 0 0 14px; display: flex; justify-content: space-between; align-items: baseline;
+    margin: 0 0 12px; display: flex; justify-content: space-between; align-items: baseline;
   }
   .grid-count {
     font-size: 13px; font-weight: 400; color: #85858b;
@@ -145,7 +142,7 @@
   .card {
     width: calc((100% - 48px) / 4); height: 224px;
     margin: 0 16px 0 0; padding: 8px;
-    border-radius: 14px; border: 1px solid rgba(237, 237, 237, 0.08);
+    border-radius: 12px; border: 1px solid rgba(237, 237, 237, 0.08);
     background: #19191b; color: #ededed; text-align: left;
     cursor: pointer; outline: none;
     display: flex; flex-direction: column; justify-content: space-between;
@@ -154,16 +151,12 @@
   .card:last-child { margin-right: 0; }
   .card.focused {
     background: #1e1e22;
-    border-color: rgba(244, 242, 238, 0.58);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.90), 0 12px 30px rgba(0, 0, 0, 0.5);
   }
   .card-art {
-    width: 100%; height: 146px; border-radius: 8px; overflow: hidden;
+    width: 100%; height: 144px; border-radius: 8px; overflow: hidden;
     background: #0a0a0c; flex: none; position: relative;
-  }
-  .card.focused .card-art::before {
-    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
-    background: #e5484d; z-index: 2; pointer-events: none;
   }
   .card-cover { width: 100%; height: 100%; object-fit: cover; object-position: center center; display: block; }
   .card-mono {
@@ -173,7 +166,7 @@
   }
   .card-mono small { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: #85858b; }
   .card-mono strong { font-size: 16px; font-weight: 500; color: #ededed; }
-  .card-body { padding: 8px 4px 2px; min-width: 0; }
+  .card-body { padding: 8px 4px 4px; min-width: 0; }
   .cname {
     font-size: 15px; font-weight: 500; line-height: 1.2; color: #ededed;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -195,7 +188,7 @@
   .tv-kc { display: inline-flex; align-items: center; color: #a1a1a6; margin-left: 20px; }
   .tv-kc kbd {
     display: inline-flex; align-items: center; justify-content: center;
-    min-width: 24px; height: 24px; padding: 0 6px; border-radius: 6px;
+    min-width: 24px; height: 24px; padding: 0 8px; border-radius: 4px;
     background: #232325; border: 1px solid rgba(237, 237, 237, 0.18);
     color: #ededed; font: 500 12px/1 ui-monospace, Menlo, monospace; margin-right: 8px;
   }
@@ -213,8 +206,8 @@
     text-align: center;
   }
   .qr-title { font-size: 22px; font-weight: 500; margin-bottom: 8px; color: #ededed; }
-  .qr-sub { font-size: 15px; color: #a1a1a6; line-height: 1.45; margin-bottom: 22px; }
-  .qr-box { display: inline-block; padding: 20px; border-radius: 14px; background: #ffffff; }
+  .qr-sub { font-size: 15px; color: #a1a1a6; line-height: 1.45; margin-bottom: 24px; }
+  .qr-box { display: inline-block; padding: 20px; border-radius: 12px; background: #ffffff; }
   #qrCanvas { display: block; width: 280px; height: 280px; image-rendering: pixelated; }
   .qr-foot { margin-top: 20px; font-size: 14px; color: #a1a1a6; }
 
@@ -232,7 +225,7 @@
   }
   #play.gids-open .play-stage {
     justify-content: space-between;
-    padding: 20px 28px 18px;
+    padding: 20px 28px 20px;
   }
   /* Exact 6x integer scaling: 240x160 -> 1440x960 op 1920x1080 */
   .lcd-wrap { position: relative; width: 1440px; height: 960px; flex: none; }
@@ -261,9 +254,8 @@
   .ds-col { display: flex; flex-direction: column; align-items: center; }
   .ds-col.main { margin-right: 32px; }
   .ds-screen {
-    position: relative; background: #000; border-radius: 16px; overflow: hidden;
-    border: 3px solid rgba(255,255,255,0.16);
-    box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    position: relative; background: #000; border-radius: 12px; overflow: hidden;
+    border: 2px solid rgba(244, 242, 238, 0.16);
   }
   .ds-label {
     margin-top: 12px; font-size: 13px; color: #85858b; font-weight: 500;
@@ -271,15 +263,20 @@
   #dsTop { width: 1024px; height: 768px; display: block; image-rendering: pixelated; }
   #dsBot { width: 768px; height: 576px; display: block; image-rendering: pixelated; }
   .ds-wrap.groot #dsTop { width: 1280px; height: 960px; } .ds-wrap.groot #dsBot { width: 512px; height: 384px; }
-  .ds-wrap.enkel .ds-col.main { margin-right: 0; }
-  .ds-wrap.enkel #dsTop { width: 1360px; height: 1020px; }
-  .ds-wrap.enkel .ds-col:last-child { display: none; }
+  .ds-wrap.enkel-boven .ds-col.main { margin-right: 0; }
+  .ds-wrap.enkel-boven #dsTop { width: 1280px; height: 960px; }
+  .ds-wrap.enkel-boven .ds-col:last-child { display: none; }
+  .ds-wrap.enkel-onder .ds-col.main { display: none; }
+  .ds-wrap.enkel-onder #dsBot { width: 1280px; height: 960px; }
   .ds-wrap.onder #dsTop { width: 768px; height: 576px; } .ds-wrap.onder #dsBot { width: 1024px; height: 768px; }
   #play.gids-open .ds-col.main { margin-right: 20px; }
   #play.gids-open #dsTop { width: 640px; height: 480px; }
   #play.gids-open #dsBot { width: 512px; height: 384px; }
   #play.gids-open .ds-wrap.groot #dsTop { width: 768px; height: 576px; }
   #play.gids-open .ds-wrap.groot #dsBot { width: 384px; height: 288px; }
+  #play.gids-open .ds-wrap.enkel-boven .ds-col.main { margin-right: 0; }
+  #play.gids-open .ds-wrap.enkel-boven #dsTop { width: 1024px; height: 768px; }
+  #play.gids-open .ds-wrap.enkel-onder #dsBot { width: 1024px; height: 768px; }
   #play.gids-open .ds-wrap.onder #dsTop { width: 512px; height: 384px; }
   #play.gids-open .ds-wrap.onder #dsBot { width: 640px; height: 480px; }
   #dsTop.smooth, #dsBot.smooth { image-rendering: auto; }
@@ -290,6 +287,30 @@
   }
   #dsPen.on { display: block; }
   #dsPen.tap { background: #ffd45c; }
+  #tv-gids-lijn {
+    position: absolute; top: 0; left: 0; width: 0; height: 0;
+    pointer-events: none; z-index: 6; display: none;
+  }
+  #tv-gids-lijn.on { display: block; }
+  #tv-ds-wissel {
+    position: absolute; bottom: 20px; left: 24px; z-index: 12;
+    display: none; align-items: center;
+    padding: 8px 16px; border-radius: 12px;
+    background: rgba(25, 25, 27, 0.92);
+    border: 1px solid rgba(244, 242, 238, 0.2);
+    color: #ededed; font: 600 16px/1 inherit;
+    cursor: pointer; outline: none;
+  }
+  #tv-ds-wissel.on { display: inline-flex; }
+  #play.gids-open #tv-ds-wissel { bottom: 52px; left: 28px; }
+  .tv-ds-wissel-ico {
+    color: #f5c542; font-size: 18px; font-weight: 700; margin-right: 8px;
+  }
+  .tv-ds-wissel-key {
+    margin-left: 12px; padding: 4px 8px; border-radius: 4px;
+    background: rgba(237, 237, 237, 0.12);
+    color: #c8c8ce; font: 600 13px/1.2 ui-monospace, Menlo, monospace;
+  }
 
   /* ==================== VARIANT 3 SLIMME MIX — 10-FOOT TV MISSIE-GIDS ==================== */
   #tv-gids-balk {
@@ -299,50 +320,48 @@
     display: flex; align-items: center; justify-content: space-between;
     padding: 8px 16px; border-radius: 12px;
     background: rgba(25, 25, 27, 0.94);
-    border: 1px solid rgba(237, 237, 237, 0.22);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(244, 242, 238, 0.2);
     color: #ededed; text-align: left; cursor: pointer; outline: none;
   }
   #play.gids-open #tv-gids-balk {
     position: static; transform: none; width: 100%; max-width: 1140px;
-    box-shadow: none;
   }
   #tv-gids-balk.hide { display: none; }
   .tv-gids-balk-links {
-    display: flex; align-items: center; min-width: 0; flex: 1; margin-right: 18px;
+    display: flex; align-items: center; min-width: 0; flex: 1; margin-right: 16px;
   }
   .tv-gids-pijl {
-    width: 42px; height: 42px; border-radius: 10px; flex: none;
+    width: 40px; height: 40px; border-radius: 8px; flex: none;
     display: inline-flex; align-items: center; justify-content: center;
-    margin-right: 14px;
+    margin-right: 12px;
     background: rgba(245, 197, 66, 0.14);
     border: 1px solid rgba(245, 197, 66, 0.55);
-    color: #f5c542; font-size: 24px; font-weight: 800; line-height: 1;
+    color: #f5c542; font-size: 22px; font-weight: 700; line-height: 1;
   }
   .tv-gids-hint {
     font-size: 22px; font-weight: 600; color: #ededed;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .tv-gids-stappen {
-    margin-left: 12px; padding: 4px 10px; border-radius: 999px; flex: none;
+    margin-left: 12px; padding: 4px 12px; border-radius: 999px; flex: none;
     background: rgba(245, 197, 66, 0.14);
     border: 1px solid rgba(245, 197, 66, 0.4);
-    color: #fde69a; font-size: 17px; font-weight: 700;
+    color: #fde69a; font-size: 16px; font-weight: 600;
     font-variant-numeric: tabular-nums; display: none;
   }
   .tv-gids-stappen.on { display: inline-block; }
   .tv-gids-y-hint {
     display: inline-flex; align-items: center; flex: none;
-    padding: 8px 14px; border-radius: 10px;
+    padding: 8px 12px; border-radius: 8px;
     background: rgba(245, 197, 66, 0.14);
     border: 1px solid rgba(245, 197, 66, 0.52);
-    color: #fde69a; font-size: 18px; font-weight: 700; white-space: nowrap;
+    color: #fde69a; font-size: 18px; font-weight: 600; white-space: nowrap;
   }
   .tv-gids-key {
     display: inline-flex; align-items: center; justify-content: center;
-    min-width: 28px; height: 28px; padding: 0 7px; border-radius: 999px;
+    min-width: 28px; height: 28px; padding: 0 8px; border-radius: 999px;
     background: #f5c542; color: #141415;
-    font-size: 16px; font-weight: 800; margin-right: 9px;
+    font-size: 15px; font-weight: 700; margin-right: 8px;
   }
   .tv-gids-key.neutraal {
     background: #ededed; color: #141415;
@@ -350,8 +369,8 @@
   #tv-gids-onder {
     display: none; width: 100%; max-width: 1140px;
     align-items: center; justify-content: space-between;
-    font-size: 19px; color: #a9a9b0; font-variant-numeric: tabular-nums;
-    padding: 2px 4px 0;
+    font-size: 18px; color: #a9a9b0; font-variant-numeric: tabular-nums;
+    padding: 4px 4px 0;
   }
   #play.gids-open #tv-gids-onder { display: flex; }
   #tv-gids-onder strong { color: #ededed; font-weight: 600; }
@@ -360,7 +379,7 @@
     display: none; width: 680px; height: 100%; flex: none;
     background: #19191b;
     border-left: 1px solid rgba(237, 237, 237, 0.18);
-    padding: 26px 30px 22px;
+    padding: 24px 28px 24px;
     flex-direction: column; justify-content: space-between;
     color: #ededed; z-index: 15;
   }
@@ -370,37 +389,60 @@
     margin-bottom: 16px; flex: none;
   }
   .tv-gids-titel {
-    font-size: 28px; font-weight: 700; letter-spacing: -0.02em; color: #ededed;
+    font-size: 28px; font-weight: 600; letter-spacing: -0.02em; color: #ededed;
   }
   .tv-gids-pct-pil {
-    padding: 6px 14px; border-radius: 999px;
+    padding: 4px 12px; border-radius: 999px;
     background: rgba(245, 197, 66, 0.16);
     border: 1px solid rgba(245, 197, 66, 0.45);
-    color: #f5c542; font-size: 19px; font-weight: 700;
+    color: #f5c542; font-size: 18px; font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
-  .tv-gids-voortgang { margin-bottom: 18px; flex: none; }
+  .tv-gids-voortgang { margin-bottom: 16px; flex: none; }
   .tv-gids-vmeta {
     display: flex; align-items: center; justify-content: space-between;
-    font-size: 18px; margin-bottom: 9px;
+    font-size: 18px; margin-bottom: 8px;
   }
   .tv-gids-fase { color: #ededed; font-weight: 600; }
   .tv-gids-loc { color: #a9a9b0; font-weight: 500; }
   .tv-gids-spoor {
-    width: 100%; height: 10px; border-radius: 999px;
-    background: rgba(237, 237, 237, 0.11); overflow: hidden;
+    width: 100%; height: 8px; border-radius: 999px;
+    background: rgba(237, 237, 237, 0.12); overflow: hidden;
   }
   .tv-gids-vulling {
     width: 0%; height: 100%; border-radius: 999px; background: #f5c542;
     transition: width 0.25s ease;
   }
+  .tv-gids-optie {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; margin: 0 0 12px; flex: none;
+    border-radius: 12px; background: #212124;
+    border: 2px solid rgba(237, 237, 237, 0.12);
+    color: #ededed; font: 600 18px/1.2 inherit;
+    cursor: pointer; outline: none; text-align: left;
+  }
+  .tv-gids-optie.is-focused {
+    background: rgba(245, 197, 66, 0.12);
+    border-color: #f5c542;
+    box-shadow: 0 0 0 3px rgba(245, 197, 66, 0.32);
+  }
+  .tv-gids-optie-staat {
+    padding: 4px 12px; border-radius: 999px;
+    background: rgba(237, 237, 237, 0.12); color: #a9a9b0;
+    font-size: 14px; font-weight: 700; letter-spacing: 0.04em;
+  }
+  .tv-gids-optie.is-aan .tv-gids-optie-staat {
+    background: rgba(245, 197, 66, 0.18);
+    border: 1px solid rgba(245, 197, 66, 0.52);
+    color: #f5c542;
+  }
   .tv-gids-lijst {
     flex: 1; min-height: 0; overflow-y: auto;
-    display: flex; flex-direction: column; padding: 4px 2px 6px;
+    display: flex; flex-direction: column; padding: 4px 0 8px;
   }
   .tv-gids-kaart {
-    width: 100%; text-align: left; border-radius: 14px;
-    padding: 16px 18px; margin-bottom: 12px; flex: none;
+    width: 100%; text-align: left; border-radius: 12px;
+    padding: 16px; margin-bottom: 12px; flex: none;
     background: #212124; border: 2px solid rgba(237, 237, 237, 0.08);
     color: #ededed; cursor: pointer; outline: none; font-family: inherit;
   }
@@ -413,17 +455,17 @@
     opacity: 0.72;
   }
   .tv-gids-kaart.is-focused {
-    background: rgba(245, 197, 66, 0.13);
+    background: rgba(245, 197, 66, 0.12);
     border-color: #f5c542;
-    box-shadow: 0 0 0 4px rgba(245, 197, 66, 0.24), 0 0 24px rgba(245, 197, 66, 0.18);
+    box-shadow: 0 0 0 3px rgba(245, 197, 66, 0.32);
     opacity: 1;
   }
   .tv-gids-kaart-kop {
     display: flex; align-items: center; justify-content: space-between;
-    margin-bottom: 7px;
+    margin-bottom: 8px;
   }
   .tv-gids-kaart-tag {
-    font-size: 16px; font-weight: 800; letter-spacing: 0.03em;
+    font-size: 15px; font-weight: 700; letter-spacing: 0.03em;
     text-transform: uppercase; color: #a9a9b0;
   }
   .tv-gids-kaart.is-nu .tv-gids-kaart-tag,
@@ -433,23 +475,23 @@
     font-size: 16px; font-weight: 500; color: #a9a9b0;
   }
   .tv-gids-kaart-tekst {
-    margin: 0; font-size: 20px; line-height: 1.38; color: #d4d4d8; font-weight: 500;
+    margin: 0; font-size: 20px; line-height: 1.4; color: #d4d4d8; font-weight: 500;
   }
   .tv-gids-kaart.is-nu .tv-gids-kaart-tekst,
   .tv-gids-kaart.is-focused .tv-gids-kaart-tekst { color: #ededed; font-weight: 600; }
   .tv-gids-klaar-rij {
-    display: flex; flex-wrap: wrap; margin: 14px 0 12px; flex: none;
+    display: flex; flex-wrap: wrap; margin: 12px 0; flex: none;
   }
   .tv-gids-chip {
     display: inline-flex; align-items: center;
-    padding: 6px 12px; margin: 0 8px 8px 0; border-radius: 8px;
+    padding: 4px 12px; margin: 0 8px 8px 0; border-radius: 8px;
     background: rgba(76, 195, 138, 0.14);
     border: 1px solid rgba(76, 195, 138, 0.38);
     color: #9ae4be; font-size: 16px; font-weight: 600; white-space: nowrap;
   }
   .tv-gids-voet {
     display: flex; align-items: center; justify-content: space-between;
-    padding-top: 14px; border-top: 1px solid rgba(237, 237, 237, 0.12);
+    padding-top: 16px; border-top: 1px solid rgba(237, 237, 237, 0.12);
     flex: none;
   }
   .tv-gids-ctrl {
@@ -460,38 +502,43 @@
   #tv-gids-ctrl-a { display: none; }
   #tv-gids-ctrl-a.on { display: inline-flex; }
   #fpsBadge {
-    position: absolute; top: 22px; right: 28px;
-    padding: 8px 18px; border-radius: 999px;
-    background: rgba(16, 18, 28, 0.78); border: 1px solid rgba(255,255,255,0.18);
-    font-size: 20px; font-weight: 600; color: #ffd45c; display: none;
+    position: absolute; top: 20px; right: 28px;
+    padding: 8px 16px; border-radius: 12px;
+    background: rgba(25, 25, 27, 0.92); border: 1px solid rgba(244, 242, 238, 0.18);
+    font-size: 18px; font-weight: 600; color: #f5c542;
+    font-variant-numeric: tabular-nums; display: none;
   }
   #fpsBadge.on { display: block; }
   #status {
     position: absolute; top: 28px; left: 50%; transform: translateX(-50%);
-    padding: 14px 32px; border-radius: 999px;
-    background: rgba(16, 18, 28, 0.94); border: 1px solid rgba(255,255,255,0.2);
-    font-size: 24px; display: none;
+    padding: 12px 28px; border-radius: 12px;
+    background: rgba(25, 25, 27, 0.96); border: 1px solid rgba(244, 242, 238, 0.22);
+    color: #f4f2ee; font-size: 20px; font-weight: 500; display: none;
   }
   #status.on { display: block; }
   #pause {
     position: absolute; top: 0; right: 0; bottom: 0; left: 0;
-    background: rgba(6, 8, 14, 0.88);
+    background: rgba(10, 10, 11, 0.86);
     display: none; align-items: center; justify-content: center;
   }
   #pause.on { display: flex; }
   .pbox {
-    width: 620px; padding: 44px 48px; border-radius: 30px;
-    background: #141826; border: 1px solid rgba(255,255,255,0.16);
+    width: 600px; padding: 36px 40px; border-radius: 20px;
+    background: #19191b; border: 1px solid rgba(244, 242, 238, 0.18);
     text-align: center;
   }
-  .pbox h2 { margin: 0 0 28px; font-size: 44px; font-weight: 500; }
+  .pbox h2 { margin: 0 0 24px; font-size: 36px; font-weight: 500; letter-spacing: -0.02em; color: #f4f2ee; }
   .pbtn {
-    display: block; width: 100%; padding: 22px 28px; margin-bottom: 16px;
-    border-radius: 18px; border: 3px solid transparent;
-    background: rgba(255,255,255,0.08); color: #fff;
-    font-size: 28px; font-weight: 500; cursor: pointer; outline: none;
+    display: block; width: 100%; padding: 16px 24px; margin-bottom: 12px;
+    border-radius: 12px; border: 2px solid rgba(244, 242, 238, 0.1);
+    background: #232325; color: #f4f2ee;
+    font-size: 24px; font-weight: 500; cursor: pointer; outline: none;
   }
-  .pbtn.focused { background: #ffffff; color: #090c14; border-color: #ffffff; }
+  .pbtn:last-child { margin-bottom: 0; }
+  .pbtn.focused {
+    background: #f4f2ee; color: #141415; border-color: #f4f2ee;
+    box-shadow: 0 0 0 3px rgba(244, 242, 238, 0.4);
+  }
   #cheats {
     position: absolute; top: 0; right: 0; bottom: 0; left: 0;
     background: rgba(10, 10, 11, 0.74);
@@ -505,15 +552,15 @@
   }
   .cbox-head {
     display: flex; align-items: flex-start; justify-content: space-between;
-    padding-bottom: 16px; border-bottom: 1px solid rgba(237, 237, 237, 0.08); margin-bottom: 14px;
+    padding-bottom: 16px; border-bottom: 1px solid rgba(237, 237, 237, 0.08); margin-bottom: 16px;
   }
   .cbox h2 { margin: 0; font-size: 22px; font-weight: 500; text-align: left; color: #ededed; }
   .cbox-sub { font-size: 13px; color: #85858b; margin-top: 4px; }
   .cgrid { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
-  .ccat { font-size: 13px; font-weight: 500; color: #85858b; margin: 12px 0 6px; }
+  .ccat { font-size: 13px; font-weight: 500; color: #85858b; margin: 12px 0 8px; }
   .ccat:first-child { margin-top: 0; }
   .citem {
-    width: 100%; padding: 13px 12px; margin-bottom: 0;
+    width: 100%; padding: 12px; margin-bottom: 0;
     border: 0; border-bottom: 1px solid rgba(244, 242, 238, 0.08);
     border-radius: 0;
     background: transparent; color: #f4f2ee; text-align: left;
@@ -521,7 +568,7 @@
     font: 400 15px/1.3 inherit; cursor: pointer; outline: none;
   }
   .citem b { font-weight: 500; color: #f4f2ee; display: block; }
-  .citem .cdesc { display: block; font-size: 13px; color: #7a7a82; margin-top: 2px; }
+  .citem .cdesc { display: block; font-size: 13px; color: #7a7a82; margin-top: 4px; }
   .citem.focused { background: #1e1e22; border-radius: 8px; }
   .citem.on { border-bottom-color: rgba(76, 195, 138, 0.25); }
   .csw {
@@ -541,7 +588,7 @@
     border: 1px solid rgba(237, 237, 237, 0.08);
   }
   .chint {
-    padding-top: 14px; margin-top: 10px; border-top: 1px solid rgba(237, 237, 237, 0.08);
+    padding-top: 16px; margin-top: 12px; border-top: 1px solid rgba(237, 237, 237, 0.08);
     display: flex; justify-content: space-between; align-items: center;
     font-size: 13px; color: #85858b;
   }
@@ -674,6 +721,12 @@
           <div class="ds-label">Aanraakscherm</div>
         </div>
       </div>
+      <canvas id="tv-gids-lijn" aria-hidden="true"></canvas>
+      <button id="tv-ds-wissel" type="button" aria-label="Wissel DS-scherm">
+        <span class="tv-ds-wissel-ico">⇄</span>
+        <span id="tv-ds-wissel-txt">Scherm: Boven</span>
+        <span class="tv-ds-wissel-key">R3 / Tab</span>
+      </button>
       <div id="tv-gids-onder">
         <span id="tv-gids-onder-links"></span>
         <span id="tv-gids-onder-rechts"></span>
@@ -693,6 +746,10 @@
           </div>
           <div class="tv-gids-spoor"><div class="tv-gids-vulling" id="tv-gids-vulling"></div></div>
         </div>
+        <button class="tv-gids-optie is-aan" id="tv-gids-lijn-btn" type="button">
+          <span id="tv-gids-lijn-label">Lichtlijn: Aan</span>
+          <span class="tv-gids-optie-staat" id="tv-gids-lijn-staat">AAN</span>
+        </button>
       </div>
       <div class="tv-gids-lijst" id="tv-gids-lijst"></div>
       <div>
@@ -713,7 +770,8 @@
       <button class="pbtn focused" data-act="resume">Verder spelen</button>
       <button class="pbtn" data-act="rewind" id="btnRewind">Terugspoelen (2 sec)</button>
       <button class="pbtn" data-act="tap" id="btnTap" style="display:none">Aanwijzer voor onderste scherm</button>
-      <button class="pbtn" data-act="layout" id="btnLayout" style="display:none">Schermen: Normaal</button>
+      <button class="pbtn" data-act="swap" id="btnSwap" style="display:none">Scherm wisselen (Boven / Onder)</button>
+      <button class="pbtn" data-act="layout" id="btnLayout" style="display:none">Indeling: 1 Groot (Boven)</button>
       <button class="pbtn" data-act="visual" id="btnVisual">Beeld: Scherp + Kleur</button>
       <button class="pbtn" data-act="cheats" id="btnCheats">Cheats</button>
       <button class="pbtn" data-act="save">Nu opslaan</button>
@@ -822,15 +880,50 @@
     toast('Teruggespoeld');
   }
 
-  // ---------- DS: schermindeling en aanwijzer ----------
-  var DS_LAYOUTS = [['', 'Normaal'], ['groot', 'Boven groot'], ['enkel', 'Alleen boven (Max)'], ['onder', 'Onder groot']];
-  var dsLay = parseInt(localStorage.getItem('tarik.tv.dslay') || '0', 10) % DS_LAYOUTS.length;
-  function applyDsLayout() {
-    dsWrap.classList.remove('groot', 'enkel', 'onder');
-    if (DS_LAYOUTS[dsLay][0]) dsWrap.classList.add(DS_LAYOUTS[dsLay][0]);
-    document.getElementById('btnLayout').textContent = 'Schermen: ' + DS_LAYOUTS[dsLay][1];
-    try { localStorage.setItem('tarik.tv.dslay', String(dsLay)); } catch (e) {}
+  // ---------- DS: schermindeling (standaard 1 Groot Bovenscherm) en ⇄ Scherm-wissel ----------
+  var DS_LAYOUTS = [
+    { id: 'enkel-boven', label: '1 Groot (Boven)', kort: 'Boven' },
+    { id: 'enkel-onder', label: '1 Groot (Onder)', kort: 'Onder' },
+    { id: 'twee',        label: '2 schermen',      kort: '2 schermen' },
+    { id: 'groot',       label: '2 schermen (Boven groot)', kort: '2 schermen' }
+  ];
+  var dsWisselEl = document.getElementById('tv-ds-wissel');
+  var dsWisselTxtEl = document.getElementById('tv-ds-wissel-txt');
+  var dsLay = 0;
+  (function () {
+    var savedLay = '';
+    try { savedLay = localStorage.getItem('tarik.tv.dslay2') || ''; } catch (e) {}
+    for (var i = 0; i < DS_LAYOUTS.length; i++) {
+      if (DS_LAYOUTS[i].id === savedLay) { dsLay = i; break; }
+    }
+  })();
+  function isDsActief() {
+    if (E) return E.kind === 'ds';
+    if (dsWrap && dsWrap.classList.contains('on')) return true;
+    if (gbaWrap && !gbaWrap.classList.contains('hide')) return false;
+    return !!(curGame && curGame.kind === 'ds');
   }
+  function applyDsLayout() {
+    var lay = DS_LAYOUTS[dsLay] || DS_LAYOUTS[0];
+    dsWrap.classList.remove('enkel-boven', 'enkel-onder', 'enkel', 'groot', 'onder');
+    if (lay.id !== 'twee') dsWrap.classList.add(lay.id);
+    var bLay = document.getElementById('btnLayout');
+    if (bLay) bLay.textContent = 'Indeling: ' + lay.label;
+    var bSwap = document.getElementById('btnSwap');
+    if (bSwap) bSwap.textContent = lay.id === 'enkel-onder' ? 'Naar Bovenscherm' : 'Naar Onderscherm';
+    if (dsWisselTxtEl) dsWisselTxtEl.textContent = 'Scherm: ' + lay.kort;
+    try { localStorage.setItem('tarik.tv.dslay2', lay.id); } catch (e) {}
+    if (typeof tekenGidsLijn === 'function') tekenGidsLijn(performance.now());
+  }
+  function wisselDsScherm() {
+    if (!isDsActief()) return;
+    var curId = DS_LAYOUTS[dsLay] ? DS_LAYOUTS[dsLay].id : 'enkel-boven';
+    if (curId === 'enkel-boven') dsLay = 1;
+    else dsLay = 0;
+    applyDsLayout();
+    toast('Scherm: ' + DS_LAYOUTS[dsLay].kort);
+  }
+  if (dsWisselEl) dsWisselEl.onclick = wisselDsScherm;
   applyDsLayout();
   // Aanwijzerstand: pijltjes bewegen de aanwijzer, OK/A tikt, Terug/B stopt. Aan/uit: toets 0 of play/pauze, of L+R samen.
   var penMode = false, pen = { x: 128, y: 96, tap: false }, lrWas = false;
@@ -952,6 +1045,10 @@
       }
       if (msg === 'REWIND') {
         if (mode === 'play' || mode === 'pause') doRewind(1);
+        return;
+      }
+      if (msg === 'SWAP') {
+        if (mode === 'play' || mode === 'gids') wisselDsScherm();
         return;
       }
       if (msg.indexOf('SYNC2:') === 0) {
@@ -1381,7 +1478,8 @@
       fpsBadge.classList.toggle('on', isDs);
       fpsBadge.textContent = isDs ? 'DS · meten…' : '';
       document.getElementById('btnRewind').style.display = isDs ? 'none' : 'block';
-      document.getElementById('btnTap').style.display = document.getElementById('btnLayout').style.display = isDs ? 'block' : 'none';
+      document.getElementById('btnTap').style.display = document.getElementById('btnSwap').style.display = document.getElementById('btnLayout').style.display = isDs ? 'block' : 'none';
+      if (dsWisselEl) dsWisselEl.classList.toggle('on', isDs);
       penMode = false; showPen(false); savedInput = lastInput;
       picker.classList.add('hide');
       playEl.classList.add('on');
@@ -1466,6 +1564,7 @@
     }
     if (now - lastSave > (E.kind === 'ds' ? 60000 : 15000)) saveNow(false);
     if (now - gidsLaatstePoll > 750) { gidsLaatstePoll = now; verversGids(false); }
+    if (typeof tekenGidsLijn === 'function' && !gidsReducedMotion) tekenGidsLijn(now);
     requestAnimationFrame(loop);
   }
 
@@ -1474,6 +1573,8 @@
     saveNow(false);
     playEl.classList.remove('gids-open');
     if (gidsBalkEl) gidsBalkEl.classList.add('hide');
+    if (dsWisselEl) dsWisselEl.classList.remove('on');
+    if (typeof wisGidsLijn === 'function') wisGidsLijn();
     document.getElementById('pauseTitle').textContent = curGame ? curGame.name : 'Gepauzeerd';
     pauseEl.classList.add('on');
     mode = 'pause';
@@ -1482,6 +1583,7 @@
   function resumeGame() {
     pauseEl.classList.remove('on');
     mode = 'play';
+    if (dsWisselEl) dsWisselEl.classList.toggle('on', isDsActief());
     verversGids(true);
     running = true;
     lastFrame = performance.now();
@@ -1495,6 +1597,8 @@
     playEl.classList.remove('on');
     playEl.classList.remove('gids-open');
     if (gidsBalkEl) gidsBalkEl.classList.add('hide');
+    if (dsWisselEl) dsWisselEl.classList.remove('on');
+    if (typeof wisGidsLijn === 'function') wisGidsLijn();
     picker.classList.remove('hide');
     mode = 'picker';
     sendPhoneMode();
@@ -1655,6 +1759,7 @@
       resumeGame();
       setPen(true);
     }
+    else if (act === 'swap') { wisselDsScherm(); resumeGame(); }
     else if (act === 'layout') { dsLay = (dsLay + 1) % DS_LAYOUTS.length; applyDsLayout(); }
     else if (act === 'visual') { visIdx = (visIdx + 1) % VISUALS.length; applyVisual(); }
     else if (act === 'cheats') openCheats();
@@ -1880,12 +1985,15 @@
       if (k === 38) setGidsFocus(gidsFocusIdx - 1);
       else if (k === 40) setGidsFocus(gidsFocusIdx + 1);
       else if (k === 13) toggleGidsMissie();
+      else if (k === 76) toggleGidsLijn();
+      else if (k === 9 && isDsActief()) wisselDsScherm();
       else if (k === 84 || k === 89 || k === 27 || k === 8 || k === 10009) sluitGids();
       else return;
       e.preventDefault();
       return;
     }
     if (mode === 'play') {
+      if (k === 9 && isDsActief()) { wisselDsScherm(); e.preventDefault(); return; }
       if (k === 84 || k === 89) { openGids(); e.preventDefault(); return; }
       if ((k === 10009 || k === 27) && penMode) { setPen(false); e.preventDefault(); return; }
       if (k === 10009 || k === 27) { openPause(); e.preventDefault(); return; }
@@ -1913,7 +2021,7 @@
 
   // ---------- Rechtstreekse Bluetooth / USB Gamepad-ondersteuning op Samsung TV ----------
   // Werkt met Xbox Wireless, PS5 DualSense, PS4 DualShock, 8BitDo (BT/USB 2.4G) en generieke Tizen-controllers!
-  var tvPadConnected = false, tvPadHomeWas = false, tvPadGidsWas = false, tvPadRwAt = 0;
+  var tvPadConnected = false, tvPadHomeWas = false, tvPadGidsWas = false, tvPadSwapWas = false, tvPadRwAt = 0;
   function readTvHat9(v) {
     if (typeof v !== 'number' || v < -1.1 || v > 1.1) return 0;
     var s = Math.round((v + 1) * 3.5), m = 0;
@@ -1926,7 +2034,7 @@
   }
   function pollTvGamepads() {
     var pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    var m = 0, anyPad = null, padTurbo = false, padRw = false, padHome = false, padGids = false;
+    var m = 0, anyPad = null, padTurbo = false, padRw = false, padHome = false, padGids = false, padSwap = false;
     for (var i = 0; i < pads.length; i++) {
       var p = pads[i];
       if (!p) continue;
@@ -1943,6 +2051,7 @@
         if (down(5)) m |= bit('R');
         if (down(8)) m |= bit('SELECT');
         if (down(9)) m |= bit('START');
+        if (down(10) || down(11)) padSwap = true;
         if (down(12)) m |= bit('UP');
         if (down(13)) m |= bit('DOWN');
         if (down(14)) m |= bit('LEFT');
@@ -1987,7 +2096,13 @@
       tvPadConnected = false;
       toast('Controller losgekoppeld');
     }
-    joyPad = m;
+    var comboSwap = (m & bit('SELECT')) && ((m & bit('R')) || (m & bit('L')));
+    var wantSwap = padSwap || comboSwap;
+    if (wantSwap && !tvPadSwapWas) {
+      if ((mode === 'play' || mode === 'gids') && isDsActief()) wisselDsScherm();
+    }
+    tvPadSwapWas = wantSwap;
+    joyPad = comboSwap ? (m & ~(bit('SELECT') | bit('L') | bit('R'))) : m;
     fast = padTurbo;
     var comboPause = (m & bit('L')) && (m & bit('R')) && (m & bit('START'));
     var wantPause = padHome || comboPause;
@@ -2032,12 +2147,245 @@
   var gidsCtrlAEl = document.getElementById('tv-gids-ctrl-a');
   var gidsCtrlYEl = document.getElementById('tv-gids-ctrl-y');
   var gidsCtrlBEl = document.getElementById('tv-gids-ctrl-b');
+  var gidsLijnEl = document.getElementById('tv-gids-lijn');
+  var gidsLijnCtx = gidsLijnEl ? gidsLijnEl.getContext('2d') : null;
+  var gidsLijnBtnEl = document.getElementById('tv-gids-lijn-btn');
+  var gidsLijnLabelEl = document.getElementById('tv-gids-lijn-label');
+  var gidsLijnStaatEl = document.getElementById('tv-gids-lijn-staat');
+  var playStageEl = playEl ? playEl.querySelector('.play-stage') : null;
+
+  var GIDS_LIJN_KEY = 'tv-gids-lijn-aan';
+  var gidsLijnAan = true;
+  try {
+    var opgeslagenLijn = localStorage.getItem(GIDS_LIJN_KEY);
+    if (opgeslagenLijn === '0' || opgeslagenLijn === 'false') gidsLijnAan = false;
+  } catch (e) {}
+
+  var gidsReducedMotion = false;
+  try {
+    var mqReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (mqReduced) {
+      gidsReducedMotion = !!mqReduced.matches;
+      if (mqReduced.addListener) {
+        mqReduced.addListener(function (ev) { gidsReducedMotion = !!ev.matches; tekenGidsLijn(performance.now()); });
+      } else if (mqReduced.addEventListener) {
+        mqReduced.addEventListener('change', function (ev) { gidsReducedMotion = !!ev.matches; tekenGidsLijn(performance.now()); });
+      }
+    }
+  } catch (e) {}
 
   var gidsFocusIdx = 0;
   var gidsKaarten = [];
   var gidsZichtbareMissies = [];
   var gidsLaatstePoll = 0;
   var gidsDemoStaat = null;
+  var laatsteGidsOv = null;
+  var gidsLijnRaf = 0;
+
+  function updateGidsLijnUi() {
+    if (gidsLijnLabelEl) gidsLijnLabelEl.textContent = 'Lichtlijn: ' + (gidsLijnAan ? 'Aan' : 'Uit');
+    if (gidsLijnStaatEl) gidsLijnStaatEl.textContent = gidsLijnAan ? 'AAN' : 'UIT';
+    if (gidsLijnBtnEl) gidsLijnBtnEl.classList.toggle('is-aan', gidsLijnAan);
+  }
+  updateGidsLijnUi();
+
+  function wisGidsLijn() {
+    if (gidsLijnRaf) { cancelAnimationFrame(gidsLijnRaf); gidsLijnRaf = 0; }
+    if (gidsLijnCtx && gidsLijnEl) gidsLijnCtx.clearRect(0, 0, gidsLijnEl.width, gidsLijnEl.height);
+    if (gidsLijnEl) gidsLijnEl.classList.remove('on');
+  }
+
+  function pijlNaarVector(pijl) {
+    if (pijl === '↑') return { x: 0, y: -1 };
+    if (pijl === '↗') return { x: 0.707, y: -0.707 };
+    if (pijl === '→') return { x: 1, y: 0 };
+    if (pijl === '↘') return { x: 0.707, y: 0.707 };
+    if (pijl === '↓') return { x: 0, y: 1 };
+    if (pijl === '↙') return { x: -0.707, y: 0.707 };
+    if (pijl === '←') return { x: -1, y: 0 };
+    if (pijl === '↖') return { x: -0.707, y: -0.707 };
+    return null;
+  }
+
+  function projecteerNaarRand(cx, cy, vx, vy, w, h, marge) {
+    var tMax = 1e9;
+    if (vx > 0.0001) tMax = Math.min(tMax, (w - marge - cx) / vx);
+    else if (vx < -0.0001) tMax = Math.min(tMax, (marge - cx) / vx);
+    if (vy > 0.0001) tMax = Math.min(tMax, (h - marge - cy) / vy);
+    else if (vy < -0.0001) tMax = Math.min(tMax, (marge - cy) / vy);
+    if (tMax < 0 || tMax > 1e8) tMax = 0;
+    return { x: cx + vx * tMax, y: cy + vy * tMax };
+  }
+
+  function tekenGidsLijn(now) {
+    if (!gidsLijnEl || !gidsLijnCtx || !playStageEl) return;
+    if (!gidsLijnAan || (mode !== 'play' && mode !== 'gids') || !laatsteGidsOv || laatsteGidsOv.inGevecht || !laatsteGidsOv.actief) {
+      wisGidsLijn();
+      return;
+    }
+    var doelCanvas = canvas;
+    if (isDsActief()) {
+      var curLayId = DS_LAYOUTS[dsLay] ? DS_LAYOUTS[dsLay].id : 'enkel-boven';
+      doelCanvas = (curLayId === 'enkel-onder') ? dsBot : dsTop;
+    }
+    if (!doelCanvas) { wisGidsLijn(); return; }
+    var stageRect = playStageEl.getBoundingClientRect();
+    var targetRect = doelCanvas.getBoundingClientRect();
+    var w = Math.round(targetRect.width);
+    var h = Math.round(targetRect.height);
+    if (w < 20 || h < 20) { wisGidsLijn(); return; }
+
+    var left = Math.round(targetRect.left - stageRect.left);
+    var top = Math.round(targetRect.top - stageRect.top);
+    gidsLijnEl.style.left = left + 'px';
+    gidsLijnEl.style.top = top + 'px';
+    gidsLijnEl.style.width = w + 'px';
+    gidsLijnEl.style.height = h + 'px';
+    if (gidsLijnEl.width !== w || gidsLijnEl.height !== h) {
+      gidsLijnEl.width = w;
+      gidsLijnEl.height = h;
+    }
+    gidsLijnEl.classList.add('on');
+
+    var c = gidsLijnCtx;
+    c.clearRect(0, 0, w, h);
+
+    var cx = w * 0.5;
+    var cy = h * 0.5;
+    var tx = cx, ty = cy;
+    var inBeeld = false;
+    var marge = 30;
+
+    if (laatsteGidsOv.zelfdeKaart && !isDsActief()) {
+      var rawX = cx + (laatsteGidsOv.dx * (w / 15));
+      var rawY = cy + (laatsteGidsOv.dy * (h / 10));
+      if (rawX >= marge && rawX <= w - marge && rawY >= marge && rawY <= h - marge) {
+        inBeeld = true;
+        tx = rawX;
+        ty = rawY;
+      } else {
+        var rdx = rawX - cx, rdy = rawY - cy;
+        var rlen = Math.sqrt(rdx * rdx + rdy * rdy) || 1;
+        var pt = projecteerNaarRand(cx, cy, rdx / rlen, rdy / rlen, w, h, marge);
+        tx = pt.x; ty = pt.y;
+      }
+    } else {
+      var vec = pijlNaarVector(laatsteGidsOv.pijl);
+      if (!vec) return;
+      var randPt = projecteerNaarRand(cx, cy, vec.x, vec.y, w, h, 36);
+      tx = cx + (randPt.x - cx) * 0.86;
+      ty = cy + (randPt.y - cy) * 0.86;
+    }
+
+    var dx = tx - cx;
+    var dy = ty - cy;
+    var dist = Math.sqrt(dx * dx + dy * dy);
+    var tNow = typeof now === 'number' ? now : performance.now();
+
+    if (dist > 34) {
+      var ux = dx / dist;
+      var uy = dy / dist;
+      var sx = cx + ux * 28;
+      var sy = cy + uy * 28;
+      var ex = inBeeld ? (tx - ux * 16) : (tx - ux * 8);
+      var ey = inBeeld ? (ty - uy * 16) : (ty - uy * 8);
+      var dashOffset = gidsReducedMotion ? 0 : -((tNow * 0.036) % 24);
+
+      c.save();
+      c.lineCap = 'round';
+      if (c.setLineDash) c.setLineDash([12, 12]);
+      c.lineDashOffset = dashOffset;
+
+      // Subtiele donkere schaduwlijn voor contrast op lichte achtergronden
+      c.strokeStyle = 'rgba(13, 13, 15, 0.48)';
+      c.lineWidth = 7;
+      c.beginPath();
+      c.moveTo(sx, sy);
+      c.lineTo(ex, ey);
+      c.stroke();
+
+      // Zachte gouden stippellijn
+      c.strokeStyle = 'rgba(245, 197, 66, 0.88)';
+      c.lineWidth = 3.5;
+      c.beginPath();
+      c.moveTo(sx, sy);
+      c.lineTo(ex, ey);
+      c.stroke();
+      c.restore();
+    }
+
+    if (inBeeld) {
+      c.save();
+      c.strokeStyle = 'rgba(245, 197, 66, 0.52)';
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.arc(tx, ty, 18, 0, Math.PI * 2);
+      c.stroke();
+
+      c.fillStyle = 'rgba(245, 197, 66, 0.22)';
+      c.beginPath();
+      c.arc(tx, ty, 11, 0, Math.PI * 2);
+      c.fill();
+
+      c.strokeStyle = 'rgba(245, 197, 66, 0.95)';
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.arc(tx, ty, 8, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+    } else if (dist > 34) {
+      var ang = Math.atan2(dy, dx);
+      var pLen = 15;
+      c.save();
+      c.translate(tx, ty);
+      c.rotate(ang);
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.strokeStyle = 'rgba(13, 13, 15, 0.55)';
+      c.lineWidth = 7;
+      c.beginPath();
+      c.moveTo(-pLen, -10);
+      c.lineTo(0, 0);
+      c.lineTo(-pLen, 10);
+      c.stroke();
+
+      c.strokeStyle = 'rgba(245, 197, 66, 0.95)';
+      c.lineWidth = 3.5;
+      c.beginPath();
+      c.moveTo(-pLen, -10);
+      c.lineTo(0, 0);
+      c.lineTo(-pLen, 10);
+      c.stroke();
+      c.restore();
+    }
+  }
+
+  function startGidsLijnAnim() {
+    if (gidsLijnRaf || running || gidsReducedMotion) return;
+    if (!gidsLijnAan || (mode !== 'play' && mode !== 'gids') || !laatsteGidsOv || laatsteGidsOv.inGevecht) return;
+    var stap = function (ts) {
+      gidsLijnRaf = 0;
+      if (running || gidsReducedMotion || !gidsLijnAan || (mode !== 'play' && mode !== 'gids') || !laatsteGidsOv || laatsteGidsOv.inGevecht) return;
+      tekenGidsLijn(ts);
+      gidsLijnRaf = requestAnimationFrame(stap);
+    };
+    gidsLijnRaf = requestAnimationFrame(stap);
+  }
+
+  function toggleGidsLijn() {
+    gidsLijnAan = !gidsLijnAan;
+    try { localStorage.setItem(GIDS_LIJN_KEY, gidsLijnAan ? '1' : '0'); } catch (e) {}
+    updateGidsLijnUi();
+    if (gidsLijnAan) {
+      tekenGidsLijn(performance.now());
+      startGidsLijnAnim();
+    } else {
+      wisGidsLijn();
+    }
+    toast(gidsLijnAan ? 'Lichtlijn: Aan' : 'Lichtlijn: Uit');
+  }
+  if (gidsLijnBtnEl) gidsLijnBtnEl.onclick = toggleGidsLijn;
+  window.addEventListener('resize', function () { tekenGidsLijn(performance.now()); });
 
   var GEN3_TEKENS = { 0x00: ' ', 0xAB: '!', 0xAC: '?', 0xAD: '.', 0xAE: '-', 0xB4: "'" };
   (function () {
@@ -2269,18 +2617,18 @@
   function berekenPijl(st, missie) {
     var def = (missie && missie.pijl) ? missie.pijl : '↓';
     if (!st || !missie || !missie.doel || typeof st.x !== 'number' || typeof st.y !== 'number') {
-      return { pijl: def, stappen: 0 };
+      return { pijl: def, stappen: 0, zelfdeKaart: false, dx: 0, dy: 0 };
     }
     var d = missie.doel;
     var grpOk = false, i;
     for (i = 0; i < d.g.length; i++) {
       if (d.g[i] === st.mapGroup) { grpOk = true; break; }
     }
-    if (!grpOk || d.m !== st.mapNum) return { pijl: def, stappen: 0 };
+    if (!grpOk || d.m !== st.mapNum) return { pijl: def, stappen: 0, zelfdeKaart: false, dx: 0, dy: 0 };
     var dx = d.x - st.x;
     var dy = d.y - st.y;
     var dist = Math.abs(dx) + Math.abs(dy);
-    if (dist <= 2) return { pijl: '★', stappen: dist };
+    if (dist <= 2) return { pijl: '★', stappen: dist, zelfdeKaart: true, dx: dx, dy: dy };
     var ang = Math.atan2(dy, dx) * 180 / Math.PI;
     var pijl = '→';
     if (ang >= -22.5 && ang < 22.5) pijl = '→';
@@ -2291,7 +2639,7 @@
     else if (ang >= -157.5 && ang < -112.5) pijl = '↖';
     else if (ang >= -112.5 && ang < -67.5) pijl = '↑';
     else pijl = '↗';
-    return { pijl: pijl, stappen: dist };
+    return { pijl: pijl, stappen: dist, zelfdeKaart: true, dx: dx, dy: dy };
   }
 
   function maakGidsOverzicht(gid) {
@@ -2335,7 +2683,7 @@
     }
     var actiefIdx = eersteOpen >= 0 ? eersteOpen : (items.length ? items.length - 1 : -1);
     var actief = actiefIdx >= 0 ? items[actiefIdx] : null;
-    var pijlInfo = actief ? berekenPijl(st, actief.missie) : { pijl: '★', stappen: 0 };
+    var pijlInfo = actief ? berekenPijl(st, actief.missie) : { pijl: '★', stappen: 0, zelfdeKaart: false, dx: 0, dy: 0 };
     var locatie = (st && st.locatie) ? st.locatie : (actief ? actief.missie.loc : '—');
     var speler = (st && st.speler) ? st.speler : 'Tarik';
     var inGevecht = !!(st && st.inGevecht);
@@ -2351,15 +2699,22 @@
       actiefIdx: actiefIdx,
       actief: actief,
       pijl: pijlInfo.pijl,
-      stappen: pijlInfo.stappen
+      stappen: pijlInfo.stappen,
+      zelfdeKaart: !!pijlInfo.zelfdeKaart,
+      dx: pijlInfo.dx || 0,
+      dy: pijlInfo.dy || 0
     };
   }
 
   function renderGids(ov) {
     if (!ov || !gidsBalkEl) return;
+    laatsteGidsOv = ov;
     var g = GAMES[ov.gid] || { name: 'Spel' };
     var magTonen = (mode === 'play' || mode === 'gids') && !ov.inGevecht;
     gidsBalkEl.classList.toggle('hide', !magTonen);
+    updateGidsLijnUi();
+    tekenGidsLijn(performance.now());
+    startGidsLijnAnim();
 
     var actiefM = ov.actief ? ov.actief.missie : null;
     if (gidsPijlEl) gidsPijlEl.textContent = ov.pijl || '↓';
@@ -2391,7 +2746,8 @@
     }
     gidsZichtbareMissies = openLijst.concat(klaarLijst);
     if (gidsFocusIdx >= gidsZichtbareMissies.length) gidsFocusIdx = 0;
-    if (gidsFocusIdx < 0) gidsFocusIdx = 0;
+    if (gidsFocusIdx < -1) gidsFocusIdx = 0;
+    if (gidsLijnBtnEl) gidsLijnBtnEl.classList.toggle('is-focused', gidsFocusIdx === -1);
 
     if (gidsLijstEl) {
       gidsLijstEl.innerHTML = '';
@@ -2444,21 +2800,41 @@
 
   function updateGidsCtrlA() {
     if (!gidsCtrlAEl) return;
+    if (gidsFocusIdx === -1) {
+      gidsCtrlAEl.classList.add('on');
+      return;
+    }
     var cur = gidsZichtbareMissies[gidsFocusIdx];
     gidsCtrlAEl.classList.toggle('on', !!(cur && cur.kanAfvinken));
   }
 
   function setGidsFocus(i) {
-    if (!gidsKaarten.length) return;
-    gidsFocusIdx = (i % gidsKaarten.length + gidsKaarten.length) % gidsKaarten.length;
+    var total = gidsKaarten.length;
+    if (!total) {
+      gidsFocusIdx = -1;
+      if (gidsLijnBtnEl) gidsLijnBtnEl.classList.add('is-focused');
+      updateGidsCtrlA();
+      return;
+    }
+    var minIdx = gidsLijnBtnEl ? -1 : 0;
+    if (i < minIdx) gidsFocusIdx = total - 1;
+    else if (i >= total) gidsFocusIdx = minIdx;
+    else gidsFocusIdx = i;
+    if (gidsLijnBtnEl) gidsLijnBtnEl.classList.toggle('is-focused', gidsFocusIdx === -1);
     for (var k = 0; k < gidsKaarten.length; k++) {
       gidsKaarten[k].classList.toggle('is-focused', k === gidsFocusIdx);
     }
-    try { gidsKaarten[gidsFocusIdx].scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    if (gidsFocusIdx >= 0) {
+      try { gidsKaarten[gidsFocusIdx].scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    }
     updateGidsCtrlA();
   }
 
   function toggleGidsMissie() {
+    if (gidsFocusIdx === -1) {
+      toggleGidsLijn();
+      return;
+    }
     var gid = (curGame && curGame.id) || (gidsDemoStaat && gidsDemoStaat.spel);
     if (!gid) return;
     var item = gidsZichtbareMissies[gidsFocusIdx];
@@ -2510,11 +2886,13 @@
     open: openGids,
     sluit: sluitGids,
     toggle: toggleGids,
+    toggleLijn: toggleGidsLijn,
+    wisselScherm: wisselDsScherm,
     ververs: function () { verversGids(true); },
     zetDemoStaat: function (opt) {
       opt = opt || {};
       var gid = opt.spel || (curGame && curGame.id) || 'HTFR';
-      if (!curGame && GAMES[gid]) curGame = GAMES[gid];
+      if (GAMES[gid] && !E) curGame = GAMES[gid];
       gidsDemoStaat = {
         live: opt.live !== false,
         spel: gid,
@@ -2534,6 +2912,7 @@
         var isDs = GAMES[gid] && GAMES[gid].kind === 'ds';
         gbaWrap.classList.toggle('hide', isDs);
         dsWrap.classList.toggle('on', isDs);
+        if (dsWisselEl) dsWisselEl.classList.toggle('on', isDs);
         picker.classList.add('hide');
         playEl.classList.add('on');
         if (mode === 'picker') mode = 'play';
