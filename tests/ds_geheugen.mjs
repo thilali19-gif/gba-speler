@@ -194,6 +194,7 @@ async function createAppSandbox(initialKv = {}) {
           return {
             createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; },
             putImageData() {},
+            clearRect() {},
           };
         },
       };

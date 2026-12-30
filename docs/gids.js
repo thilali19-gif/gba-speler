@@ -395,7 +395,7 @@ function leesDsStaat(code, emu) {
 
     return {
       geldig: true,
-      inGevecht: false,
+      inGevecht: typeof emu.inGevecht === 'boolean' ? emu.inGevecht : false,
       basePtr: base,
     };
   } catch {
@@ -411,13 +411,17 @@ function berekenPijl(spelerPos, doelPos) {
     return { teken: '→', graden: 90, stappen: null, dx: 0, dy: 0, opZelfdeKaart: false, label: '→ Volgende doel' };
   }
   const doelLabel = doelPos.naam || doelPos.locatie || 'Doel';
+  const fallbackGraden = typeof doelPos.richtingGraden === 'number'
+    ? (((doelPos.richtingGraden % 360) + 360) % 360)
+    : 90;
+  const fallbackTeken = PIJL_TEKENS[Math.round(fallbackGraden / 45) % 8];
   if (!spelerPos || typeof spelerPos.x !== 'number' || typeof spelerPos.y !== 'number') {
-    return { teken: '→', graden: 90, stappen: null, dx: 0, dy: 0, opZelfdeKaart: false, label: `→ ${doelLabel}` };
+    return { teken: fallbackTeken, graden: fallbackGraden, stappen: null, dx: 0, dy: 0, opZelfdeKaart: false, label: `${fallbackTeken} ${doelLabel}` };
   }
 
   const opZelfdeKaart = spelerPos.groep === doelPos.groep && spelerPos.nummer === doelPos.nummer;
   if (!opZelfdeKaart) {
-    return { teken: '→', graden: 90, stappen: null, dx: 0, dy: 0, opZelfdeKaart: false, label: `→ ${doelLabel}` };
+    return { teken: fallbackTeken, graden: fallbackGraden, stappen: null, dx: 0, dy: 0, opZelfdeKaart: false, label: `${fallbackTeken} ${doelLabel}` };
   }
 
   const dx = (doelPos.x | 0) - (spelerPos.x | 0);
@@ -708,78 +712,91 @@ const MISSIES = {
       id: 'hthg_badge1', titel: 'Zephyr Badge (Falkner)', categorie: 'badges', locatie: 'Violet City',
       kortHint: 'Waarheen? → Violet City Gym (Vliegend-type)',
       uitleg: 'Versla Falkner in Violet City (Lv 13). Elektrisch en Steen zijn sterk tegen hem.',
+      richtingGraden: 315,
       check: null,
     },
     {
       id: 'hthg_badge2', titel: 'Hive Badge (Bugsy)', categorie: 'badges', locatie: 'Azalea Town',
       kortHint: 'Waarheen? → Azalea Town Gym (Insect-type)',
       uitleg: 'Verjaag Team Rocket uit de Slowpoke Well en versla Bugsy met Vuur of Vliegend.',
+      richtingGraden: 180,
       check: null,
     },
     {
       id: 'hthg_badge3', titel: 'Plain Badge (Whitney)', categorie: 'badges', locatie: 'Goldenrod City',
       kortHint: 'Waarheen? → Goldenrod City Gym (Normaal-type)',
       uitleg: 'Pas op voor Whitney\'s Miltank! Een Vecht-Pokémon helpt enorm.',
+      richtingGraden: 315,
       check: null,
     },
     {
       id: 'hthg_badge4', titel: 'Fog Badge (Morty)', categorie: 'badges', locatie: 'Ecruteak City',
       kortHint: 'Waarheen? → Ecruteak City Gym (Geest-type)',
       uitleg: 'Bezoek eerst de Burned Tower en versla Morty met Duister of Geest.',
+      richtingGraden: 0,
       check: null,
     },
     {
       id: 'hthg_badge5', titel: 'Storm Badge (Chuck)', categorie: 'badges', locatie: 'Cianwood City',
       kortHint: 'Waarheen? → Cianwood City Gym (Vecht-type)',
       uitleg: 'Surf vanaf Olivine City naar Cianwood, haal het medicijn voor Ampharos en versla Chuck.',
+      richtingGraden: 225,
       check: null,
     },
     {
       id: 'hthg_badge6', titel: 'Mineral Badge (Jasmine)', categorie: 'badges', locatie: 'Olivine City',
       kortHint: 'Waarheen? → Olivine City Gym (Staal-type)',
       uitleg: 'Genees Ampharos in de vuurtoren en versla Jasmine met Vuur, Vecht of Grond.',
+      richtingGraden: 45,
       check: null,
     },
     {
       id: 'hthg_badge7', titel: 'Glacier Badge (Pryce)', categorie: 'badges', locatie: 'Mahogany Town',
       kortHint: 'Waarheen? → Mahogany Town Gym (IJs-type)',
       uitleg: 'Help Lance bij Lake of Rage en het Team Rocket HQ, en versla daarna Pryce.',
+      richtingGraden: 90,
       check: null,
     },
     {
       id: 'hthg_badge8', titel: 'Rising Badge (Clair)', categorie: 'badges', locatie: 'Blackthorn City',
       kortHint: 'Waarheen? → Blackthorn City Gym (Draak-type)',
       uitleg: 'Red eerst de Radio Tower in Goldenrod City en versla Clair (Lv 48) met IJs of Draak.',
+      richtingGraden: 90,
       check: null,
     },
     {
       id: 'hthg_hooh_lugia', titel: 'Ho-Oh (Bell Tower) & Lugia (Whirl Islands)', categorie: 'legendaries', locatie: 'Ecruteak City / Whirl Islands',
       kortHint: 'Waarheen? → Bell Tower in Ecruteak City (Ho-Oh)',
       uitleg: 'Versla de Kimono Girls voor de Clear Bell en klim de Bell Tower op voor Ho-Oh.',
+      richtingGraden: 0,
       check: null,
     },
     {
       id: 'hthg_league', titel: 'Pokémon League (Elite Four & Lance)', categorie: 'verhaal', locatie: 'Indigo Plateau',
       kortHint: 'Waarheen? → Indigo Plateau (oost van New Bark Town)',
       uitleg: 'Versla de Elite Four en Champion Lance (Lv 57–62). IJs-aanvallen zijn goud waard!',
+      richtingGraden: 90,
       check: null,
     },
     {
       id: 'hthg_kanto', titel: 'Alle 8 Kanto Badges verzamelen', categorie: 'postgame', locatie: 'Kanto (S.S. Aqua)',
       kortHint: 'Waarheen? → Boot vanuit Olivine City naar Vermilion City',
       uitleg: 'Reis naar Kanto en versla alle 8 Kanto Gym Leaders (Lt. Surge t/m Blue).',
+      richtingGraden: 90,
       check: null,
     },
     {
       id: 'hthg_red', titel: 'Eindbaas Red verslaan op Mt. Silver', categorie: 'postgame', locatie: 'Mt. Silver (Top)',
       kortHint: 'Waarheen? → Mt. Silver (west van Route 28, na 16 badges)',
       uitleg: 'Met alle 16 badges mag je Mt. Silver op. Bovenop wacht de ultieme strijd tegen Red.',
+      richtingGraden: 270,
       check: null,
     },
     {
       id: 'hthg_mewtwo_beasts', titel: 'Mewtwo & Legendarische Beesten vangen', categorie: 'legendaries', locatie: 'Cerulean Cave & Johto',
       kortHint: 'Waarheen? → Cerulean Cave (Mewtwo) & Johto-routes (Raikou/Entei/Suicune)',
       uitleg: 'Vang Mewtwo in Cerulean Cave en spoor Suicune, Raikou en Entei op.',
+      richtingGraden: 315,
       check: null,
     },
   ],
@@ -789,72 +806,84 @@ const MISSIES = {
       id: 'htb2_badge1', titel: 'Basic Badge (Cheren)', categorie: 'badges', locatie: 'Aspertia City',
       kortHint: 'Waarheen? → Aspertia City Gym (Normaal-type)',
       uitleg: 'Train op Floccesy Ranch en versla Cheren (Lv 15) in Aspertia City.',
+      richtingGraden: 0,
       check: null,
     },
     {
       id: 'htb2_badge2', titel: 'Toxic Badge (Roxie)', categorie: 'badges', locatie: 'Virbank City',
       kortHint: 'Waarheen? → Virbank City Gym (Gif-type)',
       uitleg: 'Versla Roxie in de muziekclub van Virbank City. Staal en Grond helpen goed.',
+      richtingGraden: 90,
       check: null,
     },
     {
       id: 'htb2_badge3', titel: 'Insect Badge (Burgh)', categorie: 'badges', locatie: 'Castelia City',
       kortHint: 'Waarheen? → Castelia City Gym (Insect-type)',
       uitleg: 'Jaag Team Plasma uit de riolen van Castelia City en versla Burgh met Vuur of Vliegend.',
+      richtingGraden: 45,
       check: null,
     },
     {
       id: 'htb2_badge4', titel: 'Bolt Badge (Elesa)', categorie: 'badges', locatie: 'Nimbasa City',
       kortHint: 'Waarheen? → Nimbasa City Gym (Elektrisch-type)',
       uitleg: 'Neem een Grond-Pokémon uit Desert Resort mee om Elesa makkelijk te verslaan.',
+      richtingGraden: 0,
       check: null,
     },
     {
       id: 'htb2_badge5', titel: 'Quake Badge (Clay)', categorie: 'badges', locatie: 'Driftveil City',
       kortHint: 'Waarheen? → Driftveil City Gym (Grond-type)',
       uitleg: 'Versla Clay in Driftveil City met Water-, Gras- of IJs-aanvallen.',
+      richtingGraden: 270,
       check: null,
     },
     {
       id: 'htb2_badge6', titel: 'Jet Badge (Skyla)', categorie: 'badges', locatie: 'Mistralton City',
       kortHint: 'Waarheen? → Mistralton City Gym (Vliegend-type)',
       uitleg: 'Ga door Chargestone Cave naar Mistralton City en versla Skyla met Elektrisch of IJs.',
+      richtingGraden: 315,
       check: null,
     },
     {
       id: 'htb2_badge7', titel: 'Legend Badge (Drayden)', categorie: 'badges', locatie: 'Opelucid City',
       kortHint: 'Waarheen? → Opelucid City Gym (Draak-type)',
       uitleg: 'Versla Drayden in Opelucid City met IJs- of Draak-aanvallen.',
+      richtingGraden: 45,
       check: null,
     },
     {
       id: 'htb2_badge8', titel: 'Wave Badge (Marlon)', categorie: 'badges', locatie: 'Humilau City',
       kortHint: 'Waarheen? → Humilau City Gym (Water-type)',
       uitleg: 'Ga via Marine Tube naar Humilau City en versla Marlon (Lv 55) met Gras of Elektrisch.',
+      richtingGraden: 90,
       check: null,
     },
     {
       id: 'htb2_plasma_kyurem', titel: 'Team Plasma, Colress & Kyurem stoppen', categorie: 'verhaal', locatie: 'Giant Chasm',
       kortHint: 'Waarheen? → Plasma Frigate & Giant Chasm',
       uitleg: 'Versla Colress op het schip en stop Ghetsis en Black Kyurem in de Giant Chasm.',
+      richtingGraden: 315,
       check: null,
     },
     {
       id: 'htb2_league', titel: 'Pokémon League (Elite Four & Champion Iris)', categorie: 'verhaal', locatie: 'Unova Pokémon League',
       kortHint: 'Waarheen? → Pokémon League (boven Victory Road)',
       uitleg: 'Versla de 4 Elite Four-leden (Lv 60–62) en Champion Iris (Lv 62–64).',
+      richtingGraden: 0,
       check: null,
     },
     {
       id: 'htb2_postgame_n', titel: 'N uitdagen & Zekrom / Kyurem vangen', categorie: 'postgame', locatie: "N's Castle & Dragonspiral Tower",
       kortHint: 'Waarheen? → Victory Road (Zoroark volgen naar N\'s Castle)',
       uitleg: 'Versla N voor de Dark Stone, wek Zekrom in Dragonspiral Tower en vang daarna Kyurem.',
+      richtingGraden: 0,
       check: null,
     },
     {
       id: 'htb2_tower_legendaries', titel: 'Black Tower & Legendarische Pokémon', categorie: 'legendaries', locatie: 'Black City & Unova',
       kortHint: 'Waarheen? → Black Tower (Black City) & Strange House / Dreamyard',
       uitleg: 'Versla Benga in Black Tower voor een Shiny Gible en vang Latios, Cresselia en de Regis.',
+      richtingGraden: 135,
       check: null,
     },
   ],
@@ -901,6 +930,7 @@ function leesVoortgang({ code, isDS, emu, teamData } = {}) {
       locatie: m.locatie,
       categorie: m.categorie,
       doelKaart: m.doelKaart || null,
+      richtingGraden: typeof m.richtingGraden === 'number' ? m.richtingGraden : null,
       status: gedaan ? 'klaar' : 'open',
       automatisch: automatisch && !hasManual,
     };
@@ -923,7 +953,8 @@ function leesVoortgang({ code, isDS, emu, teamData } = {}) {
   if (eersteOpenIdx >= 0) {
     evalMissies[eersteOpenIdx].status = 'bezig';
     const cur = evalMissies[eersteOpenIdx];
-    const pijl = berekenPijl(liveGba ? gbaStaat.kaart : null, cur.doelKaart || { locatie: cur.locatie });
+    const pijlDoel = cur.doelKaart || { locatie: cur.locatie, richtingGraden: cur.richtingGraden };
+    const pijl = berekenPijl(liveGba ? gbaStaat.kaart : null, pijlDoel);
     actief = {
       id: cur.id,
       titel: cur.titel,
@@ -987,11 +1018,197 @@ function leesVoortgang({ code, isDS, emu, teamData } = {}) {
   };
 }
 
+/* ---------- Zichtbare Navigatie-Lichtlijn (v24) ---------- */
+function berekenLichtlijn(voortgang, opts = {}) {
+  const breedte = Number(opts.breedte) > 0 ? Number(opts.breedte) : 240;
+  const hoogte = Number(opts.hoogte) > 0 ? Number(opts.hoogte) : 160;
+  if (!voortgang || !voortgang.actief) return { zichtbaar: false, reden: 'geen-doel' };
+  if (voortgang.inGevecht === true) return { zichtbaar: false, reden: 'gevecht' };
+
+  const pijl = voortgang.actief.pijl || berekenPijl(voortgang.kaart || null, voortgang.actief.doelKaart || { locatie: voortgang.actief.locatie });
+  const startX = breedte * 0.5;
+  const startY = hoogte * 0.5;
+  const pad = Math.max(12, Math.min(breedte, hoogte) * 0.08);
+  const maxX = breedte - pad;
+  const maxY = hoogte - pad;
+
+  let endX = startX;
+  let endY = startY;
+  let inBeeld = false;
+  let doelRing = false;
+  let graden = typeof pijl.graden === 'number' ? pijl.graden : 90;
+
+  if (pijl.opZelfdeKaart && typeof pijl.dx === 'number' && typeof pijl.dy === 'number') {
+    // GBA scherm is 15 × 10 tiles (240×160 px, 16px per tile)
+    const tileW = breedte / 15;
+    const tileH = hoogte / 10;
+    const rawX = startX + pijl.dx * tileW;
+    const rawY = startY + pijl.dy * tileH;
+    if (rawX >= pad && rawX <= maxX && rawY >= pad && rawY <= maxY) {
+      endX = rawX;
+      endY = rawY;
+      inBeeld = true;
+      doelRing = true;
+    } else {
+      const vx = rawX - startX;
+      const vy = rawY - startY;
+      const tx = vx > 0 ? (maxX - startX) / vx : (vx < 0 ? (pad - startX) / vx : Infinity);
+      const ty = vy > 0 ? (maxY - startY) / vy : (vy < 0 ? (pad - startY) / vy : Infinity);
+      const t = Math.min(tx, ty);
+      endX = startX + vx * t;
+      endY = startY + vy * t;
+    }
+  } else {
+    const rad = (graden * Math.PI) / 180;
+    const vx = Math.sin(rad);
+    const vy = -Math.cos(rad);
+    const tx = vx > 0.0001 ? (maxX - startX) / vx : (vx < -0.0001 ? (pad - startX) / vx : Infinity);
+    const ty = vy > 0.0001 ? (maxY - startY) / vy : (vy < -0.0001 ? (pad - startY) / vy : Infinity);
+    const t = Math.min(tx, ty) * 0.82;
+    endX = startX + vx * t;
+    endY = startY + vy * t;
+  }
+
+  return {
+    zichtbaar: true,
+    startX,
+    startY,
+    endX,
+    endY,
+    graden,
+    teken: pijl.teken || '→',
+    opZelfdeKaart: !!pijl.opZelfdeKaart,
+    inBeeld,
+    doelRing,
+    stappen: typeof pijl.stappen === 'number' ? pijl.stappen : null,
+  };
+}
+
+function tekenLichtlijn(canvas, voortgang, tijdMs = 0, opts = {}) {
+  if (!canvas || typeof canvas.getContext !== 'function') return false;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return false;
+  const W = canvas.width || 0;
+  const H = canvas.height || 0;
+  ctx.clearRect(0, 0, W, H);
+
+  if (opts.aan === false || W <= 0 || H <= 0) return false;
+  const lijn = berekenLichtlijn(voortgang, { breedte: W, hoogte: H });
+  if (!lijn.zichtbaar) return false;
+
+  const reduced = opts.reducedMotion !== undefined
+    ? !!opts.reducedMotion
+    : (typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+
+  const s = Math.max(1, Math.min(W, H) / 180);
+  const dx = lijn.endX - lijn.startX;
+  const dy = lijn.endY - lijn.startY;
+  const dist = Math.hypot(dx, dy);
+
+  ctx.save();
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+
+  // Strakke, subtiele stippellijn vanaf net naast de speler richting het doel (zonder neon-glow)
+  const startOff = Math.min(11 * s, dist * 0.35);
+  const dashOffset = reduced ? 0 : -((Number(tijdMs || 0) * 0.018 * s) % (12 * s));
+  if (dist > 10 * s) {
+    const ux = dx / dist;
+    const uy = dy / dist;
+    const sx = lijn.startX + ux * startOff;
+    const sy = lijn.startY + uy * startOff;
+    const ex = lijn.doelRing ? lijn.endX - ux * (9 * s) : lijn.endX;
+    const ey = lijn.doelRing ? lijn.endY - uy * (9 * s) : lijn.endY;
+
+    // Subtiele donkere contrast-onderlaag zodat de lijn op lichte maps scherp blijft zonder glow
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(ex, ey);
+    ctx.strokeStyle = 'rgba(12, 12, 15, 0.42)';
+    ctx.lineWidth = 3.2 * s;
+    ctx.lineCap = 'round';
+    ctx.setLineDash([5 * s, 7 * s]);
+    ctx.lineDashOffset = dashOffset;
+    ctx.stroke();
+
+    const grad = ctx.createLinearGradient(sx, sy, ex, ey);
+    grad.addColorStop(0, 'rgba(245, 197, 66, 0.32)');
+    grad.addColorStop(0.5, 'rgba(245, 197, 66, 0.78)');
+    grad.addColorStop(1, 'rgba(245, 197, 66, 0.94)');
+
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(ex, ey);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 1.9 * s;
+    ctx.lineCap = 'round';
+    ctx.setLineDash([5 * s, 7 * s]);
+    ctx.lineDashOffset = dashOffset;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Verfijnd pijlpuntje aan het uiteinde als het doel buiten beeld ligt
+    if (!lijn.doelRing) {
+      const ang = Math.atan2(dy, dx);
+      const head = 6 * s;
+      const x1 = lijn.endX - Math.cos(ang - 0.52) * head;
+      const y1 = lijn.endY - Math.sin(ang - 0.52) * head;
+      const x2 = lijn.endX - Math.cos(ang + 0.52) * head;
+      const y2 = lijn.endY - Math.sin(ang + 0.52) * head;
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(lijn.endX, lijn.endY);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = 'rgba(12, 12, 15, 0.42)';
+      ctx.lineWidth = 3.2 * s;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(lijn.endX, lijn.endY);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = 'rgba(245, 197, 66, 0.94)';
+      ctx.lineWidth = 1.9 * s;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+  }
+
+  // Rustig, verfijnd eindpunt wanneer het doel in beeld is (geen pulserende animatie)
+  if (lijn.doelRing) {
+    const rOuter = 7 * s;
+
+    ctx.beginPath();
+    ctx.arc(lijn.endX, lijn.endY, rOuter, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(12, 12, 15, 0.42)';
+    ctx.lineWidth = 3.1 * s;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(lijn.endX, lijn.endY, rOuter, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(245, 197, 66, 0.88)';
+    ctx.lineWidth = 1.8 * s;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(lijn.endX, lijn.endY, 2.4 * s, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(245, 197, 66, 0.95)';
+    ctx.fill();
+  }
+
+  ctx.restore();
+  return true;
+}
+
 const Gids = {
   heeftGids,
   normaliseerCode,
   missiesVoor,
   berekenPijl,
+  berekenLichtlijn,
+  tekenLichtlijn,
   leesGbaStaat,
   leesDsStaat,
   zetHandmatig,

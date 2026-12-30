@@ -237,14 +237,14 @@
 <section id="game" class="screen" hidden>
   <div id="topbar">
     <div class="tb-group">
-      <button id="btn-menu" class="pill pill-txt" type="button" aria-label="Menu"><span aria-hidden="true">⏸</span><span class="pill-lbl">Menu</span></button>
-      <button id="btn-cheats" class="pill pill-txt" type="button" aria-label="Cheats" title="Cheats openen"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1"/></svg><span class="pill-lbl">Cheats</span></button>
-      <button id="btn-layout" class="pill pill-txt" type="button" aria-label="Schermen wisselen" title="Schermen wisselen (Tab)" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="12" height="14" rx="2"/><rect x="17" y="9" width="5" height="7" rx="1.5"/></svg><span id="layout-lbl" class="pill-lbl">Scherm 1</span></button>
+      <button id="btn-menu" class="pill pill-txt" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><span class="pill-lbl">Menu</span></button>
+      <button id="btn-cheats" class="pill pill-txt" type="button" aria-label="Cheats" title="Cheats openen"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1"/></svg><span class="pill-lbl">Cheats</span></button>
+      <button id="btn-layout" class="pill pill-txt" type="button" aria-label="Wissel tussen bovenscherm en onderscherm (houd ingedrukt voor 2 schermen)" title="Tik of Tab: wissel scherm · Ingedrukt houden: 2 schermen" hidden><span id="layout-lbl" class="pill-lbl">⇄ Scherm</span></button>
     </div>
     <div class="tb-group">
-      <button id="btn-gids" class="pill pill-gids" type="button" aria-label="Missie-Gids" title="Missie-Gids (T)" hidden><span class="pill-gids-dot" aria-hidden="true"></span><span class="pill-gids-lbl">Missie-Gids (T)</span><span class="pill-gids-ico" aria-hidden="true">★</span></button>
-      <button id="btn-rewind" class="pill" type="button" aria-label="Terugspoelen" title="Terugspoelen (R)" hidden>⏪</button>
-      <button id="btn-fast" class="pill" type="button" aria-label="Snel" title="Versnellen">⏩</button>
+      <button id="btn-gids" class="pill pill-gids" type="button" aria-label="Missie-Gids" title="Missie-Gids (T)" hidden><span class="pill-gids-dot" aria-hidden="true"></span><span class="pill-gids-lbl">Missie-Gids (T)</span><span class="pill-gids-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span></button>
+      <button id="btn-rewind" class="pill" type="button" aria-label="Terugspoelen" title="Terugspoelen (R)" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg></button>
+      <button id="btn-fast" class="pill" type="button" aria-label="Snel" title="Versnellen"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg></button>
     </div>
   </div>
   <div id="play-area">
@@ -257,7 +257,7 @@
         </span>
         <span id="gids-balk-cta" class="gids-balk-cta">Gids</span>
       </button>
-      <div id="screen-wrap"><div class="lcd-box"><canvas id="lcd" width="240" height="160"></canvas><div id="lcd-grid" hidden></div></div><div id="lcd2-box" hidden><canvas id="lcd2" width="256" height="192"></canvas><div id="pen" hidden></div></div></div>
+      <div id="screen-wrap"><div class="lcd-box"><canvas id="lcd" width="240" height="160"></canvas><div id="lcd-grid" hidden></div></div><div id="lcd2-box" hidden><canvas id="lcd2" width="256" height="192"></canvas><div id="pen" hidden></div></div><canvas id="gids-lijn" class="gids-lijn" aria-hidden="true"></canvas></div>
     </div>
     <aside id="gids-paneel" class="gids-paneel" aria-label="Slimme Auto-Tracker" hidden>
       <div class="gids-sheet-handle" aria-hidden="true"></div>
@@ -290,6 +290,10 @@
         </div>
       </div>
       <div class="gids-p-foot">
+        <button id="gids-lijn-toggle" class="gids-toggle-btn" type="button" aria-pressed="true">
+          <span>Lichtlijn</span>
+          <span id="gids-lijn-state" class="gids-toggle-pill">Aan</span>
+        </button>
         <button id="gids-balk-toggle" class="gids-toggle-btn" type="button" aria-pressed="true">
           <span>Hintbalk boven spel</span>
           <span id="gids-balk-state" class="gids-toggle-pill">Aan</span>
@@ -308,7 +312,7 @@
   </div>
   <div id="touch" aria-hidden="true">
     <div id="skin-brand"></div>
-    <div class="shoulders"><div class="tb" data-k="L">L</div><button id="btn-hold-b" class="hold-b" type="button" aria-label="Rennen vasthouden">🔒 B</button><div class="tb" data-k="R">R</div></div>
+    <div class="shoulders"><div class="tb" data-k="L">L</div><button id="btn-hold-b" class="hold-b" type="button" aria-label="Rennen vasthouden"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>B</span></button><div class="tb" data-k="R">R</div></div>
     <div class="pads">
       <div class="dpad">
         <div class="tb up" data-k="UP"></div><div class="tb left" data-k="LEFT"></div>
@@ -334,6 +338,7 @@
         <button id="m-filter" class="btn">Filter: Scherp</button>
         <button id="m-look" class="btn" hidden>Beeld: modern</button>
         <button id="m-licht" class="btn" hidden>Licht: vanzelf</button>
+        <button id="m-ds-layout" class="btn" hidden>DS-scherm: 1 groot</button>
         <button id="m-geluid" class="btn">Geluid testen</button>
         <button id="m-skin" class="btn">Behuizing: luxe</button>
         <button id="m-hud" class="btn">Hulp: aan</button>

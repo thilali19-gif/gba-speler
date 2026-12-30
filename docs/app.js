@@ -571,7 +571,7 @@ async function syncDown(signal) {
 }
 
 /* ---------- geluid ---------- */
-const APP_VERSIE = 23;
+const APP_VERSIE = 24;
 let audioBufs = 0, audioMark = { t: 0, at: 0 }, geluidTestNr = 0;
 function startAudio(nieuw) {
   if (window.AudioFix) {
@@ -913,6 +913,7 @@ function loop(now) {
   if (now - lastCloud > (E.kind === 'ds' ? CLOUD_SAVE_DS_MS : CLOUD_SAVE_MS)) { lastCloud = now; saveLocal().then(() => saveCloud()); }
   if (hudAan && hudCtrl && now - lastHud > 1200) { lastHud = now; hudCtrl.updateTeam(E, romInfo); }
   if (now - lastGids >= 500) { lastGids = now; gidsVervers(false); }
+  if (gidsLijnAan && lastGidsData) tekenGidsLichtlijn(now);
 }
 
 async function startGame() {
@@ -944,7 +945,7 @@ async function startGame() {
     show('game');
     const lcd = $('lcd');
     const ds = E.kind === 'ds';
-    $('lcd2-box').hidden = $('btn-layout').hidden = !ds;
+    $('lcd2-box').hidden = $('btn-layout').hidden = $('m-ds-layout').hidden = !ds;
     $('btn-rewind').hidden = $('m-rewind').hidden = ds;
     rwBuf = []; lastRwSnap = 0; setHoldB(false);
     applyFilter();
@@ -962,6 +963,7 @@ async function startGame() {
     gidsVervers(true);
     layoutDs();
     lookZet();
+    tekenGidsLichtlijn(performance.now());
     await loadAndApplyCheats();
     E.run(); // eerste beeld meteen tonen, ook als het spel gepauzeerd start
     drawFrame();
@@ -1012,8 +1014,9 @@ function applyHud() {
 }
 
 /* ---------- Variant 3: Slimme Mix (Missie-Gids & Auto-Tracker) ---------- */
-let gidsOpenState = false, gidsBalkAan = true, lastGids = 0, lastGidsSig = '', lastGidsData = null;
+let gidsOpenState = false, gidsBalkAan = true, gidsLijnAan = true, lastGids = 0, lastGidsSig = '', lastGidsData = null;
 try { gidsBalkAan = localStorage.getItem('gba-gids-balk-aan') !== '0'; } catch {}
+try { gidsLijnAan = localStorage.getItem('gba-gids-lijn-aan') !== '0'; } catch {}
 
 const gidsEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const gidsCode = () => gameCode(romInfo?.id);
@@ -1022,8 +1025,73 @@ function gidsBeschikbaar() {
   if (!code || !window.Gids || typeof window.Gids.heeftGids !== 'function') return false;
   try { return !!window.Gids.heeftGids(code); } catch { return false; }
 }
+function clearGidsLichtlijn(inGevecht = false) {
+  const c = $('gids-lijn');
+  if (!c) return;
+  if (c.width > 0 && c.height > 0) c.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+  c.classList.toggle('verborgen-gevecht', !!inGevecht);
+  c.hidden = true;
+}
+function positieLichtlijn() {
+  const c = $('gids-lijn'), wrap = $('screen-wrap');
+  if (!c || !wrap) return false;
+  const isDS = E?.kind === 'ds' || document.documentElement.classList.contains('ds');
+  let target = null;
+  if (isDS) {
+    // Bij DS hoort de lichtlijn over het overworld-bovenscherm; niet over het touch-menu op enkel-onder.
+    if (wrap.classList.contains('ds-only-bot')) return false;
+    const gl = wrap.querySelector('.lcd-box .ds-gl');
+    const lcd = $('lcd');
+    target = (gl && !gl.hidden && gl.getBoundingClientRect().width > 0) ? gl : lcd;
+  } else {
+    const mooiCanvas = wrap.querySelector('#mooi:not([hidden]) canvas');
+    const lcd = $('lcd');
+    target = (mooiCanvas && mooiCanvas.getBoundingClientRect().width > 0) ? mooiCanvas : lcd;
+  }
+  if (!target) return false;
+  const tr = target.getBoundingClientRect();
+  const wr = wrap.getBoundingClientRect();
+  if (tr.width < 10 || tr.height < 10 || wr.width < 10 || wr.height < 10) return false;
+  const left = Math.round(tr.left - wr.left);
+  const top = Math.round(tr.top - wr.top);
+  const wCss = Math.round(tr.width);
+  const hCss = Math.round(tr.height);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const wPx = Math.max(1, Math.round(wCss * dpr));
+  const hPx = Math.max(1, Math.round(hCss * dpr));
+  if (c.style.left !== `${left}px`) c.style.left = `${left}px`;
+  if (c.style.top !== `${top}px`) c.style.top = `${top}px`;
+  if (c.style.width !== `${wCss}px`) c.style.width = `${wCss}px`;
+  if (c.style.height !== `${hCss}px`) c.style.height = `${hCss}px`;
+  if (c.width !== wPx) c.width = wPx;
+  if (c.height !== hPx) c.height = hPx;
+  return true;
+}
+function tekenGidsLichtlijn(now = performance.now()) {
+  const c = $('gids-lijn');
+  if (!c) return false;
+  if (!gidsLijnAan || !gidsBeschikbaar() || !lastGidsData || !lastGidsData.actief) {
+    clearGidsLichtlijn(false);
+    return false;
+  }
+  if (lastGidsData.inGevecht) {
+    clearGidsLichtlijn(true);
+    return false;
+  }
+  if (!positieLichtlijn()) {
+    clearGidsLichtlijn(false);
+    return false;
+  }
+  c.hidden = false;
+  c.classList.remove('verborgen-gevecht');
+  if (typeof window.Gids?.tekenLichtlijn === 'function') {
+    return !!window.Gids.tekenLichtlijn(c, lastGidsData, now, { aan: gidsLijnAan });
+  }
+  return false;
+}
 function gidsReset() {
   gidsOpenState = false; lastGidsSig = ''; lastGidsData = null; lastGids = 0;
+  clearGidsLichtlijn(false);
   const g = $('game'), balk = $('gids-balk'), pan = $('gids-paneel'), btn = $('btn-gids');
   if (g) { g.classList.remove('gids-balk-aan', 'gids-open'); }
   if (balk) { balk.hidden = true; balk.classList.remove('verborgen-gevecht'); balk.removeAttribute?.('aria-hidden'); }
@@ -1059,10 +1127,13 @@ function gidsVervers(force = false) {
     v.actief?.pijl?.teken || '', v.actief?.pijl?.stappen ?? '', v.actief?.pijl?.label || '',
     (v.daarna || []).map(x => `${x.id}:${x.status}`).join(','),
     (v.klaar || []).map(x => `${x.id}:${x.label}`).join(','),
-    gidsOpenState ? 1 : 0, gidsBalkAan ? 1 : 0, isDesk ? 1 : 0,
+    gidsOpenState ? 1 : 0, gidsBalkAan ? 1 : 0, gidsLijnAan ? 1 : 0, isDesk ? 1 : 0,
   ]);
   lastGidsData = v;
-  if (!force && sig === lastGidsSig) return v;
+  if (!force && sig === lastGidsSig) {
+    tekenGidsLichtlijn(performance.now());
+    return v;
+  }
   lastGidsSig = sig;
 
   const g = $('game'), balk = $('gids-balk'), pan = $('gids-paneel'), btn = $('btn-gids');
@@ -1084,7 +1155,7 @@ function gidsVervers(force = false) {
 
     const pijlEl = $('gids-pijl'), hintEl = $('gids-hint'), stapEl = $('gids-stappen'), ctaEl = $('gids-balk-cta');
     if (pijlEl) pijlEl.textContent = v.actief?.pijl?.teken || (v.actief ? '→' : '✓');
-    if (hintEl) hintEl.textContent = v.actief?.kortHint || v.actief?.titel || 'Alle doelen behaald!';
+    if (hintEl) hintEl.textContent = v.actief?.kortHint || v.actief?.titel || 'Alle doelen behaald';
     if (stapEl) {
       const st = v.actief?.pijl?.stappen;
       if (typeof st === 'number' && st > 0) { stapEl.textContent = `${st} st.`; stapEl.hidden = false; }
@@ -1129,7 +1200,7 @@ function gidsVervers(force = false) {
           const chk = actiefBox.querySelector('[data-gids-check]');
           if (chk) chk.addEventListener('click', () => gidsZetHandmatig(code, a.id, true));
         } else {
-          actiefBox.innerHTML = '<div class="gids-klaar-alles">✓ Alle doelen in deze gids zijn behaald!</div>';
+          actiefBox.innerHTML = '<div class="gids-klaar-alles">✓ Alle doelen in deze gids zijn behaald</div>';
         }
       }
 
@@ -1170,8 +1241,13 @@ function gidsVervers(force = false) {
       const togBtn = $('gids-balk-toggle'), togSt = $('gids-balk-state');
       if (togBtn) togBtn.setAttribute('aria-pressed', String(gidsBalkAan));
       if (togSt) togSt.textContent = gidsBalkAan ? 'Aan' : 'Uit';
+
+      const lijnBtn = $('gids-lijn-toggle'), lijnSt = $('gids-lijn-state');
+      if (lijnBtn) lijnBtn.setAttribute('aria-pressed', String(gidsLijnAan));
+      if (lijnSt) lijnSt.textContent = gidsLijnAan ? 'Aan' : 'Uit';
     }
   }
+  tekenGidsLichtlijn(performance.now());
   return v;
 }
 function gidsOpen() {
@@ -1179,12 +1255,14 @@ function gidsOpen() {
   gidsOpenState = true;
   gidsVervers(true);
   layoutDs();
+  tekenGidsLichtlijn(performance.now());
   return true;
 }
 function gidsSluit() {
   gidsOpenState = false;
   gidsVervers(true);
   layoutDs();
+  tekenGidsLichtlijn(performance.now());
   return true;
 }
 function gidsToggle() {
@@ -1195,13 +1273,22 @@ function gidsToggleBalk() {
   try { localStorage.setItem('gba-gids-balk-aan', gidsBalkAan ? '1' : '0'); } catch {}
   gidsVervers(true);
   layoutDs();
+  tekenGidsLichtlijn(performance.now());
+}
+function gidsToggleLijn() {
+  gidsLijnAan = !gidsLijnAan;
+  try { localStorage.setItem('gba-gids-lijn-aan', gidsLijnAan ? '1' : '0'); } catch {}
+  gidsVervers(true);
+  tekenGidsLichtlijn(performance.now());
 }
 window.__gidsUI = {
   ververs: () => gidsVervers(true),
   open: gidsOpen,
   sluit: gidsSluit,
   toggle: gidsToggle,
-  staat: () => ({ beschikbaar: gidsBeschikbaar(), open: gidsOpenState, balkAan: gidsBalkAan, code: gidsCode(), voortgang: lastGidsData }),
+  toggleLijn: gidsToggleLijn,
+  tekenLichtlijn: () => tekenGidsLichtlijn(performance.now()),
+  staat: () => ({ beschikbaar: gidsBeschikbaar(), open: gidsOpenState, balkAan: gidsBalkAan, lijnAan: gidsLijnAan, code: gidsCode(), voortgang: lastGidsData }),
 };
 
 /* ---------- cheats-menu (GBA en DS · voor ALLE spellen, voor én tijdens spelen) ---------- */
@@ -1332,16 +1419,14 @@ function drawFrame() {
   imageData2.data.set(fb.subarray(half, half * 2)); ctx2b.putImageData(imageData2, 0, 0);
 }
 
-/* ---------- DS: 1 groot scherm (iPhone standaard) of 2 schermen passend maken ---------- */
+/* ---------- DS: 1 groot scherm (standaard op iPhone & Mac) of 2 schermen onder elkaar (stapel) ---------- */
 const LAYOUTS = [
-  ['enkel-boven', '1 scherm · Boven', 'Scherm 1'],
-  ['enkel-onder', '1 scherm · Onder', 'Scherm 2'],
-  ['boven', '2 schermen · Boven groot', '2× Boven'],
-  ['gelijk', '2 schermen · Even groot', '2× Gelijk'],
-  ['onder', '2 schermen · Onder groot', '2× Onder']
+  ['enkel-boven', '1 groot scherm · Boven', '⇄ Scherm'],
+  ['enkel-onder', '1 groot scherm · Onder', '⇄ Scherm'],
+  ['stapel', '2 schermen · Onder elkaar', '⇄ Scherm'],
 ];
 let layoutIdx = 0;
-// Rekent de grootte van één of beide schermen uit. W x H = vrije ruimte. Breed: naast elkaar. Smal: onder elkaar.
+// Rekent de grootte van één groot scherm of 2 schermen onder elkaar (stapel) uit.
 function dsSizes(W, H, mode) {
   const gap = 8, R = 4 / 3;
   if (mode === 'enkel-boven') {
@@ -1352,21 +1437,9 @@ function dsSizes(W, H, mode) {
     const w = Math.max(120, Math.min(W, H * R));
     return { row: false, top: 0, bottom: w, only: 'bot' };
   }
-  const share = mode === 'gelijk' ? 0.5 : 0.62;
-  const side = () => { // naast elkaar
-    const big = Math.min(H * R, (W - gap) * share);
-    const small = mode === 'gelijk' ? big : Math.min(W - gap - big, big * 0.75);
-    return [big, small];
-  };
-  const stack = () => { // onder elkaar
-    const big = Math.min(W, (H - gap) * share * R);
-    const small = mode === 'gelijk' ? big : Math.min(W, ((H - gap) - big / R) * R, big * 0.75);
-    return [big, small];
-  };
-  const a = side(), b = stack(), area = v => v[0] * v[0] + v[1] * v[1];
-  const row = area(a) >= area(b);
-  const [big, small] = row ? a : b;
-  return { row, top: mode === 'onder' ? small : big, bottom: mode === 'onder' ? big : small, only: null };
+  // stapel: 2 schermen onder elkaar (voor lastige baasgevechten)
+  const w = Math.max(100, Math.min(W, ((H - gap) / 2) * R));
+  return { row: false, top: w, bottom: w, only: null };
 }
 function layoutDs() {
   if (($('game').hidden) || (E?.kind !== 'ds' && !document.documentElement.classList.contains('ds'))) return;
@@ -1378,8 +1451,17 @@ function layoutDs() {
   w.classList.toggle('row', s.row);
   w.classList.toggle('ds-only-top', s.only === 'top');
   w.classList.toggle('ds-only-bot', s.only === 'bot');
-  const lbl = $('layout-lbl');
+  const btn = $('btn-layout'), lbl = $('layout-lbl'), mBtn = $('m-ds-layout');
+  if (btn) btn.dataset.mode = mode;
   if (lbl) lbl.textContent = LAYOUTS[layoutIdx][2];
+  if (mBtn) {
+    mBtn.textContent = mode === 'stapel'
+      ? 'DS-scherm: 2 onder elkaar'
+      : mode === 'enkel-onder'
+        ? 'DS-scherm: 1 groot (onder)'
+        : 'DS-scherm: 1 groot (boven)';
+  }
+  if (s.only === 'top') E?.touch?.(0, 0, false);
   if (s.top > 0) {
     $('lcd').style.width = Math.floor(s.top) + 'px';
     $('lcd').style.height = Math.floor(s.top * 0.75) + 'px';
@@ -1389,25 +1471,44 @@ function layoutDs() {
     $('lcd2-box').style.width = Math.floor(s.bottom) + 'px';
     $('lcd2-box').style.height = Math.floor(s.bottom * 0.75) + 'px';
   }
+  tekenGidsLichtlijn(performance.now());
+}
+async function setDsLayout(idx, announce = true) {
+  layoutIdx = ((idx % LAYOUTS.length) + LAYOUTS.length) % LAYOUTS.length;
+  layoutDs();
+  if (announce) toast('Scherm: ' + LAYOUTS[layoutIdx][1]);
+  await db.set('layout_v24', layoutIdx);
 }
 async function nextLayout() {
-  layoutIdx = (layoutIdx + 1) % LAYOUTS.length;
-  layoutDs();
-  toast('Scherm: ' + LAYOUTS[layoutIdx][1]);
-  await db.set('layout_v2', layoutIdx);
+  // 1 tik / Tab: enkel-boven <-> enkel-onder; vanuit stapel direct terug naar enkel-boven
+  const mode = LAYOUTS[layoutIdx][0];
+  const next = mode === 'enkel-boven' ? 1 : 0;
+  return setDsLayout(next, true);
 }
-addEventListener('resize', () => { layoutDs(); if (running) gidsVervers(false); });
-addEventListener('orientationchange', () => setTimeout(layoutDs, 250));
+async function toggleDsStapel() {
+  const mode = LAYOUTS[layoutIdx][0];
+  const next = mode === 'stapel' ? 0 : 2;
+  return setDsLayout(next, true);
+}
+addEventListener('resize', () => { layoutDs(); if (running) { gidsVervers(false); tekenGidsLichtlijn(performance.now()); } });
+addEventListener('orientationchange', () => setTimeout(() => { layoutDs(); tekenGidsLichtlijn(performance.now()); }, 250));
 addEventListener('keydown', e => { if (running && E?.kind === 'ds' && e.code === 'Tab') { e.preventDefault(); nextLayout(); } });
 
-// DS-aanraakscherm: tikken en slepen op het onderste scherm (muis of vinger)
+// DS-aanraakscherm: exacte 0..255 × 0..191 mapping over het hele (vergrote) onderscherm
+function mapDsTouch(clientX, clientY, rect) {
+  if (!rect || rect.width <= 0 || rect.height <= 0) return null;
+  const x = Math.max(0, Math.min(255, Math.floor(((clientX - rect.left) / rect.width) * 256)));
+  const y = Math.max(0, Math.min(191, Math.floor(((clientY - rect.top) / rect.height) * 192)));
+  return { x, y };
+}
 {
   const lcd = $('lcd2');
   let down = false;
   const send = (e, on) => {
     if (E?.kind !== 'ds') return;
-    const r = lcd.getBoundingClientRect();
-    E.touch(Math.max(0, Math.min(255, (e.clientX - r.left) / r.width * 256)), Math.max(0, Math.min(191, (e.clientY - r.top) / r.height * 192)), on);
+    const pt = mapDsTouch(e.clientX, e.clientY, lcd.getBoundingClientRect());
+    if (!pt) return;
+    E.touch(pt.x, pt.y, on);
   };
   lcd.addEventListener('pointerdown', e => { ensureTouchAudio(); e.preventDefault(); down = true; lcd.setPointerCapture?.(e.pointerId); send(e, true); });
   lcd.addEventListener('pointermove', e => { if (down) send(e, true); });
@@ -1976,6 +2077,33 @@ function wire() {
   $('gids-balk')?.addEventListener('click', gidsToggle);
   $('gids-sluit')?.addEventListener('click', gidsSluit);
   $('gids-balk-toggle')?.addEventListener('click', gidsToggleBalk);
+  $('gids-lijn-toggle')?.addEventListener('click', gidsToggleLijn);
+  {
+    const btn = $('btn-layout');
+    if (btn) {
+      let holdTimer = null, longPressHandled = false;
+      const clearHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+      btn.addEventListener('pointerdown', e => {
+        if (e.button && e.button !== 0) return;
+        longPressHandled = false;
+        clearHold();
+        holdTimer = setTimeout(() => {
+          holdTimer = null;
+          longPressHandled = true;
+          navigator.vibrate?.(12);
+          setDsLayout(2, true); // 2 schermen onder elkaar (stapel)
+        }, 450);
+      });
+      for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(ev, clearHold);
+      btn.addEventListener('contextmenu', e => e.preventDefault());
+      btn.addEventListener('click', e => {
+        clearHold();
+        if (longPressHandled) { longPressHandled = false; e.preventDefault(); return; }
+        nextLayout();
+      });
+    }
+  }
+  $('m-ds-layout')?.addEventListener('click', toggleDsStapel);
   $('btn-hold-b')?.addEventListener('click', e => { e.stopPropagation(); setHoldB(!holdB); navigator.vibrate?.(10); });
   $('m-resume').addEventListener('click', toggleMenu);
   $('m-save').addEventListener('click', async () => { dirty = true; await saveLocal(); await saveCloud(true); toast(cloud.on ? 'Opgeslagen (ook online)' : 'Opgeslagen'); toggleMenu(); });
@@ -2027,9 +2155,8 @@ async function init() {
       }
     },
   });
-  const savedLayout = await db.get('layout_v2');
-  layoutIdx = savedLayout != null ? (savedLayout % LAYOUTS.length) : ((isTouch || innerWidth < 760) ? 0 : 2);
-  $('btn-layout').addEventListener('click', nextLayout);
+  const savedLayout = await db.get('layout_v24');
+  layoutIdx = savedLayout != null ? (savedLayout % LAYOUTS.length) : 0; // Standaard 1 groot bovenscherm (enkel-boven) op iPhone én Mac
   if (isLocal && params.get('testrom')) { // alleen voor tests op deze computer
     const r = await fetch(params.get('testrom')); await setRomBytes(new Uint8Array(await r.arrayBuffer()));
     if (params.get('testtoken')) await setToken(params.get('testtoken'));
@@ -2047,4 +2174,4 @@ if ('serviceWorker' in navigator && !isLocal) navigator.serviceWorker.register('
 init();
 
 // Testhaak (alleen op deze computer)
-if (isLocal) window.GS = { get mooi() { return mooi; }, drawFrame, layoutDs, nextLayout, setLayoutIdx(i) { layoutIdx = i % LAYOUTS.length; layoutDs(); }, applyBundle, unpackBundle, savHasData, streamUnpackDs, dsTrimSize, fileInfo, gameCode, gameName, gameCover, GAME_NAMES, GAME_COVERS, get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, doRewind, saveSlot, loadSlot, applyFilter, setHoldB, get holdB() { return holdB; }, get rwBuf() { return rwBuf; }, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; }, AudioFix: window.AudioFix, startAudio, testGeluid, get audioCtx() { return window.AudioFix ? window.AudioFix.getContext() : audioCtx; } };
+if (isLocal) window.GS = { get mooi() { return mooi; }, drawFrame, layoutDs, nextLayout, setDsLayout, toggleDsStapel, mapDsTouch, LAYOUTS, get layoutIdx() { return layoutIdx; }, setLayoutIdx(i) { layoutIdx = ((i % LAYOUTS.length) + LAYOUTS.length) % LAYOUTS.length; layoutDs(); }, applyBundle, unpackBundle, savHasData, streamUnpackDs, dsTrimSize, fileInfo, gameCode, gameName, gameCover, GAME_NAMES, GAME_COVERS, get M() { return M; }, get E() { return E; }, stats, cloud, db, saveLocal, saveCloud, syncDown, startGame, stopGame, doRewind, saveSlot, loadSlot, applyFilter, setHoldB, get holdB() { return holdB; }, get rwBuf() { return rwBuf; }, get local() { return local; }, get romInfo() { return romInfo; }, bit, setDirty() { dirty = true; }, get joy() { return joyKeys | joyTouch | joyPad; }, AudioFix: window.AudioFix, startAudio, testGeluid, get audioCtx() { return window.AudioFix ? window.AudioFix.getContext() : audioCtx; } };
