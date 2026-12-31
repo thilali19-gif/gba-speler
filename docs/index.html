@@ -82,6 +82,16 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10h10M7 14h6"/><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
           <span>Pokémon Kluis</span>
         </button>
+        <button class="side-item" type="button" id="nav-trofee">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          <span>Trofeeën</span>
+          <span class="side-count gold-txt" id="nav-trofee-count">0/16</span>
+        </button>
+        <button class="side-item" type="button" id="nav-album">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-5-5L5 19"/></svg>
+          <span>Foto-Album</span>
+          <span class="side-count" id="nav-album-count">0</span>
+        </button>
       </nav>
 
       <div class="side-sec">Apparaat</div>
@@ -128,6 +138,14 @@
             <button id="open-kluis" class="chip-btn" type="button" aria-label="Pokémon Kluis" title="Pokémon verhuizen">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10h10M7 14h6"/><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
               <span class="chip-lbl">Kluis</span>
+            </button>
+            <button id="open-trofee" class="chip-btn" type="button" aria-label="Trofeeën" title="Trofeeën">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/><path d="M4 22h16"/></svg>
+              <span class="chip-lbl">Trofeeën</span>
+            </button>
+            <button id="open-album" class="chip-btn" type="button" aria-label="Foto-Album" title="Switch Foto-Album">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-5-5L5 19"/></svg>
+              <span class="chip-lbl">Album</span>
             </button>
             <button id="open-pair" class="chip-btn" type="button" aria-label="Koppel iPhone" title="Koppel iPhone">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 18h.01"/></svg>
@@ -243,6 +261,7 @@
     </div>
     <div class="tb-group">
       <button id="btn-gids" class="pill pill-gids" type="button" aria-label="Missie-Gids" title="Missie-Gids (T)" hidden><span class="pill-gids-dot" aria-hidden="true"></span><span class="pill-gids-lbl">Missie-Gids (T)</span><span class="pill-gids-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span></button>
+      <button id="btn-photo" class="pill" type="button" aria-label="Foto maken" title="Foto maken voor Album (P)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3"/></svg></button>
       <button id="btn-rewind" class="pill" type="button" aria-label="Terugspoelen" title="Terugspoelen (R)" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg></button>
       <button id="btn-fast" class="pill" type="button" aria-label="Snel" title="Versnellen"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg></button>
     </div>
@@ -457,6 +476,49 @@
   </div>
 </div>
 
+<!-- Trofeeën-modal (RetroAchievements-stijl) -->
+<div id="trofee-modal" class="overlay-modal" hidden>
+  <div class="card cheats-drawer ta-modal">
+    <div class="ctrl-head">
+      <div class="ctrl-title">
+        <svg class="ctrl-ico gold-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/><path d="M4 22h16"/></svg>
+        <h2>Trofeeën</h2>
+      </div>
+      <button id="trofee-close" class="nsw-close" type="button">Sluiten</button>
+    </div>
+    <div class="tr-head-bar">
+      <div id="trofee-summary" class="muted small">0 van 16 behaald · 0 pt</div>
+      <div class="tr-track"><div id="trofee-bar" class="tr-fill"></div></div>
+    </div>
+    <div id="trofee-list" class="tr-list"></div>
+  </div>
+</div>
+
+<!-- Switch-stijl Foto-Album modal -->
+<div id="album-modal" class="overlay-modal" hidden>
+  <div class="card cheats-drawer ta-modal alb-modal">
+    <div class="ctrl-head">
+      <div class="ctrl-title">
+        <svg class="ctrl-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-5-5L5 19"/></svg>
+        <h2>Foto-Album</h2>
+      </div>
+      <button id="album-close" class="nsw-close" type="button">Sluiten</button>
+    </div>
+    <p id="album-empty" class="muted small" style="padding:18px 0;text-align:center">Nog geen foto's. Tik tijdens het spelen op het camera-icoon (of toets P) om je mooiste momenten op te slaan.</p>
+    <div id="album-grid" class="alb-grid"></div>
+  </div>
+</div>
+
+<!-- Gouden Trofee-melding -->
+<div id="trofee-toast" class="trofee-toast" hidden role="status" aria-live="polite">
+  <div id="tt-pts" class="tt-pts">+25</div>
+  <div class="tt-body">
+    <div class="tt-eyebrow">Trofee ontgrendeld</div>
+    <div id="tt-title" class="tt-title"></div>
+    <div id="tt-desc" class="tt-desc"></div>
+  </div>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="qr.js"></script>
 <script src="extra.js"></script>
@@ -466,6 +528,7 @@
 <script src="controller.js"></script>
 <script src="kluis.js"></script>
 <script src="gids.js"></script>
+<script src="trofee-album.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

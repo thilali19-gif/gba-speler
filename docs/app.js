@@ -932,22 +932,29 @@ function doRewind(steps = 2) {
 
 const FILTERS = [
   ['crisp', 'Scherp'],
+  ['hd', 'HD Smooth (xBRZ)'],
   ['lcd', 'Retro LCD'],
+  ['crt', 'Retro CRT'],
   ['warm', 'Warm (GBA)'],
-  ['smooth', 'Zacht HD'],
 ];
 let filterIdx = 0;
 function applyFilter() {
   const [id, label] = FILTERS[filterIdx % FILTERS.length];
-  const l1 = $('lcd'), l2 = $('lcd2'), gr = $('lcd-grid');
-  for (const el of [l1, l2]) {
+  const l1 = $('lcd'), l2 = $('lcd2'), l3 = $('snes-lcd'), gr = $('lcd-grid');
+  for (const el of [l1, l2, l3]) {
     if (!el) continue;
     el.classList.toggle('flt-warm', id === 'warm');
-    el.classList.toggle('flt-smooth', id === 'smooth');
+    el.classList.toggle('flt-smooth', id === 'hd');
+    el.classList.toggle('flt-hd', id === 'hd');
+    el.classList.toggle('flt-crt', id === 'crt');
   }
-  if (gr) gr.hidden = id !== 'lcd';
+  if (gr) {
+    gr.hidden = id !== 'lcd' && id !== 'crt';
+    gr.classList.toggle('crt-grid', id === 'crt');
+  }
   const btn = $('m-filter');
   if (btn) btn.textContent = 'Filter: ' + label;
+  if (id === 'hd' || id === 'crt') window.TrofeeAlbum?.unlock('shader_hd');
 }
 
 async function saveSlot(n) {
@@ -1090,6 +1097,7 @@ async function startGame() {
     }
     hudCtrl?.updateTeam(E, romInfo);
     running = true; dirty = false;
+    window.TrofeeAlbum?.checkGameplay({ kind: E.kind, badges: 0, teamCount: 0, cloudOn: cloud.on });
     t0 = performance.now(); ticks = 0; stats.frames = 0; stats.start = t0; lastLocal = lastCloud = t0;
     window.AudioFix?.markClock();
     requestAnimationFrame(loop);
@@ -2262,9 +2270,16 @@ function wire() {
   $('settings-save').addEventListener('click', async () => { if (await setToken($('token-input2').value)) { toast(cloud.on ? 'Gekoppeld' : 'Ontkoppeld'); showHome(); } else toast('Sleutel werkt niet'); });
   $('btn-menu').addEventListener('click', toggleMenu);
   $('btn-cheats')?.addEventListener('click', openCheatsDrawer);
-  $('btn-fast').addEventListener('click', () => setFast(!fast));
+  $('btn-photo')?.addEventListener('click', () => window.TrofeeAlbum?.capturePhoto(romInfo?.name));
+  $('btn-fast').addEventListener('click', () => { setFast(!fast); if (fast) window.TrofeeAlbum?.unlock('speed_demon'); });
   $('btn-rewind').addEventListener('click', () => doRewind(2));
-  $('btn-gids')?.addEventListener('click', gidsToggle);
+  $('btn-gids')?.addEventListener('click', () => { gidsToggle(); window.TrofeeAlbum?.unlock('gids_helper'); });
+  addEventListener('keydown', e => {
+    if (running && !e.metaKey && !e.ctrlKey && !e.altKey && e.code === 'KeyP' && $('menu').hidden && $('cheats').hidden) {
+      e.preventDefault();
+      window.TrofeeAlbum?.capturePhoto(romInfo?.name);
+    }
+  });
   $('gids-balk')?.addEventListener('click', gidsToggle);
   $('gids-sluit')?.addEventListener('click', gidsSluit);
   $('gids-balk-toggle')?.addEventListener('click', gidsToggleBalk);
@@ -2336,6 +2351,7 @@ async function init() {
   skinAan = (await db.get('skin')) ?? true;
   hudAan = (await db.get('hud')) ?? true;
   hudCtrl = window.Extra?.initHud($('hud')) ?? null;
+  await window.TrofeeAlbum?.init({ db, toast });
   window.Kluis?.init({
     db, cloud, GAME_NAMES, deviceName, savHasData, show, showHome, toast, clock,
     onBundleSaved: (id, b, sha) => {
