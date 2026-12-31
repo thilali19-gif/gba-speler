@@ -74,6 +74,10 @@ const cloud = {
   headers() { return { Authorization: `Bearer ${this.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }; },
   url(game) { return `${this.api}/repos/${this.owner}/${this.repo}/contents/${encodeURIComponent(this.path(game))}`; },
   async check() {
+    try {
+      const ur = await fetch(`${this.api}/user`, { headers: this.headers(), cache: 'no-store' });
+      if (ur.ok) { const u = await ur.json(); if (u?.login) { this.owner = u.login; await db.set('owner', u.login); } }
+    } catch {}
     const r = await fetch(`${this.api}/repos/${this.owner}/${this.repo}`, { headers: this.headers(), cache: 'no-store' });
     if (r.status === 401) throw new Error('sleutel klopt niet');
     if (r.status === 404) throw new Error('repo gba-speler-saves niet gevonden of geen toegang');
@@ -2345,9 +2349,15 @@ async function init() {
   const savedLayout = await db.get('layout_v24');
   layoutIdx = savedLayout != null ? (savedLayout % LAYOUTS.length) : 0; // Standaard 1 groot bovenscherm (enkel-boven) op iPhone én Mac
   if (isLocal && params.get('testrom')) { // alleen voor tests op deze computer
-    const r = await fetch(params.get('testrom')); await setRomBytes(new Uint8Array(await r.arrayBuffer()));
+    const tr = params.get('testrom');
+    const r = await fetch(tr);
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    if (/\.nds$/i.test(tr)) await setRomBytes(bytes, readDsInfo(bytes));
+    else if (/\.(sfc|smc|snes)$/i.test(tr)) await setRomBytes(bytes, readSnesInfo(bytes, tr));
+    else await setRomBytes(bytes);
     if (params.get('testtoken')) await setToken(params.get('testtoken'));
   }
+  cloud.owner = (await db.get('owner')) || cloud.owner;
   cloud.token = (await db.get('token')) || null;
   const hashTok = new URLSearchParams(location.hash.slice(1)).get('k');
   if (hashTok && hashTok !== cloud.token) return setup(hashTok);   // via QR-code of koppeling

@@ -108,10 +108,11 @@
   .stage-art {
     width: 600px; height: 338px; flex: none; border-radius: 12px; overflow: hidden;
     background: #151518; border: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
     position: relative;
   }
-  #spotBg { width: 100%; height: 100%; object-fit: cover; object-position: center center; display: block; }
+  #spotBg, .spot-layer { width: 100%; height: 100%; object-fit: cover; object-position: center center; display: block; }
+  .spot-layer { position: absolute; top: 0; left: 0; display: none; }
+  .spot-layer.on { display: block; }
   .spot-mono {
     width: 100%; height: 100%; padding: 28px; background: #121316;
     display: none; flex-direction: column; justify-content: space-between;
@@ -142,18 +143,15 @@
   .card {
     width: calc((100% - 48px) / 4); height: 224px;
     margin: 0 16px 0 0; padding: 8px;
-    border-radius: 12px; border: 1px solid rgba(237, 237, 237, 0.08);
+    border-radius: 12px; border: 2px solid rgba(237, 237, 237, 0.08);
     background: #19191b; color: #ededed; text-align: left;
     cursor: pointer; outline: none;
     display: flex; flex-direction: column; justify-content: space-between;
-    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .card:last-child { margin-right: 0; }
   .card.focused {
-    background: #1e1e22;
-    transform: translateY(-2px);
+    background: #222227;
     border-color: rgba(255, 255, 255, 0.94);
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.90), 0 14px 32px rgba(0, 0, 0, 0.54);
   }
   .card-art {
     width: 100%; height: 144px; border-radius: 8px; overflow: hidden;
@@ -234,8 +232,20 @@
   #lcd {
     width: 1440px; height: 960px; display: block;
     image-rendering: pixelated;
-    filter: contrast(1.06) saturate(0.9) brightness(0.97);
   }
+  #loadOverlay {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 30;
+    background: rgba(10, 10, 12, 0.84);
+    display: none; align-items: center; justify-content: center;
+  }
+  #loadOverlay.on { display: flex; }
+  .load-box {
+    min-width: 420px; padding: 28px 36px; border-radius: 16px;
+    background: #19191d; border: 1px solid rgba(255, 255, 255, 0.18);
+    text-align: center;
+  }
+  .load-title { font-size: 22px; font-weight: 600; color: #f4f4f5; margin-bottom: 8px; }
+  .load-sub { font-size: 15px; color: #a1a1aa; }
   #play.gids-open .lcd-wrap,
   #play.gids-open #lcd {
     width: 1140px; height: 760px;
@@ -1221,7 +1231,7 @@
   function cloudHeaders() { return { Authorization: 'Bearer ' + cloudTok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }; }
   function cloudPull(id) {
     if (!cloudTok) return Promise.resolve(null);
-    return fetch(cloudUrl(id), { headers: cloudHeaders(), cache: 'no-store' }).then(function (r) {
+    var req = fetch(cloudUrl(id), { headers: cloudHeaders(), cache: 'no-store' }).then(function (r) {
       if (!r.ok) return null;
       return r.json().then(function (j) {
         // Versienummer pas onthouden als alles binnen is: anders kan een halve download een nieuwere stand overschrijven
@@ -1232,6 +1242,8 @@
           .then(function (g) { return g.arrayBuffer(); }).then(function (ab) { return unpackGsp(new Uint8Array(ab)); }).then(klaar);
       });
     }).catch(function () { return null; });
+    var timeout = new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 3500); });
+    return Promise.race([req, timeout]);
   }
   function cloudPush(id, sav, state, savedAt) {
     if (!cloudTok || !sav || !state) return Promise.resolve(false);
@@ -1455,10 +1467,28 @@
     });
   }
 
+  var startingGame = false;
+  var loadOverlayEl = null;
+  function setLoading(on, title, sub) {
+    if (!loadOverlayEl) {
+      loadOverlayEl = document.createElement('div');
+      loadOverlayEl.id = 'loadOverlay';
+      loadOverlayEl.innerHTML = '<div class="load-box"><div class="load-title" id="loadTitle"></div><div class="load-sub" id="loadSub"></div></div>';
+      document.body.appendChild(loadOverlayEl);
+    }
+    loadOverlayEl.classList.toggle('on', !!on);
+    if (on) {
+      document.getElementById('loadTitle').textContent = title || 'Laden…';
+      document.getElementById('loadSub').textContent = sub || 'Even geduld…';
+    }
+  }
+
   function startGame(id) {
     var g = GAMES[id];
-    if (!g) return;
+    if (!g || startingGame) return;
+    startingGame = true;
     curGame = g;
+    setLoading(true, g.name, 'Spel en nieuwste save laden…');
     toast(g.name + ' laden…');
     startAudio();
     var wasmP = g.kind === 'ds' ? getDsWasm() : gbaWasmPromise;
@@ -1469,8 +1499,11 @@
         saved = cloudSav;
         toast('Nieuwste save van ' + (cloudSav.device || 'cloud') + ' geladen');
       }
+      setLoading(true, g.name, 'Emulator starten…');
       return g.kind === 'ds' ? bootDs(wasmBinary, rom, saved) : bootGba(wasmBinary, rom, saved, g);
     }).then(function (eng) {
+      startingGame = false;
+      setLoading(false);
       E = eng;
       applyTvCheats();
       var isDs = E.kind === 'ds';
@@ -1501,6 +1534,8 @@
       toast(g.name + ' gestart');
       requestAnimationFrame(loop);
     }).catch(function (e) {
+      startingGame = false;
+      setLoading(false);
       var m = (e && e.message) ? e.message : String(e);
       toast('Fout: ' + m);
       if (mq) mq.publish('tarik-tv-bench/q80b', JSON.stringify({ ev: 'err', msg: m }));
@@ -1553,19 +1588,11 @@
           if (s === 0 && !turboNow) pushAudio();
         }
         drawFrame();
-        if (now - lastSnap > 500) {
-          lastSnap = now;
-          var st = E.saveState();
-          if (st) {
-            rwBuf.push(st);
-            if (rwBuf.length > 20) rwBuf.shift();
-          }
-        }
       }
     }
-    if (now - lastSave > (E.kind === 'ds' ? 60000 : 15000)) saveNow(false);
+    if (now - lastSave > (E.kind === 'ds' ? 60000 : 20000)) saveNow(false);
     if (now - gidsLaatstePoll > 750) { gidsLaatstePoll = now; verversGids(false); }
-    if (typeof tekenGidsLijn === 'function' && !gidsReducedMotion) tekenGidsLijn(now);
+    if (typeof tekenGidsLijn === 'function' && !gidsReducedMotion && now - gidsLijnLaatst > 250) { gidsLijnLaatst = now; tekenGidsLijn(now); }
     requestAnimationFrame(loop);
   }
 
@@ -1663,13 +1690,38 @@
   if (btnQr) btnQr.onclick = openQrModal;
   if (qrModal) qrModal.onclick = function (e) { if (e.target === qrModal) closeQrModal(); };
 
+  var thumbCache = {};
+  var lastSpotId = '';
+  var spotLayers = {};
+  // Pre-render alle covers als aparte lagen in .stage-art zodat tegel-wissel 0ms decode kost
+  (function initSpotLayers() {
+    var stageArt = document.querySelector('.stage-art');
+    var spotBg = document.getElementById('spotBg');
+    if (!stageArt) return;
+    if (spotBg) spotBg.style.display = 'none';
+    var keys = Object.keys(GAMES);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (GAMES[k].cover) {
+        var im = document.createElement('img');
+        im.className = 'spot-layer';
+        im.src = GAMES[k].cover;
+        im.alt = '';
+        stageArt.insertBefore(im, stageArt.firstChild);
+        spotLayers[k] = im;
+      }
+    }
+  })();
+
   function updateSpotlight(card) {
     if (!card) return;
     var id = card.dataset.game;
+    if (id === lastSpotId) return;
+    var prevId = lastSpotId;
+    lastSpotId = id;
     var g = GAMES[id] || {};
     var nameEl = card.querySelector('.cname');
     var subEl = card.querySelector('.csub');
-    var spotBg = document.getElementById('spotBg');
     var spotMono = document.getElementById('spotMono');
     var st = document.getElementById('spotTag');
     var sn = document.getElementById('spotTitle');
@@ -1679,25 +1731,28 @@
     if (st) st.textContent = (g.kind === 'ds' ? 'Nintendo DS' : 'GBA') + (g.region ? ' · ' + g.region : '');
     if (sn && nameEl) sn.textContent = nameEl.textContent;
     if (ss && subEl) ss.textContent = subEl.textContent;
-    if (spotBg && spotMono) {
-      if (g.cover) {
-        spotBg.src = g.cover; spotBg.style.display = 'block';
-        spotMono.classList.remove('on');
-      } else {
-        spotBg.style.display = 'none';
-        var mc = document.getElementById('spotMonoCode'), mn = document.getElementById('spotMonoName');
-        if (mc) mc.textContent = (g.kind === 'ds' ? 'NTR' : 'AGB') + ' · ' + id;
-        if (mn) mn.textContent = g.name || id;
-        spotMono.classList.add('on');
-      }
+    if (prevId && spotLayers[prevId]) spotLayers[prevId].classList.remove('on');
+    if (spotLayers[id]) {
+      spotLayers[id].classList.add('on');
+      if (spotMono) spotMono.classList.remove('on');
+    } else if (spotMono) {
+      var mc = document.getElementById('spotMonoCode'), mn = document.getElementById('spotMonoName');
+      if (mc) mc.textContent = (g.kind === 'ds' ? 'NTR' : 'AGB') + ' · ' + id;
+      if (mn) mn.textContent = g.name || id;
+      spotMono.classList.add('on');
     }
-    refreshCheatCounts();
     if (sPrev && sImg) {
-      dbGet('thumb:' + id).then(function (th) {
-        if (cards[pickIdx] && cards[pickIdx].dataset.game !== id) return;
-        if (th) { sImg.src = th; sPrev.classList.add('on'); }
+      if (id in thumbCache) {
+        if (thumbCache[id]) { sImg.src = thumbCache[id]; sPrev.classList.add('on'); }
         else { sPrev.classList.remove('on'); }
-      }).catch(function () { sPrev.classList.remove('on'); });
+      } else {
+        dbGet('thumb:' + id).then(function (th) {
+          thumbCache[id] = th || null;
+          if (cards[pickIdx] && cards[pickIdx].dataset.game !== id) return;
+          if (th) { sImg.src = th; sPrev.classList.add('on'); }
+          else { sPrev.classList.remove('on'); }
+        }).catch(function () { thumbCache[id] = null; sPrev.classList.remove('on'); });
+      }
     }
   }
   function setPickFocus(i) {
@@ -1705,7 +1760,6 @@
     pickIdx = (i % cards.length + cards.length) % cards.length;
     focusZone = 'cards';
     renderPickerFocus();
-    try { cards[pickIdx].scrollIntoView({ block: 'nearest' }); } catch (e) {}
     updateSpotlight(cards[pickIdx]);
   }
   function movePick(delta) {
@@ -1930,6 +1984,7 @@
   if (btnHeroPlay) btnHeroPlay.onclick = function () { startGame(cards[pickIdx].dataset.game); };
   if (btnHeroCheats) btnHeroCheats.onclick = function () { openCheats(cards[pickIdx].dataset.game, 'picker'); };
   if (cheatsEl) cheatsEl.onclick = function (e) { if (e.target === cheatsEl) closeCheats(); };
+  refreshCheatCounts();
   updateSpotlight(cards[0]);
   renderPickerFocus();
 
@@ -2124,7 +2179,11 @@
       if (now - tvPadRwAt > 260) { tvPadRwAt = now; doRewind(1); }
     }
     if (mode !== 'play' && m) handleRemoteMenu(m);
-    requestAnimationFrame(pollTvGamepads);
+    if (!anyPad && mode === 'picker') {
+      setTimeout(pollTvGamepads, 400);
+    } else {
+      requestAnimationFrame(pollTvGamepads);
+    }
   }
   window.addEventListener('gamepadconnected', function (e) {
     var nm = (e.gamepad && e.gamepad.id || 'Controller').replace(/\(.*\)/, '').trim().slice(0, 26);
@@ -2218,6 +2277,8 @@
     return { x: cx + vx * tMax, y: cy + vy * tMax };
   }
 
+  var gidsLijnLaatst = 0;
+  var gidsRectCache = null;
   function tekenGidsLijn(now) {
     if (!gidsLijnEl || !gidsLijnCtx || !playStageEl) return;
     if (!gidsLijnAan || (mode !== 'play' && mode !== 'gids') || !laatsteGidsOv || laatsteGidsOv.inGevecht || !laatsteGidsOv.actief) {
@@ -2230,22 +2291,21 @@
       doelCanvas = (curLayId === 'enkel-onder') ? dsBot : dsTop;
     }
     if (!doelCanvas) { wisGidsLijn(); return; }
-    var stageRect = playStageEl.getBoundingClientRect();
-    var targetRect = doelCanvas.getBoundingClientRect();
-    var w = Math.round(targetRect.width);
-    var h = Math.round(targetRect.height);
-    if (w < 20 || h < 20) { wisGidsLijn(); return; }
-
-    var left = Math.round(targetRect.left - stageRect.left);
-    var top = Math.round(targetRect.top - stageRect.top);
-    gidsLijnEl.style.left = left + 'px';
-    gidsLijnEl.style.top = top + 'px';
-    gidsLijnEl.style.width = w + 'px';
-    gidsLijnEl.style.height = h + 'px';
-    if (gidsLijnEl.width !== w || gidsLijnEl.height !== h) {
-      gidsLijnEl.width = w;
-      gidsLijnEl.height = h;
+    var rectKey = (isDsActief() ? 'ds:' + dsLay : 'gba') + ':' + (playEl.classList.contains('gids-open') ? 1 : 0);
+    if (!gidsRectCache || gidsRectCache.key !== rectKey) {
+      var stageRect = playStageEl.getBoundingClientRect();
+      var targetRect = doelCanvas.getBoundingClientRect();
+      var rw = Math.round(targetRect.width), rh = Math.round(targetRect.height);
+      if (rw < 20 || rh < 20) { wisGidsLijn(); return; }
+      gidsRectCache = { key: rectKey, left: Math.round(targetRect.left - stageRect.left), top: Math.round(targetRect.top - stageRect.top), w: rw, h: rh };
+      gidsLijnEl.style.left = gidsRectCache.left + 'px';
+      gidsLijnEl.style.top = gidsRectCache.top + 'px';
+      gidsLijnEl.style.width = rw + 'px';
+      gidsLijnEl.style.height = rh + 'px';
+      var lw = Math.max(160, Math.round(rw / 3)), lh = Math.max(100, Math.round(rh / 3));
+      if (gidsLijnEl.width !== lw || gidsLijnEl.height !== lh) { gidsLijnEl.width = lw; gidsLijnEl.height = lh; }
     }
+    var w = gidsLijnEl.width, h = gidsLijnEl.height;
     gidsLijnEl.classList.add('on');
 
     var c = gidsLijnCtx;
