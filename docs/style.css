@@ -819,19 +819,20 @@ html.touch.skin:not(.pad) .pill {
 .mob-tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
   background: #0d0d0f;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   padding: 0 8px env(safe-area-inset-bottom);
   display: grid; grid-template-columns: repeat(4, 1fr);
 }
 @media (min-width: 960px) { .mob-tabs { display: none; } }
 .mob-tab {
-  appearance: none; border: 0; border-top: 2px solid transparent; background: transparent;
-  color: var(--muted); height: 52px; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  appearance: none; border: 0; background: transparent;
+  color: #7c7c85; height: 52px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   font: 500 11px/1 inherit; transition: color 160ms var(--ease), transform 140ms var(--ease);
 }
 .mob-tab:active { transform: scale(.95); }
-.mob-tab.active { color: var(--text); border-top-color: var(--accent); }
+.mob-tab.active { color: #ffffff; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   .game-card, .ch-row, .ch-sw, .ch-sw::after { transition: none; }
   .game-card.has-cover .gc-art,

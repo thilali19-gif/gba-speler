@@ -2383,7 +2383,11 @@ async function init() {
   await showHome();
 }
 
-if ('serviceWorker' in navigator && !isLocal) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && !isLocal) {
+  navigator.serviceWorker.register('sw.js');
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+}
 init();
 
 // Testhaak (alleen op deze computer)
