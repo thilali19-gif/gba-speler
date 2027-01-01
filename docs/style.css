@@ -375,9 +375,11 @@ html.touch.skin:not(.pad) .pill {
 
 /* ========== v20 Unslopped Graphite Bibliotheek (Mac zijbalk + iPhone/iPad) ========== */
 .home-screen {
+  display: block;
   background: var(--bg);
-  align-items: stretch; justify-content: flex-start;
   overflow-y: auto; overflow-x: hidden; padding: 0;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
 }
 .app-shell {
   width: 100%; min-height: 100%; display: flex;
@@ -433,14 +435,28 @@ html.touch.skin:not(.pad) .pill {
 
 .home-shell {
   flex: 1 1 auto; min-width: 0; max-width: 1200px; margin: 0 auto;
-  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-  display: flex; flex-direction: column; gap: 20px;
+  padding: 0 max(16px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  display: flex; flex-direction: column; gap: 18px;
 }
 @media (min-width: 960px) {
-  .home-shell { padding: 28px 36px 36px; gap: 24px; }
+  .home-shell { padding: 28px 36px 40px; gap: 24px; }
 }
 
-.home-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
+.home-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px;
+}
+@media (max-width: 959px) {
+  .app-shell { flex: 0 0 auto; min-height: auto; padding-bottom: 0; }
+  .home-head {
+    position: sticky; top: 0; z-index: 20;
+    margin: 0 calc(max(16px, env(safe-area-inset-right)) * -1) 0 calc(max(16px, env(safe-area-inset-left)) * -1);
+    padding: calc(env(safe-area-inset-top) + 10px) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+    background: #0d0d0f;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+  }
+  /* 8BitDo en Instellingen staan al in de onderste tabbalk: houd bovenbalk strak & ruim */
+  #open-ctrl, #open-settings, #open-pair { display: none; }
+}
 .desk-title { display: none; margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -0.01em; color: var(--text); }
 .head-right { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .head-actions { display: flex; align-items: center; gap: 8px; }
@@ -799,13 +815,11 @@ html.touch.skin:not(.pad) .pill {
 }
 .dc-more:hover { background: var(--raised); color: var(--text); }
 
-/* 1-duims onderste tabbalk voor iPhone & iPad (< 960px) · Apple Liquid Glass */
+/* 1-duims onderste tabbalk voor iPhone & iPad (< 960px) · Strak effen zonder doorheen-schijnende plaatjes */
 .mob-tabs {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 12;
-  background: rgba(18, 18, 22, 0.72);
-  backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%);
-  border-top: 1px solid rgba(255, 255, 255, 0.13);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+  background: #0d0d0f;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
   padding: 0 8px env(safe-area-inset-bottom);
   display: grid; grid-template-columns: repeat(4, 1fr);
 }
