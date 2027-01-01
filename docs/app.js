@@ -2198,15 +2198,32 @@ async function setRom(file) {
   await setRomBytes(bytes);
 }
 
+function keepTokenInUrl(tok) {
+  try {
+    const u = new URL(location.href);
+    u.searchParams.delete('k');
+    const clean = u.pathname + u.search + (tok ? '#k=' + encodeURIComponent(tok) : '');
+    if (location.pathname + location.search + location.hash !== clean) {
+      history.replaceState(null, '', clean);
+    }
+  } catch {}
+}
+
 async function setToken(tok) {
   tok = (tok || '').trim();
   cloud.token = tok || null;
-  if (!tok) { await db.set('token', null); history.replaceState(null, '', location.pathname + location.search); return true; }
+  if (!tok) {
+    await db.set('token', null);
+    try { localStorage.removeItem('gba-token'); } catch {}
+    keepTokenInUrl(null);
+    return true;
+  }
   try {
     await cloud.check();
     await db.set('token', tok);
+    try { localStorage.setItem('gba-token', tok); } catch {}
     // Sleutel in het adres houden: dan neemt "Zet op beginscherm" / "Voeg toe aan Dock" hem mee.
-    history.replaceState(null, '', location.pathname + location.search + '#k=' + encodeURIComponent(tok));
+    keepTokenInUrl(tok);
     return true;
   } catch { cloud.token = null; return false; }
 }
@@ -2374,9 +2391,17 @@ async function init() {
     if (params.get('testtoken')) await setToken(params.get('testtoken'));
   }
   cloud.owner = (await db.get('owner')) || cloud.owner;
-  cloud.token = (await db.get('token')) || null;
-  const hashTok = new URLSearchParams(location.hash.slice(1)).get('k');
+  let storedTok = (await db.get('token')) || null;
+  if (!storedTok) {
+    try { storedTok = localStorage.getItem('gba-token') || null; } catch {}
+    if (storedTok) await db.set('token', storedTok);
+  } else {
+    try { localStorage.setItem('gba-token', storedTok); } catch {}
+  }
+  cloud.token = storedTok;
+  const hashTok = new URLSearchParams(location.hash.slice(1)).get('k') || params.get('k');
   if (hashTok && hashTok !== cloud.token) return setup(hashTok);   // via QR-code of koppeling
+  if (cloud.token) keepTokenInUrl(cloud.token);                    // altijd in adres houden voor "Zet op beginscherm"
   if (!(await hasRom())) return cloud.on ? setup(cloud.token) : show('setup');
   romInfo = (await db.get('rommeta')) ?? readRomInfo(await db.get('rom'));
   local = (await db.get('bundle:' + romInfo.id)) ?? null;
