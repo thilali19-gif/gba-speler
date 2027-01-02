@@ -133,6 +133,12 @@ input[type=password] { font: inherit; padding: 12px; border-radius: 12px; border
   content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: none;
 }
 #toast.show { opacity: 1; transform: translate3d(-50%, 0, 0); }
+body:has(.overlay-modal:not([hidden])) #toast,
+body:has(#menu:not([hidden])) #toast {
+  top: calc(env(safe-area-inset-top) + 10px);
+}
+.ctrl-title { min-width: 0; }
+.ctrl-title h2 { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body:has(.trofee-toast.show) #toast { top: calc(env(safe-area-inset-top) + 144px); }
 .center { align-items: center; text-align: center; }
 #qr { width: min(260px, 70vw); height: auto; image-rendering: pixelated; border-radius: 8px; }
