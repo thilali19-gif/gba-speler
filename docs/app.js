@@ -784,7 +784,7 @@ function readPads() {
 let padMenuIdx = 0, padMenuAt = 0, padMenuPrevA = false, padMenuPrevB = false;
 function padMenuItems() {
   if (!$('ctrl-modal')?.hidden) return [];
-  if (!$('home').hidden) return [...document.querySelectorAll('#home #play:not([hidden]), #home #open-cheats:not([hidden]), #home #open-ctrl:not([hidden]), #home #games .game-card')];
+  if (!$('home').hidden) return [...document.querySelectorAll('#home #games .game-card, #home #open-ctrl:not([hidden])')];
   if (!$('game').hidden && !$('menu').hidden) return [...document.querySelectorAll('#menu button.btn:not([hidden])')];
   return [];
 }
@@ -1991,53 +1991,6 @@ const EMBLEMS = {
 const themeFor = id => GAME_THEMES[gameCode(id)] || { c1: '#262b38', c2: '#ffd45c', glow: 'rgba(255,212,92,.18)', sub: 'Pokémon', icon: 'star' };
 
 async function renderHome() {
-  const id = romInfo?.id || 'BPRE';
-  $('game-title').textContent = romInfo?.name ?? 'Spel';
-  $('game-info').textContent = local ? `Laatst gespeeld ${clock(local.savedAt)} · ${local.device}` : 'Klaar om te starten';
-  $('play').textContent = local ? 'Verder spelen' : 'Spelen';
-  const badge = $('hero-badge');
-  if (badge) badge.textContent = romInfo?.kind === 'ds' ? 'Nintendo DS' : romInfo?.kind === 'snes' ? 'SNES' : 'GBA';
-  const img = $('hero-thumb'), ph = $('hero-placeholder'), heroScreen = $('hero-screen');
-  const thumb = romInfo ? await db.get('thumb:' + romInfo.id) : null;
-  const cover = romInfo ? gameCover(romInfo.id) : null;
-  const resetHeroFoil = () => {
-    if (!heroScreen) return;
-    heroScreen.classList?.remove?.('has-cover');
-    if (heroScreen.dataset) delete heroScreen.dataset.game;
-    heroScreen.style?.removeProperty?.('--foil-accent');
-    heroScreen.style?.removeProperty?.('--foil-accent2');
-    foilFX.resetElement(heroScreen);
-  };
-  if (img && ph) {
-    const showPlaceholder = () => {
-      img.hidden = true;
-      img.classList.remove('is-cover');
-      ph.hidden = false;
-      resetHeroFoil();
-      const code = gameCode(id);
-      ph.innerHTML = `<small>${romInfo?.kind === 'ds' ? 'NTR' : 'AGB'} · ${code}</small><span>${romInfo?.name || 'Pokémon'}</span>`;
-      if (!$('home')?.hidden) foilFX.refresh();
-    };
-    if (cover) {
-      img.onerror = showPlaceholder;
-      img.src = cover; img.classList.add('is-cover'); img.hidden = false; ph.hidden = true;
-      if (heroScreen) {
-        const ft = foilThemeFor(id);
-        heroScreen.classList?.add?.('has-cover');
-        if (heroScreen.dataset) heroScreen.dataset.game = gameCode(id);
-        heroScreen.style?.setProperty?.('--foil-accent', ft.accent);
-        heroScreen.style?.setProperty?.('--foil-accent2', ft.accent2);
-        ensureFoilLayers(heroScreen);
-      }
-    } else if (thumb) {
-      img.onerror = showPlaceholder;
-      img.src = thumb; img.classList.remove('is-cover'); img.hidden = false; ph.hidden = true;
-      resetHeroFoil();
-    } else {
-      img.onerror = null;
-      showPlaceholder();
-    }
-  }
   if (!$('home')?.hidden) foilFX.refresh();
   await loadAndApplyCheats();
   prewarmEngine(romInfo?.kind || 'gba');
@@ -2082,7 +2035,17 @@ addEventListener('resize', () => syncGlideRing(true));
 
 function renderGames() {
   const box = $('games'); box.innerHTML = '';
-  const list = vaultRoms.length ? vaultRoms : [];
+  let list = vaultRoms.length ? vaultRoms : [];
+  if (!list.length && romInfo) {
+    list = [{
+      id: romInfo.id,
+      title: romInfo.name || gameName(romInfo.id),
+      kind: romInfo.kind || 'gba',
+      gz: !!romInfo.gz,
+      name: romInfo.key?.replace(/^romfile:/, '') || romInfo.id,
+      cover: gameCover(romInfo.id),
+    }];
+  }
   const sec = $('lib-sec');
   if (sec) sec.hidden = !list.length;
   box.hidden = !list.length;
@@ -2091,14 +2054,16 @@ function renderGames() {
   const navCnt = $('nav-lib-count');
   if (navCnt) navCnt.textContent = list.length ? String(list.length) : '';
   for (const f of list) {
-    const hasSave = savedIds.has(f.id);
+    const hasSave = savedIds.has(f.id) || (f.id === romInfo?.id && !!local);
     const isActive = f.id === romInfo?.id;
     const cover = f.cover || gameCover(f.id) || gameCover(f.name);
     const code = gameCode(f.id);
-    const cheatTotal = (window.Extra?.getCheats?.(f.id) || []).length;
+    const platform = f.kind === 'ds' ? 'Nintendo DS' : f.kind === 'snes' ? 'SNES' : 'GBA';
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'game-card' + (isActive ? ' active' : '') + (cover ? ' has-cover' : '');
+    b.dataset.id = f.id;
+    b.setAttribute('aria-label', `${f.title} starten`);
     if (cover) {
       const ft = foilThemeFor(f.id);
       b.dataset.game = code;
@@ -2106,13 +2071,18 @@ function renderGames() {
       b.style.setProperty('--foil-accent2', ft.accent2);
     }
     const artHtml = cover
-      ? `<img class="gc-cover" src="${cover}" alt="" loading="lazy" decoding="async"><div class="foil-holo" aria-hidden="true"></div><div class="foil-glare" aria-hidden="true"></div><div class="foil-rim" aria-hidden="true"></div>`
+      ? `<img class="gc-cover" src="${cover}" alt="" loading="eager" decoding="async"><div class="foil-holo" aria-hidden="true"></div><div class="foil-glare" aria-hidden="true"></div><div class="foil-rim" aria-hidden="true"></div>`
       : `<div class="gc-mono"><small>${f.kind === 'ds' ? 'NTR' : 'AGB'} · ${code}</small><strong>${f.title}</strong></div>`;
+    const playBadge = `<span class="gc-play-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.6-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14Z"/></svg></span>`;
+    const actionTxt = isActive ? 'Laatst' : hasSave ? 'Verder' : 'Start';
     b.innerHTML = `
-      <div class="gc-art">${artHtml}</div>
+      <div class="gc-art">${artHtml}<div class="gc-art-scrim" aria-hidden="true"></div>${playBadge}</div>
       <div class="gc-body">
         <div class="gc-name">${f.title}</div>
-        <div class="gc-sub"><span>${hasSave ? '<span class="gc-save-dot"></span>' : ''}${f.kind === 'ds' ? 'Nintendo DS' : f.kind === 'snes' ? 'SNES' : 'GBA'}</span><span>${cheatTotal ? cheatTotal + ' cheats' : ''}</span></div>
+        <div class="gc-sub">
+          <span class="gc-plat">${hasSave ? '<span class="gc-save-dot"></span>' : ''}${platform}</span>
+          <span class="gc-action">${actionTxt}</span>
+        </div>
       </div>`;
     if (cover) {
       const coverImg = b.querySelector('.gc-cover');
@@ -2122,41 +2092,62 @@ function renderGames() {
         b.style.removeProperty('--foil-accent');
         b.style.removeProperty('--foil-accent2');
         foilFX.resetElement(b);
-        coverImg.parentElement.innerHTML = `<div class="gc-mono"><small>${f.kind === 'ds' ? 'NTR' : 'AGB'} · ${code}</small><strong>${f.title}</strong></div>`;
+        coverImg.parentElement.innerHTML = `<div class="gc-mono"><small>${f.kind === 'ds' ? 'NTR' : 'AGB'} · ${code}</small><strong>${f.title}</strong></div><div class="gc-art-scrim" aria-hidden="true"></div>${playBadge}`;
         if (!$('home')?.hidden) foilFX.refresh();
       });
     }
-    b.addEventListener('click', () => { if (!isActive) switchGame(f); else startGame(); });
+    b.addEventListener('click', () => playGame(f));
     box.appendChild(b);
   }
   if (!$('home')?.hidden) foilFX.refresh();
   requestAnimationFrame(() => syncGlideRing(false));
 }
-async function switchGame(f) {
-  try {
-    E = null; M = null;
-    busy('Spel wisselen…');
-    const key = 'romfile:' + f.name;
-    if (!(await db.get(key))) {
-      await cloud.downloadRomToDb(f, key, pct => { $('busy-text').textContent = `${f.title} ophalen… ${pct}%`; });
+async function playGame(f) {
+  const isSame = f.id === romInfo?.id;
+  if (!isSame) {
+    try {
+      E = null; M = null;
+      busy(`${f.title} laden…`);
+      const key = 'romfile:' + f.name;
+      if (!(await db.get(key))) {
+        await cloud.downloadRomToDb(f, key, pct => { $('busy-text').textContent = `${f.title} ophalen… ${pct}%`; });
+      }
+      await setRomBytes(null, { id: f.id, name: f.title, kind: f.kind, gz: f.gz, key });
+      if (cloud.on) {
+        try { await syncDown(); } catch {}
+      }
+    } catch (e) {
+      toast('Starten lukt niet: ' + e.message);
+      await showHome();
+      return;
     }
-    await setRomBytes(null, { id: f.id, name: f.title, kind: f.kind, gz: f.gz, key });
-  } catch (e) { toast('Wisselen lukt niet: ' + e.message); }
-  await showHome();
+  }
+  await startGame();
 }
 
 async function showHome() {
   if (romInfo) local = (await db.get('bundle:' + romInfo.id)) ?? null;
+  if (!vaultRoms.length) {
+    const cached = await db.get('vaultRoms');
+    if (Array.isArray(cached) && cached.length) vaultRoms = cached;
+    const cachedSaved = await db.get('savedIds');
+    if (Array.isArray(cachedSaved)) savedIds = new Set(cachedSaved);
+  }
   show('home');
   renderHome();
   renderGames();
   if (cloud.on) {
     Promise.all([cloud.listRoms(), cloud.savedGames()])
-      .then(([l, s]) => { vaultRoms = l; savedIds = s; renderGames(); })
+      .then(([l, s]) => {
+        vaultRoms = l; savedIds = s;
+        db.set('vaultRoms', l).catch(() => {});
+        db.set('savedIds', [...s]).catch(() => {});
+        renderGames();
+      })
       .catch(() => {});
   }
   if (!cloud.on) setCloud('', 'Alleen op dit apparaat');
-  else { setCloud('', 'Bezig met controleren…'); await syncDown(); renderHome(); }
+  else { setCloud('', 'Bezig met controleren…'); await syncDown(); renderHome(); renderGames(); }
 }
 
 // meta: { id, name, kind: 'gba'|'ds', gz } (uit de kluis). Zonder meta: uit het bestand zelf lezen.
@@ -2268,7 +2259,7 @@ function wire() {
   $('pair-done').addEventListener('click', showHome);
   $('open-pair').addEventListener('click', showPair);
   $('nav-pair')?.addEventListener('click', showPair);
-  $('play').addEventListener('click', startGame);
+  $('play')?.addEventListener('click', startGame);
   $('open-cheats')?.addEventListener('click', openCheatsDrawer);
   $('nav-cheats')?.addEventListener('click', openCheatsDrawer);
   $('dc-all')?.addEventListener('click', openCheatsDrawer);
