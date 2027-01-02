@@ -2092,10 +2092,9 @@ function renderGames() {
     const artHtml = cover
       ? `<img class="gc-cover" src="${cover}" alt="" loading="eager" decoding="async"><div class="foil-holo" aria-hidden="true"></div><div class="foil-glare" aria-hidden="true"></div><div class="foil-rim" aria-hidden="true"></div>`
       : `<div class="gc-mono"><small>${f.kind === 'ds' ? 'NTR' : 'AGB'} · ${code}</small><strong>${f.title}</strong></div>`;
-    const playBadge = `<span class="gc-play-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.6-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14Z"/></svg></span>`;
     const actionTxt = isActive ? 'Laatst' : hasSave ? 'Verder' : 'Start';
     b.innerHTML = `
-      <div class="gc-art">${artHtml}<div class="gc-art-scrim" aria-hidden="true"></div>${playBadge}</div>
+      <div class="gc-art">${artHtml}<div class="gc-art-scrim" aria-hidden="true"></div></div>
       <div class="gc-body">
         <div class="gc-name">${f.title}</div>
         <div class="gc-sub">
@@ -2111,7 +2110,7 @@ function renderGames() {
         b.style.removeProperty('--foil-accent');
         b.style.removeProperty('--foil-accent2');
         foilFX.resetElement(b);
-        coverImg.parentElement.innerHTML = `<div class="gc-mono"><small>${f.kind === 'ds' ? 'NTR' : 'AGB'} · ${code}</small><strong>${f.title}</strong></div><div class="gc-art-scrim" aria-hidden="true"></div>${playBadge}`;
+        coverImg.parentElement.innerHTML = `<div class="gc-mono"><small>${f.kind === 'ds' ? 'NTR' : 'AGB'} · ${code}</small><strong>${f.title}</strong></div><div class="gc-art-scrim" aria-hidden="true"></div>`;
         if (!$('home')?.hidden) foilFX.refresh();
       });
     }
@@ -2288,10 +2287,12 @@ function wire() {
   $('side-pad-pill')?.addEventListener('click', () => window.Controller?.openModal());
   $('open-settings').addEventListener('click', () => { $('token-input2').value = cloud.token ?? ''; show('settings'); });
   $('nav-settings')?.addEventListener('click', () => { $('token-input2').value = cloud.token ?? ''; show('settings'); });
-  $('mob-tab-lib')?.addEventListener('click', () => { $('home')?.scrollTo?.({ top: 0, behavior: 'smooth' }); });
-  $('mob-tab-cheats')?.addEventListener('click', openCheatsDrawer);
-  $('mob-tab-ctrl')?.addEventListener('click', () => window.Controller?.openModal());
-  $('mob-tab-settings')?.addEventListener('click', () => { $('token-input2').value = cloud.token ?? ''; show('settings'); });
+  $('mob-ctrl-open')?.addEventListener('click', () => window.Controller?.openModal());
+  $('mob-more-trofee')?.addEventListener('click', () => $('open-trofee')?.click());
+  $('mob-more-album')?.addEventListener('click', () => $('open-album')?.click());
+  $('mob-more-kluis')?.addEventListener('click', () => window.Kluis?.open());
+  $('mob-more-settings')?.addEventListener('click', () => { $('token-input2').value = cloud.token ?? ''; show('settings'); });
+  initAppleMobileNav();
   $('settings-back').addEventListener('click', showHome);
   $('rom-input2').addEventListener('change', async e => { try { await setRom(e.target.files[0]); toast('Spel gewijzigd: ' + romInfo.name); } catch (err) { toast(err.message); } });
   $('settings-save').addEventListener('click', async () => { if (await setToken($('token-input2').value)) { toast(cloud.on ? 'Gekoppeld' : 'Ontkoppeld'); showHome(); } else toast('Sleutel werkt niet'); });
@@ -2416,6 +2417,163 @@ async function init() {
   romInfo = (await db.get('rommeta')) ?? readRomInfo(await db.get('rom'));
   local = (await db.get('bundle:' + romInfo.id)) ?? null;
   await showHome();
+}
+
+/* ---------- v37 Apple Liquid Glass Tab Bar + Drag/Scrub + Horizontale Pager (< 960px) ---------- */
+function initAppleMobileNav() {
+  const barInner = $('mob-tabs-inner');
+  const lens = $('mob-tab-lens');
+  const track = $('home-lower');
+  const viewport = $('home-pager');
+  const titleEl = document.querySelector('#home .mob-brand .brand-title');
+  if (!barInner || !lens || !track || !viewport) return;
+
+  const tabs = [...barInner.querySelectorAll('.mob-tab')];
+  const TITLES = ['Tarik Games', 'Cheats', '8BitDo', 'Meer'];
+  const mq = window.matchMedia('(max-width: 959px)');
+  let curTab = 0;
+
+  function syncMobBadges() {
+    const tc = $('nav-trofee-count')?.textContent;
+    const ac = $('nav-album-count')?.textContent;
+    if (tc && $('mob-trofee-cnt')) $('mob-trofee-cnt').textContent = tc;
+    if (ac && $('mob-album-cnt')) $('mob-album-cnt').textContent = ac;
+    const padOn = document.documentElement.classList.contains('pad');
+    if ($('mob-ctrl-state')) $('mob-ctrl-state').textContent = padOn ? 'Verbonden' : 'Klaar';
+  }
+
+  function setProgress(progress, animate = true, dragging = false) {
+    if (!mq.matches) {
+      track.style.transform = '';
+      lens.style.transform = '';
+      return;
+    }
+    const clamped = Math.max(0, Math.min(3, progress));
+    track.classList.toggle('animate', animate);
+    lens.classList.toggle('animate', animate);
+    lens.classList.toggle('dragging', dragging);
+    const scale = dragging ? ' scale(1.06, 1.08)' : ' scale(1)';
+    lens.style.transform = `translate3d(${clamped * 100}%, 0, 0)${scale}`;
+    track.style.transform = `translate3d(${-clamped * 25}%, 0, 0)`;
+
+    const nearest = Math.round(clamped);
+    tabs.forEach((b, i) => {
+      const act = i === nearest;
+      b.classList.toggle('active', act);
+      b.setAttribute('aria-selected', act ? 'true' : 'false');
+    });
+  }
+
+  function goToTab(idx, animate = true) {
+    const next = Math.max(0, Math.min(3, idx));
+    const changed = next !== curTab;
+    curTab = next;
+    setProgress(next, animate, false);
+    if (next === 1) renderDockCheats();
+    if (next === 2 || next === 3) syncMobBadges();
+    if (titleEl && mq.matches) {
+      if (changed) {
+        titleEl.classList.add('title-swap');
+        setTimeout(() => {
+          titleEl.textContent = TITLES[next];
+          titleEl.classList.remove('title-swap');
+        }, 85);
+      } else {
+        titleEl.textContent = TITLES[next];
+      }
+    }
+  }
+
+  // 1) Drag / Scrub op de Liquid Glass Tab Bar
+  let tabDrag = null;
+  barInner.addEventListener('pointerdown', e => {
+    if (!mq.matches) return;
+    const rect = barInner.getBoundingClientRect();
+    try { barInner.setPointerCapture(e.pointerId); } catch {}
+    tabDrag = { id: e.pointerId, rect };
+    const rawIdx = ((e.clientX - rect.left) / rect.width) * 4 - 0.5;
+    setProgress(rawIdx, true, true);
+  });
+  window.addEventListener('pointermove', e => {
+    if (!tabDrag || e.pointerId !== tabDrag.id) return;
+    const rawIdx = ((e.clientX - tabDrag.rect.left) / tabDrag.rect.width) * 4 - 0.5;
+    setProgress(rawIdx, false, true);
+  });
+  function endTabDrag(e) {
+    if (!tabDrag || e.pointerId !== tabDrag.id) return;
+    const rawIdx = ((e.clientX - tabDrag.rect.left) / tabDrag.rect.width) * 4;
+    const target = Math.max(0, Math.min(3, Math.floor(rawIdx)));
+    tabDrag = null;
+    goToTab(target, true);
+  }
+  window.addEventListener('pointerup', endTabDrag);
+  window.addEventListener('pointercancel', () => {
+    if (!tabDrag) return;
+    tabDrag = null;
+    goToTab(curTab, true);
+  });
+
+  // Keyboard support op tabs
+  tabs.forEach((btn, i) => {
+    btn.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goToTab(i, true); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); goToTab(i + 1, true); tabs[Math.min(3, i + 1)]?.focus(); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); goToTab(i - 1, true); tabs[Math.max(0, i - 1)]?.focus(); }
+    });
+  });
+
+  // 2) Horizontaal vegen (swipe) op de schermen zelf
+  let swipe = null;
+  viewport.addEventListener('pointerdown', e => {
+    if (!mq.matches || e.target.closest('button, a, input, textarea')) return;
+    swipe = { id: e.pointerId, x0: e.clientX, y0: e.clientY, locked: null, dx: 0, t0: performance.now() };
+  });
+  window.addEventListener('pointermove', e => {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    const dx = e.clientX - swipe.x0;
+    const dy = e.clientY - swipe.y0;
+    if (!swipe.locked) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        swipe.locked = 'x';
+        try { viewport.setPointerCapture(e.pointerId); } catch {}
+      } else if (Math.abs(dy) > 10) {
+        swipe = null;
+        return;
+      } else return;
+    }
+    swipe.dx = dx;
+    const w = viewport.clientWidth || 390;
+    let delta = -dx / w;
+    if ((curTab === 0 && delta < 0) || (curTab === 3 && delta > 0)) delta *= 0.25;
+    setProgress(curTab + delta, false, true);
+  });
+  function endSwipe(e) {
+    if (!swipe || e.pointerId !== swipe.id) return;
+    if (swipe.locked === 'x') {
+      const w = viewport.clientWidth || 390;
+      const dt = Math.max(1, performance.now() - swipe.t0);
+      const vel = swipe.dx / dt;
+      let target = curTab;
+      if (swipe.dx < -w * 0.22 || vel < -0.35) target = curTab + 1;
+      else if (swipe.dx > w * 0.22 || vel > 0.35) target = curTab - 1;
+      goToTab(target, true);
+    }
+    swipe = null;
+  }
+  window.addEventListener('pointerup', endSwipe);
+  window.addEventListener('pointercancel', endSwipe);
+
+  mq.addEventListener('change', () => {
+    if (!mq.matches) {
+      track.style.transform = '';
+      lens.style.transform = '';
+      if (titleEl) titleEl.textContent = 'Tarik Games';
+    } else {
+      goToTab(curTab, false);
+    }
+  });
+  goToTab(0, false);
+  syncMobBadges();
 }
 
 if ('serviceWorker' in navigator && !isLocal) {

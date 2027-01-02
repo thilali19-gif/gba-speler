@@ -1570,33 +1570,382 @@ html.touch.skin:not(.pad) .pill {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 12px 28px rgba(0, 0, 0, 0.52);
 }
 
-/* Floating iOS 27 Liquid Glass Pill Tab Bar (inspired by LuchDev Dark Mode) */
+/* ========== v37 Apple Liquid Glass UI (Slepen, Swipen, 0 Play-knopjes) ========== */
+:root {
+  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring-apple: cubic-bezier(0.32, 1.28, 0.56, 1);
+  --ios-ok: #30d158;
+}
+
+/* Verwijder play-knopjes uit covers op alle apparaten */
+.gc-play-badge { display: none !important; }
+
+/* Desktop (>= 960px): verberg mobiel-alleen tabs en scroll-edge */
+.mob-only-page,
+.mob-scroll-edge { display: none; }
+
+/* Mobiel / iPhone / iPad (< 960px): Apple Liquid Glass 4-tab pager + schuifbare pil */
 @media (max-width: 959px) {
+  #home.home-screen {
+    overflow: hidden;
+  }
+  #home .app-shell,
+  #home .home-shell {
+    width: 100%;
+    max-width: 100vw;
+    min-width: 0;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+  }
+
+  /* Rustige iOS-header: titel schuift mee per tab, rechts alleen Cloud status */
+  #home .home-head {
+    flex: none;
+    height: 58px;
+    padding: 8px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(0, 0, 0, 0.84);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border-bottom: 0.5px solid rgba(255, 255, 255, 0.09);
+  }
+  #home .head-actions {
+    display: none !important;
+  }
+  #home .mob-brand .brand-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    color: #ffffff;
+    transition: opacity 150ms var(--ease-apple), transform 200ms var(--ease-apple);
+  }
+  #home .mob-brand .brand-title.title-swap {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  #home .cloud {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 0.5px solid rgba(255, 255, 255, 0.12);
+    font-size: 12px;
+    font-weight: 500;
+    color: #d1d1d6;
+  }
+  #home .cloud.on::before {
+    background: var(--ios-ok);
+    box-shadow: 0 0 8px rgba(48, 209, 88, 0.65);
+  }
+
+  /* Horizontale 4-tab pager */
+  #home .home-pager {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+  #home .home-lower {
+    display: flex;
+    flex-direction: row;
+    gap: 0;
+    width: 400%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    transform: translate3d(0%, 0, 0);
+    will-change: transform;
+  }
+  #home .home-lower.animate {
+    transition: transform 380ms var(--ease-apple);
+  }
+  #home .mob-page {
+    display: flex !important;
+    flex-direction: column;
+    flex: none;
+    width: 25%;
+    min-width: 0;
+    max-width: 25%;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 16px 16px calc(env(safe-area-inset-bottom) + 104px);
+    gap: 14px;
+    -webkit-overflow-scrolling: touch;
+  }
+  #home .mob-page::-webkit-scrollbar { display: none; }
+
+  /* Spellen-tab (pagina 0): Tactile Pocket Case netjes binnen pagina-marge */
+  #home #lib-sec.mob-page {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 16px 14px calc(env(safe-area-inset-bottom) + 104px);
+  }
+  #home #lib-sec.mob-page::before { display: none; }
+  #home #lib-sec.mob-page .games {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    background: radial-gradient(120% 90% at 50% 0%, rgba(44, 72, 92, 0.22) 0%, rgba(20, 22, 28, 0.96) 55%, #121318 100%);
+    border: 0.5px solid rgba(255, 255, 255, 0.13);
+    border-radius: 26px;
+    padding: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -2px 6px rgba(0, 0, 0, 0.55), 0 20px 44px rgba(0, 0, 0, 0.6);
+  }
+  #home #lib-sec.mob-page .game-card {
+    min-width: 0;
+    width: 100%;
+  }
+  #home #lib-sec.mob-page .games::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border-radius: 21px;
+    border: 1px dashed rgba(255, 250, 242, 0.11);
+    pointer-events: none;
+  }
+
+  /* Cheats-tab (pagina 1): Apple Inset Grouped List + groene iOS switches */
+  #home #home-cheats.mob-page {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    width: 25%;
+    max-width: none;
+  }
+  #home #home-cheats .dc-head {
+    padding: 2px 10px 0;
+  }
+  #home #home-cheats .dc-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #98989f;
+  }
+  #home #home-cheats .dc-list {
+    background: #141418;
+    border-radius: 18px;
+    border: 0.5px solid rgba(255, 255, 255, 0.09);
+    overflow: hidden;
+    gap: 0;
+  }
+  #home #home-cheats .ch-row {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    min-height: 56px;
+    padding: 12px 15px;
+    position: relative;
+  }
+  #home #home-cheats .ch-row + .ch-row::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    right: 0;
+    top: 0;
+    height: 0.5px;
+    background: rgba(255, 255, 255, 0.09);
+  }
+  #home #home-cheats .ch-row.on {
+    background: transparent;
+  }
+  #home #home-cheats .ch-sw {
+    width: 51px;
+    height: 31px;
+    border-radius: 999px;
+    background: #39393d;
+    transition: background-color 220ms var(--ease-apple);
+  }
+  #home #home-cheats .ch-sw::after {
+    top: 2px;
+    left: 2px;
+    width: 27px;
+    height: 27px;
+    background: #ffffff;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.32);
+    transition: transform 260ms var(--spring-apple);
+  }
+  #home #home-cheats .ch-row.on .ch-sw {
+    background: var(--ios-ok);
+  }
+  #home #home-cheats .ch-row.on .ch-sw::after {
+    transform: translate3d(20px, 0, 0);
+    background: #ffffff;
+  }
+  #home #home-cheats .dc-more {
+    height: 46px;
+    border-radius: 14px;
+    background: #1c1c22;
+    border: 0.5px solid rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  /* Apple Inset Grouped Lists (Tab 2 8BitDo & Tab 3 Meer) */
+  .ios-sec-lbl {
+    font-size: 12px;
+    font-weight: 600;
+    color: #98989f;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 4px 12px 0;
+    display: flex;
+    justify-content: space-between;
+  }
+  .ios-ok-lbl { color: var(--ios-ok); text-transform: none; }
+  .ios-group {
+    background: #141418;
+    border-radius: 18px;
+    border: 0.5px solid rgba(255, 255, 255, 0.09);
+    overflow: hidden;
+  }
+  .ios-row {
+    width: 100%;
+    min-height: 54px;
+    padding: 12px 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: transparent;
+    border: 0;
+    color: #f5f5f7;
+    font: inherit;
+    text-align: left;
+    position: relative;
+  }
+  .ios-row + .ios-row::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    right: 0;
+    top: 0;
+    height: 0.5px;
+    background: rgba(255, 255, 255, 0.09);
+  }
+  .ios-row.tap { cursor: pointer; transition: background-color 140ms ease; }
+  .ios-row.tap:active { background: rgba(255, 255, 255, 0.09); }
+  .ios-row-l { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .ios-ico {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+  }
+  .ios-ico.green { background: rgba(48, 209, 88, 0.18); color: #30d158; }
+  .ios-ico.blue { background: rgba(10, 132, 255, 0.18); color: #0a84ff; }
+  .ios-ico.amber { background: rgba(255, 214, 10, 0.16); color: #ffd60a; }
+  .ios-ico.gray { background: rgba(255, 255, 255, 0.1); color: #d1d1d6; }
+  .ios-row-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .ios-row-txt strong { font-size: 15px; font-weight: 500; letter-spacing: -0.015em; color: #fff; }
+  .ios-row-txt small { font-size: 12.5px; color: #98989f; line-height: 1.3; }
+  .ios-val, .ios-chev { font-size: 14px; color: #98989f; flex: none; }
+
+  /* Scroll edge fade boven de zwevende Liquid Glass tabbalk */
+  .mob-scroll-edge {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(env(safe-area-inset-bottom) + 92px);
+    pointer-events: none;
+    z-index: 10;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.62) 48%, rgba(0, 0, 0, 0) 100%);
+  }
+
+  /* Zwevende Apple Liquid Glass Tab Bar met glijdende & sleepbare lens-pil */
   #home .mob-tabs {
+    position: fixed;
     left: 16px;
     right: 16px;
     bottom: calc(env(safe-area-inset-bottom) + 12px);
-    padding: 5px 6px;
+    z-index: 14;
+    padding: 5px;
     border-radius: 999px;
-    background: rgba(24, 24, 28, 0.82);
-    backdrop-filter: blur(26px) saturate(180%) !important;
-    -webkit-backdrop-filter: blur(26px) saturate(180%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(28, 28, 34, 0.72);
+    backdrop-filter: blur(28px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+    border: 0.5px solid rgba(255, 255, 255, 0.2);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -0.5px 0 rgba(255, 255, 255, 0.08),
       0 18px 42px rgba(0, 0, 0, 0.68);
+    display: block;
+    touch-action: none;
+  }
+  .mob-tabs-inner {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: center;
+  }
+  .mob-tab-lens {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 25%;
+    height: 50px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.11) 100%);
+    border: 0.5px solid rgba(255, 255, 255, 0.3);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.42), 0 4px 14px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+    transform: translate3d(0%, 0, 0) scale(1);
+    will-change: transform;
+  }
+  .mob-tab-lens.animate {
+    transition: transform 380ms var(--spring-apple);
+  }
+  .mob-tab-lens.dragging {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.16) 100%);
+    border-color: rgba(255, 255, 255, 0.48);
+    box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.6), 0 8px 24px rgba(0, 0, 0, 0.45);
   }
   #home .mob-tab {
-    height: 48px;
+    position: relative;
+    z-index: 2;
+    height: 50px;
+    min-width: 44px;
     border-radius: 999px;
-    transition: background-color 180ms ease, color 160ms ease, transform 220ms var(--spring-v35);
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #9898a2;
+    transition: color 180ms ease, transform 180ms var(--spring-v35);
   }
   #home .mob-tab.active {
-    background: rgba(255, 255, 255, 0.12);
-    color: #fffaf2;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    font-weight: 600;
   }
-  #home .mob-tab:active {
-    transform: scale(0.93);
+  #home .mob-tab svg {
+    transition: transform 220ms var(--spring-v35);
+  }
+  #home .mob-tab.active svg {
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #home .home-lower, .mob-tab-lens, #home #home-cheats .ch-sw::after {
+    transition: none !important;
   }
 }

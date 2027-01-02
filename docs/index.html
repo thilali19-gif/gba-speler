@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=36">
 <link rel="icon" href="icon-192.png?v=36">
 <link rel="apple-touch-icon" href="icon-180.png?v=36">
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style.css?v=37">
 </head>
 <body>
 
@@ -159,47 +159,152 @@
         </div>
       </header>
 
-      <div class="home-lower">
-        <div class="lib-sec" id="lib-sec">
-          <div class="lib-head">
-            <span class="lib-title">Jouw spellen</span>
-            <span class="lib-hint">Tik om direct te spelen</span>
-            <span class="lib-count" id="lib-count"></span>
+      <div class="home-pager" id="home-pager">
+        <div class="home-lower" id="home-lower">
+          <div class="lib-sec mob-page" id="lib-sec">
+            <div class="lib-head">
+              <span class="lib-title">Jouw spellen</span>
+              <span class="lib-hint">Tik om direct te spelen</span>
+              <span class="lib-count" id="lib-count"></span>
+            </div>
+            <div id="games" class="games"></div>
           </div>
-          <div id="games" class="games"></div>
-        </div>
 
-        <aside class="dock-cheats" id="home-cheats" aria-label="Snelle cheats">
-          <div class="dc-head">
-            <span class="dc-title" id="dc-title">Cheats</span>
-            <span class="dc-count" id="dc-count">0 actief</span>
-          </div>
-          <div id="dc-list" class="dc-list"></div>
-          <button type="button" id="dc-all" class="dc-more">Alle cheats en eigen code</button>
-        </aside>
+          <aside class="dock-cheats mob-page" id="home-cheats" aria-label="Snelle cheats">
+            <div class="dc-head">
+              <span class="dc-title" id="dc-title">Cheats</span>
+              <span class="dc-count" id="dc-count">0 actief</span>
+            </div>
+            <div id="dc-list" class="dc-list"></div>
+            <button type="button" id="dc-all" class="dc-more">Alle cheats en eigen code</button>
+          </aside>
+
+          <!-- Tab 2 (alleen mobiel): 8BitDo Controller -->
+          <section class="mob-page mob-only-page" id="mob-page-ctrl" aria-label="8BitDo Controller">
+            <div class="ios-sec-lbl"><span>Controller</span><span id="mob-ctrl-state" class="ios-ok-lbl">Klaar</span></div>
+            <div class="ios-group">
+              <div class="ios-row">
+                <div class="ios-row-l">
+                  <span class="ios-ico blue">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="5"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="10.5" r="1" fill="currentColor"/><circle cx="17.5" cy="13.5" r="1" fill="currentColor"/></svg>
+                  </span>
+                  <div class="ios-row-txt">
+                    <strong>8BitDo Bluetooth / USB</strong>
+                    <small>Aanraakknoppen verdwijnen vanzelf zodra je verbindt</small>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="ios-row tap" id="mob-ctrl-open">
+                <div class="ios-row-txt">
+                  <strong>Controller testen &amp; koppelen</strong>
+                  <small>Open live knop-tester en USB-koppeling</small>
+                </div>
+                <span class="ios-chev">›</span>
+              </button>
+            </div>
+            <div class="ios-sec-lbl"><span>Snelle uitleg</span></div>
+            <div class="ios-group">
+              <div class="ios-row">
+                <div class="ios-row-txt">
+                  <strong>Bluetooth</strong>
+                  <small>Zet het schuifje op BT en kies Pro Controller in iPhone-instellingen</small>
+                </div>
+              </div>
+              <div class="ios-row">
+                <div class="ios-row-txt">
+                  <strong>Sneltoetsen</strong>
+                  <small>ZL = Terugspoelen · ZR = Versnellen · Home = Pauzemenu</small>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Tab 3 (alleen mobiel): Meer -->
+          <section class="mob-page mob-only-page" id="mob-page-more" aria-label="Meer">
+            <div class="ios-sec-lbl"><span>Verzameling</span></div>
+            <div class="ios-group">
+              <button type="button" class="ios-row tap" id="mob-more-trofee">
+                <div class="ios-row-l">
+                  <span class="ios-ico amber">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M18 2H6v7a6 6 0 0 0 12 0V2ZM4 22h16"/></svg>
+                  </span>
+                  <div class="ios-row-txt">
+                    <strong>Trofeeën</strong>
+                    <small>Stil verzameld · 0 pop-ups tijdens spelen</small>
+                  </div>
+                </div>
+                <span class="ios-val"><span id="mob-trofee-cnt">0/16</span> ›</span>
+              </button>
+              <button type="button" class="ios-row tap" id="mob-more-album">
+                <div class="ios-row-l">
+                  <span class="ios-ico blue">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-5-5L5 19"/></svg>
+                  </span>
+                  <div class="ios-row-txt">
+                    <strong>Foto-Album</strong>
+                    <small>Opgeslagen spelmomenten</small>
+                  </div>
+                </div>
+                <span class="ios-val"><span id="mob-album-cnt">0</span> ›</span>
+              </button>
+              <button type="button" class="ios-row tap" id="mob-more-kluis">
+                <div class="ios-row-l">
+                  <span class="ios-ico green">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 10h10M7 14h6"/><rect x="3" y="5" width="18" height="14" rx="2"/></svg>
+                  </span>
+                  <div class="ios-row-txt">
+                    <strong>Pokémon Kluis</strong>
+                    <small>Verhuis Pokémon of download je save</small>
+                  </div>
+                </div>
+                <span class="ios-chev">›</span>
+              </button>
+            </div>
+
+            <div class="ios-sec-lbl"><span>App &amp; Cloud</span></div>
+            <div class="ios-group">
+              <button type="button" class="ios-row tap" id="mob-more-settings">
+                <div class="ios-row-l">
+                  <span class="ios-ico gray">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+                  </span>
+                  <div class="ios-row-txt">
+                    <strong>Instellingen &amp; Sleutel</strong>
+                    <small>GitHub Cloud Sync of ander spel kiezen</small>
+                  </div>
+                </div>
+                <span class="ios-chev">›</span>
+              </button>
+            </div>
+          </section>
+        </div>
       </div>
 
       <div id="pad-badge" class="pad-badge" hidden></div>
     </div>
   </div>
-  <!-- 1-duims onderste tabbalk op iPhone / iPad (< 960px) -->
-  <nav class="mob-tabs" aria-label="Snelle navigatie">
-    <button id="mob-tab-lib" class="mob-tab active" type="button">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-      <span>Spellen</span>
-    </button>
-    <button id="mob-tab-cheats" class="mob-tab" type="button">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1"/></svg>
-      <span>Cheats</span>
-    </button>
-    <button id="mob-tab-ctrl" class="mob-tab" type="button">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h4M8 9v4m7-1h.01M17 10h.01"/><rect x="2" y="6" width="20" height="12" rx="4"/></svg>
-      <span>8BitDo</span>
-    </button>
-    <button id="mob-tab-settings" class="mob-tab" type="button">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
-      <span>Meer</span>
-    </button>
+  <div class="mob-scroll-edge" aria-hidden="true"></div>
+  <!-- Zwevende Apple Liquid Glass tabbalk op iPhone / iPad (< 960px) met sleepbare pil -->
+  <nav class="mob-tabs" id="mob-tabs" role="tablist" aria-label="Snelle navigatie">
+    <div class="mob-tabs-inner" id="mob-tabs-inner">
+      <div class="mob-tab-lens animate" id="mob-tab-lens" aria-hidden="true"></div>
+      <button id="mob-tab-lib" class="mob-tab active" role="tab" aria-selected="true" data-tab="0" type="button">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>
+        <span>Spellen</span>
+      </button>
+      <button id="mob-tab-cheats" class="mob-tab" role="tab" aria-selected="false" data-tab="1" type="button">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v4m0 10v4M3 12h4m10 0h4M5.6 5.6l2.8 2.8m7.2 7.2 2.8 2.8M18.4 5.6l-2.8 2.8m-7.2 7.2-2.8 2.8"/></svg>
+        <span>Cheats</span>
+      </button>
+      <button id="mob-tab-ctrl" class="mob-tab" role="tab" aria-selected="false" data-tab="2" type="button">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="5"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="10.5" r="1" fill="currentColor"/><circle cx="17.5" cy="13.5" r="1" fill="currentColor"/></svg>
+        <span>8BitDo</span>
+      </button>
+      <button id="mob-tab-settings" class="mob-tab" role="tab" aria-selected="false" data-tab="3" type="button">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/></svg>
+        <span>Meer</span>
+      </button>
+    </div>
   </nav>
 </section>
 
@@ -513,6 +618,6 @@
 <script src="kluis.js"></script>
 <script src="gids.js"></script>
 <script src="trofee-album.js?v=35"></script>
-<script src="app.js?v=35"></script>
+<script src="app.js?v=37"></script>
 </body>
 </html>
