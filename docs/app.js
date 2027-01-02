@@ -987,7 +987,7 @@ async function renderSlots() {
     const el = document.createElement('div');
     el.className = 'slot-box';
     const th = s?.thumb ? `<img src="${s.thumb}" alt="Slot ${i}">` : `<span>Slot ${i}</span>`;
-    el.innerHTML = `<div class="slot-thumb">${th}</div><div class="slot-btns"><button type="button" class="sv">Bewaar</button><button type="button" class="ld"${s ? '' : ' disabled'}>Laad</button></div>`;
+    el.innerHTML = `<div class="slot-thumb">${th}</div><div class="slot-btns"><button type="button" class="sv">Sla op</button><button type="button" class="ld"${s ? '' : ' disabled'}>Laad</button></div>`;
     el.querySelector('.sv').addEventListener('click', () => saveSlot(i));
     el.querySelector('.ld').addEventListener('click', () => loadSlot(i));
     box.appendChild(el);
@@ -1196,6 +1196,25 @@ function positieLichtlijn() {
   if (c.height !== hPx) c.height = hPx;
   return true;
 }
+function isBlankOrIntroScreen() {
+  try {
+    const lcd = $('lcd');
+    if (!lcd || lcd.width < 16 || lcd.height < 16) return true;
+    const ctx = lcd.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return false;
+    const w = lcd.width, h = lcd.height;
+    let dark = 0, bright = 0, total = 0;
+    for (let gy = 1; gy <= 4; gy++) {
+      for (let gx = 1; gx <= 4; gx++) {
+        const px = ctx.getImageData(Math.floor((w * gx) / 5), Math.floor((h * gy) / 5), 1, 1).data;
+        total++;
+        if (px[0] < 16 && px[1] < 16 && px[2] < 16) dark++;
+        else if (px[0] > 240 && px[1] > 240 && px[2] > 240) bright++;
+      }
+    }
+    return (dark / total) >= 0.85 || (bright / total) >= 0.85;
+  } catch { return false; }
+}
 function tekenGidsLichtlijn(now = performance.now()) {
   const c = $('gids-lijn');
   if (!c) return false;
@@ -1203,7 +1222,7 @@ function tekenGidsLichtlijn(now = performance.now()) {
     clearGidsLichtlijn(false);
     return false;
   }
-  if (lastGidsData.inGevecht) {
+  if (lastGidsData.inGevecht || isBlankOrIntroScreen()) {
     clearGidsLichtlijn(true);
     return false;
   }

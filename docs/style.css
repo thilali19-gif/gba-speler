@@ -59,12 +59,13 @@ input[type=password] { font: inherit; padding: 12px; border-radius: 12px; border
 .pill {
   appearance: none; border: 1px solid rgba(255, 255, 255, 0.10);
   background: rgba(255, 255, 255, 0.08); color: #f4f4f5;
-  min-width: 34px; height: 34px; padding: 0 9px;
+  min-width: 40px; height: 40px; padding: 0 10px;
   border-radius: 10px; font-size: 14px; font-weight: 600;
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
   cursor: pointer; opacity: .94; white-space: nowrap; flex: none;
-  transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
+  transition: background 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease), opacity 140ms var(--ease);
 }
+.pill:active { transform: scale(0.96); }
 .pill-lbl { font-size: 12px; font-weight: 600; letter-spacing: -0.01em; }
 .pill:hover, .pill.on { opacity: 1; background: rgba(255, 255, 255, 0.15); }
 .pill.on { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -81,8 +82,8 @@ input[type=password] { font: inherit; padding: 12px; border-radius: 12px; border
   width: min(100%, calc((100dvh - 64px) * 1.3333));
 }
 .touch:not(.ds) #snes-lcd { width: 100%; max-width: 100%; height: auto; max-height: 100%; }
-#menu { position: absolute; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 10; }
-#menu .card { width: min(320px, calc(100vw - 48px)); }
+#menu { position: absolute; inset: 0; background: rgba(7, 7, 10, .72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); display: flex; align-items: center; justify-content: center; z-index: 16; padding: 14px; }
+#menu .card { width: min(390px, calc(100vw - 28px)); }
 
 /* Aanraakknoppen: ergonomisch gegroepeerd onder het scherm, 0 overlap */
 #touch { display: none; }
@@ -113,10 +114,26 @@ input[type=password] { font: inherit; padding: 12px; border-radius: 12px; border
 .ss .tb { width: 84px; height: 30px; border-radius: 15px; font-size: 11px; letter-spacing: .06em; }
 .touch.landscape #game { flex-direction: column; }
 
-#toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translateX(-50%) translateY(20px);
-  background: rgba(20,22,26,.92); border: 1px solid var(--line); color: var(--text); padding: 10px 16px; border-radius: 12px;
-  font-size: 14px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 20; white-space: nowrap; }
-#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+/* Obsidian Console Melding (altijd net onder de bovenbalk, nooit over knoppen heen) */
+#toast {
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 58px); bottom: auto;
+  transform: translate3d(-50%, -10px, 0);
+  max-width: calc(100vw - 28px);
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(18, 18, 22, 0.94);
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #f4f4f6; padding: 9px 14px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 500; line-height: 1.3; text-align: left;
+  opacity: 0; pointer-events: none; z-index: 28; white-space: nowrap;
+  transition: opacity 180ms var(--ease), transform 220ms var(--ease);
+}
+#toast::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: none;
+}
+#toast.show { opacity: 1; transform: translate3d(-50%, 0, 0); }
+body:has(.trofee-toast.show) #toast { top: calc(env(safe-area-inset-top) + 144px); }
 .center { align-items: center; text-align: center; }
 #qr { width: min(260px, 70vw); height: auto; image-rendering: pixelated; border-radius: 8px; }
 .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
@@ -171,19 +188,23 @@ html.ds:not(.touch) #screen-wrap { padding: 12px; }
 .touch.pad #screen-wrap { flex: 1 1 auto; padding: 6px; }
 .pad #topbar { opacity: .75; }
 
-/* Telefoon gekanteld: knoppen links en rechts, spel in het midden */
+/* Telefoon gekanteld: knoppen links en rechts, groot spelscherm in het midden, 0 overlap */
 @media (orientation: landscape) {
-  .touch #screen-wrap { flex: 1 1 auto; padding: 4px; }
-  .touch:not(.ds) #lcd { width: min(100%, calc((100dvh - 54px) * 1.5)); }
-  .touch:not(.pad) #screen-wrap { margin: 0 162px; }
+  .touch #hud { display: none !important; }
+  .touch .gids-balk { display: none !important; }
+  .touch #stage-col { flex: 1 1 auto; min-width: 0; }
+  .touch #screen-wrap { flex: 1 1 auto; padding: 6px; }
+  .touch:not(.ds) .lcd-box { width: auto; height: 100%; max-width: 100%; }
+  .touch:not(.ds) #lcd { width: auto; height: 100%; max-width: 100%; max-height: calc(100dvh - 68px); }
+  .touch:not(.pad) #screen-wrap { margin: 0 156px; }
   .touch:not(.pad) #touch {
-    position: absolute; top: 48px; right: 0; bottom: 0; left: 0;
+    position: absolute; top: 54px; right: 0; bottom: 0; left: 0;
     max-width: none; width: auto; pointer-events: none; justify-content: space-between;
-    padding: 8px calc(env(safe-area-inset-right) + 8px) 10px calc(env(safe-area-inset-left) + 8px);
+    padding: 6px calc(env(safe-area-inset-right) + 8px) 8px calc(env(safe-area-inset-left) + 8px);
   }
   .touch .tb, .touch #btn-hold-b { pointer-events: auto; }
-  .touch .shoulders .tb, .touch.ds .shoulders .tb { width: 112px; height: 34px; }
-  .touch .ss { justify-content: space-between; padding: 0 24px; }
+  .touch .shoulders .tb, .touch.ds .shoulders .tb { width: 108px; height: 36px; }
+  .touch .ss { justify-content: space-between; padding: 0 22px; }
 }
 
 /* Moderne look: ligt precies bovenop het gewone beeld */
@@ -278,10 +299,11 @@ html.touch.skin:not(.pad) .pill {
   html.touch.skin:not(.pad) #skin-brand { display: none; }
 }
 
-/* Zijpaneel: Live Team & Gevechtshulp naast het scherm (alleen als er ruimte is) */
+/* Zijpaneel: Live Team & Gevechtshulp naast het scherm (alleen op desktop met genoeg ruimte, nooit op telefoon) */
 #hud { width: 250px; flex: none; background: #14171f; border-left: 1px solid #262b36; padding: 64px 14px 14px;
   display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
-@media (max-width: 820px) { #hud { display: none !important; } }
+@media (max-width: 820px), (max-height: 520px) { #hud { display: none !important; } }
+.touch #hud { display: none !important; }
 .hud-h { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 #hud-team { display: flex; flex-direction: column; gap: 7px; margin-bottom: 6px; }
 .hpoke { background: #1d222e; border-radius: 10px; padding: 7px 9px; display: flex; flex-direction: column; gap: 4px; }
@@ -476,7 +498,7 @@ html.touch.skin:not(.pad) .pill {
 .chip-btn:hover { background: var(--raised); border-color: var(--line-strong); color: var(--text); }
 @media (max-width: 640px) {
   .chip-lbl { display: none; }
-  .chip-btn { width: 36px; padding: 0; }
+  .chip-btn { width: 40px; height: 40px; padding: 0; border-radius: 10px; }
   .home-head .cloud { display: none; }
 }
 
@@ -912,33 +934,57 @@ html.touch.skin:not(.pad) .pill {
   height: 40px; padding: 0 12px; border-radius: 20px;
   font: 600 13px/1 inherit; cursor: pointer; touch-action: manipulation;
 }
-.touch.ds .hold-b { height: 34px; font-size: 12px; }
+.touch.ds .hold-b { height: 40px; font-size: 12px; }
 .hold-b.on { background: #ffd45c; color: #090c14; border-color: #fff; }
 
-.menu-card { width: min(390px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow-y: auto; padding: 20px; gap: 12px; }
+/* Obsidian Console Pauzemenu & Save-Slots */
+.menu-card {
+  width: min(390px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow-y: auto;
+  padding: 18px; gap: 12px; border-radius: 20px;
+}
+#menu .card {
+  background: rgba(19, 19, 23, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+#m-resume.btn.primary {
+  background: #f4f4f6; color: #0d0d0f; border: 0; font-weight: 600;
+  height: 44px; border-radius: 11px;
+}
+#m-resume.btn.primary:hover { opacity: .92; }
 .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.menu-grid .btn { padding: 10px 10px; font-size: 13px; }
-.btn.danger-soft { background: rgba(232,87,74,.14); border-color: rgba(232,87,74,.35); color: #ffb4ac; }
-.slot-sec { display: flex; flex-direction: column; gap: 6px; }
-.slot-label { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.menu-grid .btn {
+  padding: 10px 10px; font-size: 12.5px; font-weight: 500; min-height: 42px;
+  background: #1c1c21; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 10px; color: #f4f4f6;
+}
+.menu-grid .btn:hover { background: #24242b; border-color: rgba(255, 255, 255, 0.18); }
+#m-cheats { grid-column: 1 / -1; }
+.btn.danger-soft {
+  background: rgba(232, 87, 74, 0.12); border: 1px solid rgba(232, 87, 74, 0.30); color: #ffb4ac;
+  min-height: 42px; border-radius: 10px; font-size: 13px; font-weight: 500;
+}
+.slot-sec { display: flex; flex-direction: column; gap: 7px; }
+.slot-label { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .slot-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .slot-box {
-  background: #14171f; border: 1px solid var(--line); border-radius: 12px; padding: 6px;
-  display: flex; flex-direction: column; gap: 5px;
+  background: #151519; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 12px; padding: 6px;
+  display: flex; flex-direction: column; gap: 6px; min-width: 0; overflow: hidden;
 }
 .slot-thumb {
-  width: 100%; aspect-ratio: 3 / 2; border-radius: 7px; background: #0b0d12;
+  width: 100%; aspect-ratio: 3 / 2; border-radius: 7px; background: #0b0b0e;
   overflow: hidden; display: flex; align-items: center; justify-content: center;
   font-size: 11px; color: var(--muted);
 }
 .slot-thumb img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; display: block; }
-.slot-btns { display: flex; gap: 4px; }
+.slot-btns { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 4px; width: 100%; }
 .slot-btns button {
-  flex: 1; appearance: none; border: 1px solid var(--line); background: #232834; color: #eef2fa;
-  border-radius: 7px; font: 600 11px/1 inherit; padding: 6px 2px; cursor: pointer;
+  min-width: 0; width: 100%; appearance: none; border: 1px solid rgba(255, 255, 255, 0.10);
+  background: #222228; color: #f4f4f6;
+  border-radius: 7px; font: 600 10.5px/1 inherit; padding: 7px 2px; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .slot-btns button:disabled { opacity: .35; cursor: default; }
-.slot-btns button.sv { background: rgba(91,201,140,.16); border-color: rgba(91,201,140,.35); color: #8ff0b8; }
+.slot-btns button.sv { background: rgba(76, 195, 138, 0.15); border-color: rgba(76, 195, 138, 0.34); color: #9ae4be; }
 
 /* ========== v27 Apple Liquid Glass + Motion (Cheats / 8BitDo / Menu) ========== */
 @keyframes modalIn {
@@ -1368,22 +1414,24 @@ html.touch.skin:not(.pad) .pill {
 .alb-btn:hover { background: rgba(255,255,255,.16); }
 .alb-btn.del:hover { background: rgba(229,72,77,.28); border-color: rgba(229,72,77,.6); }
 
+/* Obsidian Console Trofee-melding (altijd net onder de bovenbalk, blokkeert nooit knoppen) */
 .trofee-toast {
-  position: fixed; top: calc(env(safe-area-inset-top) + 14px); left: 50%; z-index: 30;
-  transform: translate(-50%, -18px); opacity: 0; pointer-events: none;
-  display: flex; align-items: center; gap: 11px; padding: 10px 14px; border-radius: 14px;
-  background: rgba(22, 23, 29, 0.88); backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%);
-  border: 1px solid rgba(245, 197, 66, 0.48); box-shadow: 0 14px 36px rgba(0,0,0,.62);
-  min-width: 260px; max-width: calc(100vw - 28px);
-  transition: transform 280ms var(--ease), opacity 240ms var(--ease);
+  position: fixed; top: calc(env(safe-area-inset-top) + 58px); left: 50%; z-index: 30;
+  transform: translate3d(-50%, -12px, 0); opacity: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px;
+  background: rgba(18, 18, 22, 0.94); backdrop-filter: blur(20px) saturate(165%); -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .62), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  min-width: 248px; max-width: calc(100vw - 28px);
+  transition: transform 240ms var(--ease), opacity 200ms var(--ease);
 }
-.trofee-toast.show { transform: translate(-50%, 0); opacity: 1; }
+.trofee-toast.show { transform: translate3d(-50%, 0, 0); opacity: 1; }
 .tt-pts {
-  min-width: 44px; height: 36px; border-radius: 9px;
-  background: rgba(245, 197, 66, 0.18); border: 1px solid rgba(245, 197, 66, 0.45);
-  color: #fde68a; font: 800 13px/1 ui-monospace, Menlo, monospace;
+  min-width: 40px; height: 32px; border-radius: 8px;
+  background: rgba(245, 197, 66, 0.14); border: 1px solid rgba(245, 197, 66, 0.34);
+  color: #fde68a; font: 700 12px/1 ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums;
   display: flex; align-items: center; justify-content: center; flex: none;
 }
-.tt-eyebrow { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #f5c542; }
-.tt-title { font-size: 13px; font-weight: 700; color: #f4f4f5; }
-.tt-desc { font-size: 11px; color: #a1a1aa; }
+.tt-eyebrow { font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: #f5c542; }
+.tt-title { font-size: 13px; font-weight: 600; color: #f4f4f6; letter-spacing: -0.01em; }
+.tt-desc { font-size: 11px; color: #9a9aa6; }
