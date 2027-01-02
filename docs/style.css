@@ -1435,3 +1435,168 @@ html.touch.skin:not(.pad) .pill {
 .tt-eyebrow { font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: #f5c542; }
 .tt-title { font-size: 13px; font-weight: 600; color: #f4f4f6; letter-spacing: -0.01em; }
 .tt-desc { font-size: 11px; color: #9a9aa6; }
+
+/* ========== v35 "Tactile Pocket Case" (inspired by uladluch/swiftUI-concepts) ========== */
+:root {
+  --spring-v35: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* OLED pure black canvas with high-contrast tactile surfaces */
+#home.home-screen {
+  background: #000000;
+}
+#home .sidebar {
+  background: #050507;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+@media (max-width: 959px) {
+  #home .home-head {
+    background: rgba(0, 0, 0, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  #home .mob-brand .brand-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: #fffaf2;
+    text-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* LuchDev circular icon buttons (40x40 pressed tactile circles) */
+@media (max-width: 640px) {
+  #home .chip-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #16161a;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.55), inset 0 -0.7px 0 rgba(255, 255, 255, 0.18);
+    transition: transform 220ms var(--spring-v35), background-color 150ms ease;
+  }
+  #home .chip-btn:active {
+    transform: scale(0.92);
+  }
+}
+
+/* Tactile stitched Cartridge Case housing the 4 satin game cards */
+#home .lib-sec {
+  position: relative;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(44, 72, 92, 0.24) 0%, rgba(18, 22, 28, 0.92) 55%, #111318 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px;
+  padding: 14px;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -2px 6px rgba(0, 0, 0, 0.55),
+    0 20px 44px rgba(0, 0, 0, 0.62);
+}
+#home .lib-sec::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 19px;
+  border: 1px dashed rgba(255, 250, 242, 0.14);
+  pointer-events: none;
+}
+@media (max-width: 480px) {
+  #home .lib-sec { padding: 11px; border-radius: 22px; }
+  #home .lib-sec::before { inset: 4px; border-radius: 18px; }
+  #home .games { gap: 10px; }
+  #home .gc-name { font-size: 11.5px; letter-spacing: -0.025em; }
+}
+@media (min-width: 720px) {
+  #home .lib-sec {
+    padding: 18px;
+    border-radius: 26px;
+  }
+  #home .lib-sec::before {
+    inset: 6px;
+    border-radius: 20px;
+  }
+}
+#home .lib-head {
+  position: relative;
+  z-index: 1;
+  padding: 0 2px 2px;
+}
+#home .lib-title {
+  color: rgba(255, 250, 242, 0.92);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+  font-weight: 600;
+}
+
+/* Satin tactile game cards with edition sheen & spring physics */
+#home .game-card {
+  position: relative;
+  background: linear-gradient(155deg, #1d1f26 0%, #131419 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 8px 20px rgba(0, 0, 0, 0.45);
+  transition: transform 260ms var(--spring-v35), border-color 180ms ease, box-shadow 200ms ease;
+}
+#home .game-card:hover {
+  transform: translateY(-3px) scale(1.015);
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 16px 32px rgba(0, 0, 0, 0.60);
+}
+#home .game-card:active {
+  transform: scale(0.955);
+}
+/* Edition satin top-sheen inspired by LuchDev's emerald/blue/copper/gold satin cards */
+#home .game-card[data-game="HTRK"] {
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.22) 0%, #141918 46%, #111315 100%);
+}
+#home .game-card[data-game="HTFR"] {
+  background: linear-gradient(145deg, rgba(224, 98, 48, 0.24) 0%, #1b1414 46%, #121114 100%);
+}
+#home .game-card[data-game="HTB2"] {
+  background: linear-gradient(145deg, rgba(59, 130, 246, 0.24) 0%, #131622 46%, #111217 100%);
+}
+#home .game-card[data-game="HTHG"] {
+  background: linear-gradient(145deg, rgba(234, 179, 8, 0.22) 0%, #1b1812 46%, #121215 100%);
+}
+#home .lib-glide-ring {
+  border-radius: 16px;
+  border: 1.5px solid rgba(255, 250, 242, 0.88);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 12px 28px rgba(0, 0, 0, 0.52);
+}
+
+/* Floating iOS 27 Liquid Glass Pill Tab Bar (inspired by LuchDev Dark Mode) */
+@media (max-width: 959px) {
+  #home .mob-tabs {
+    left: 16px;
+    right: 16px;
+    bottom: calc(env(safe-area-inset-bottom) + 12px);
+    padding: 5px 6px;
+    border-radius: 999px;
+    background: rgba(24, 24, 28, 0.82);
+    backdrop-filter: blur(26px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(180%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 18px 42px rgba(0, 0, 0, 0.68);
+  }
+  #home .mob-tab {
+    height: 48px;
+    border-radius: 999px;
+    transition: background-color 180ms ease, color 160ms ease, transform 220ms var(--spring-v35);
+  }
+  #home .mob-tab.active {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fffaf2;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+  #home .mob-tab:active {
+    transform: scale(0.93);
+  }
+}

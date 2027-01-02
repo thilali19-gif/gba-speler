@@ -1143,9 +1143,9 @@ function applyHud() {
 }
 
 /* ---------- Variant 3: Slimme Mix (Missie-Gids & Auto-Tracker) ---------- */
-let gidsOpenState = false, gidsBalkAan = true, gidsLijnAan = true, lastGids = 0, lastGidsSig = '', lastGidsData = null;
+let gidsOpenState = false, gidsBalkAan = true, gidsLijnAan = false, lastGids = 0, lastGidsSig = '', lastGidsData = null;
 try { gidsBalkAan = localStorage.getItem('gba-gids-balk-aan') !== '0'; } catch {}
-try { gidsLijnAan = localStorage.getItem('gba-gids-lijn-aan') !== '0'; } catch {}
+try { gidsLijnAan = localStorage.getItem('gba-gids-lijn-aan') === '1'; } catch {}
 
 const gidsEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const gidsCode = () => gameCode(romInfo?.id);
@@ -1973,7 +1973,7 @@ function show(id) {
   else foilFX.detach();
 }
 let toastT;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1200); }
 function clock(ts) {
   const d = new Date(ts), today = new Date().toDateString() === d.toDateString();
   return (today ? 'vandaag ' : d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) + ' ') + d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });

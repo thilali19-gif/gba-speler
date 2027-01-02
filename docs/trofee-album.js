@@ -80,8 +80,6 @@
     unlocked[id] = Date.now();
     await ctx?.db?.set('trofees:v1', unlocked);
     updateCounts();
-    toastQueue.push(t);
-    showNextToast();
     return true;
   }
 
